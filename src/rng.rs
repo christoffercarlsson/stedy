@@ -1,17 +1,14 @@
-use crate::{blake2b::blake2b384, chacha::ChaCha20, traits::Csprng};
+use crate::{
+    blake2b::blake2b384,
+    chacha::ChaCha20,
+    traits::{Csprng, SeedableCsprng},
+};
 
 pub struct Rng {
     cipher: ChaCha20,
 }
 
 impl Rng {
-    pub fn new(seed: &[u8; 32]) -> Self {
-        let seed = blake2b384(seed);
-        Self {
-            cipher: ChaCha20::from(&seed),
-        }
-    }
-
     pub fn fill(&mut self, bytes: &mut [u8]) {
         self.cipher.apply_keystream(bytes);
     }
@@ -26,6 +23,12 @@ impl Rng {
         let mut bytes = [0u8; 8];
         self.fill(&mut bytes);
         u64::from_le_bytes(bytes)
+    }
+
+    pub fn next_u128(&mut self) -> u128 {
+        let mut bytes = [0u8; 16];
+        self.fill(&mut bytes);
+        u128::from_le_bytes(bytes)
     }
 }
 
@@ -42,14 +45,6 @@ impl From<[u8; 32]> for Rng {
 }
 
 impl Csprng for Rng {
-    const SEED_SIZE: usize = 32;
-
-    type Seed = [u8; Self::SEED_SIZE];
-
-    fn new(seed: &Self::Seed) -> Self {
-        Self::new(seed)
-    }
-
     fn fill(&mut self, bytes: &mut [u8]) {
         self.fill(bytes);
     }
@@ -60,6 +55,25 @@ impl Csprng for Rng {
 
     fn next_u64(&mut self) -> u64 {
         self.next_u64()
+    }
+}
+
+impl SeedableCsprng for Rng {
+    const SEED_SIZE: usize = 32;
+
+    type Seed = [u8; Self::SEED_SIZE];
+
+    fn new(seed: &Self::Seed) -> Self {
+        Self::new(seed)
+    }
+}
+
+impl Rng {
+    fn new(seed: &[u8; 32]) -> Self {
+        let seed = blake2b384(seed);
+        Self {
+            cipher: ChaCha20::from(&seed),
+        }
     }
 }
 
@@ -79,6 +93,13 @@ mod tests {
         let mut rng = Rng::from([0u8; 32]);
         let result = rng.next_u64();
         assert_eq!(result, 16861873601850325412);
+    }
+
+    #[test]
+    fn test_next_u128() {
+        let mut rng = Rng::from([0u8; 32]);
+        let result = rng.next_u128();
+        assert_eq!(result, 39891831856960291545189506228929378724);
     }
 
     #[test]
