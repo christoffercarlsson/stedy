@@ -30,3 +30,9 @@ pub use crate::{
     blake2b::*, blake2s::*, chacha20poly1305::*, ed25519::*, hkdf::*, hmac::*, pad::*, pbkdf2::*,
     rng::*, sha256::*, sha512::*, verify::*, wipe::*, x25519::*, xor::*,
 };
+
+#[cfg(feature = "hazmat")]
+pub use crate::{
+    aead::*, chacha::*, curve25519::*, eddsa::*, edwards25519::*, poly1305::*, scalar25519::*,
+    traits::*,
+};
