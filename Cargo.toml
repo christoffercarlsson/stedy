@@ -30,3 +30,4 @@ criterion = "0.8.1"
 [features]
 default = []
 hazmat = []
+sss = []
