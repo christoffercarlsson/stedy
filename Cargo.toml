@@ -17,6 +17,27 @@ repository = "https://github.com/christoffercarlsson/stedy"
 authors = ["Christoffer Carlsson <cc@christoffercarlsson.com>"]
 license = "MIT"
 
+[features]
+default = []
+docs = ["hazmat", "secret_sharing"]
+hazmat = []
+secret_sharing = []
+
+[dev-dependencies]
+criterion = "0.8.1"
+
+[profile.release]
+debug = false
+debug-assertions = false
+lto = true
+opt-level = 3
+overflow-checks = false
+strip = true
+
+[package.metadata.docs.rs]
+rustdoc-args = ["--cfg", "docsrs"]
+features = ["docs"]
+
 [lib]
 name = "stedy"
 
@@ -24,11 +45,3 @@ name = "stedy"
 name = "stedy"
 harness = false
 path = "benchmarks/main.rs"
-
-[dev-dependencies]
-criterion = "0.8.1"
-
-[features]
-default = []
-hazmat = []
-secret_sharing = []
