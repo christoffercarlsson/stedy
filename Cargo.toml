@@ -4,7 +4,7 @@ name = "stedy"
 version = "1.0.0"
 edition = "2021"
 
-description = "Easy-to-use primitives for modern cryptographic tools and protocols"
+description = "A solid foundation for modern cryptographic tools and protocols"
 keywords = [
     "cryptography",
     "primitives",
