@@ -15,7 +15,7 @@ pub struct Curve25519Scalar(Secret<[u8; 32]>);
 
 impl Curve25519 {
     const BASE_POINT: Field25519 = Field25519::from_limbs([9, 0, 0, 0, 0]);
-    const A24: Field25519 = Field25519::from_limbs([121665, 0, 0, 0, 0]);
+    const A24: u32 = 121665;
 }
 
 impl EllipticCurve for Curve25519 {
@@ -76,7 +76,7 @@ impl EllipticCurve for Curve25519 {
             x3 = (da + cb).square();
             z3 = x1 * (da - cb).square();
             x2 = aa * bb;
-            z2 = e * (aa + Self::A24 * e);
+            z2 = e * (aa + e.mul_small(Self::A24));
         }
         Field25519::swap(&mut x2, &mut x3, swap);
         Field25519::swap(&mut z2, &mut z3, swap);
