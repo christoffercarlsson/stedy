@@ -2,7 +2,7 @@ use {
     criterion::Criterion,
     stedy::{
         csprngs::ChaCha20Rng,
-        signatures::{Ed25519, MlDsa44, MlDsa65, MlDsa87, P256, P384, P521},
+        signatures::{Ed25519, Ed25519ph, MlDsa44, MlDsa65, MlDsa87, P256, P384, P521},
     },
 };
 
@@ -33,6 +33,25 @@ pub fn bench(c: &mut Criterion) {
 
     c.bench_function("ed25519_verify", |b| {
         b.iter(|| Ed25519::verify(&message, &public_key, &signature))
+    });
+
+    c.bench_function("ed25519ph_sign", |b| {
+        b.iter(|| {
+            let mut signer = Ed25519ph::new();
+            signer.update(&message);
+            signer.sign(&private_key, &[])
+        })
+    });
+
+    c.bench_function("ed25519ph_verify", |b| {
+        let mut signer = Ed25519ph::new();
+        signer.update(&message);
+        let signature = signer.sign(&private_key, &[]).expect("empty context");
+        b.iter(|| {
+            let mut verifier = Ed25519ph::new();
+            verifier.update(&message);
+            verifier.verify(&[], &public_key, &signature)
+        })
     });
 
     let message = b"sample";
