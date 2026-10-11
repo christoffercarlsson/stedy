@@ -3,31 +3,30 @@ use crate::{
     utils::Secret,
 };
 
-#[cfg_attr(target_arch = "aarch64", path = "aes/aarch64.rs")]
-#[cfg_attr(any(target_arch = "x86", target_arch = "x86_64"), path = "aes/x86.rs")]
 #[cfg_attr(
-    not(any(target_arch = "aarch64", target_arch = "x86", target_arch = "x86_64")),
-    path = "aes/unsupported.rs"
+    all(target_arch = "aarch64", target_feature = "aes"),
+    path = "aes/aarch64.rs"
+)]
+#[cfg_attr(
+    all(
+        any(target_arch = "x86", target_arch = "x86_64"),
+        target_feature = "aes",
+        target_feature = "pclmulqdq"
+    ),
+    path = "aes/x86.rs"
+)]
+#[cfg_attr(
+    not(any(
+        all(target_arch = "aarch64", target_feature = "aes"),
+        all(
+            any(target_arch = "x86", target_arch = "x86_64"),
+            target_feature = "aes",
+            target_feature = "pclmulqdq"
+        )
+    )),
+    path = "aes/soft.rs"
 )]
 mod backend;
-
-pub(crate) fn is_supported() -> bool {
-    backend::is_supported()
-}
-
-pub(crate) fn multiply<const N: usize>(x: &[u128; N], h: &[u128; N]) -> u128 {
-    unsafe { backend::multiply::<N>(x, h) }
-}
-
-fn encrypt_blocks<const ROUNDS: usize, const N: usize>(
-    round_keys: &[[u8; 16]; 15],
-    blocks: &[[u8; 16]; N],
-    data: &mut [[u8; 16]; N],
-) {
-    unsafe {
-        backend::encrypt_blocks::<ROUNDS, N>(round_keys, blocks, data);
-    }
-}
 
 pub type Aes128Ctr = AesCtr<16>;
 pub type Aes256Ctr = AesCtr<32>;
@@ -42,15 +41,11 @@ pub struct AesCtr<const KEY_SIZE: usize> {
 }
 
 impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
-    pub fn is_supported() -> bool {
-        is_supported()
+    pub const fn is_accelerated() -> bool {
+        is_accelerated()
     }
 
     pub fn new(key: &[u8; KEY_SIZE], nonce: &[u8; 12]) -> Self {
-        assert!(
-            is_supported(),
-            "CPU supports AES and carry-less multiply instructions"
-        );
         Self {
             round_keys: Secret::from(Self::expand_key(key)),
             nonce: *nonce,
@@ -234,4 +229,20 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
         encrypt_blocks::<1, 1>(&[[0u8; 16]; 15], &[block], &mut data);
         u32::from_le_bytes([data[0][0], data[0][1], data[0][2], data[0][3]])
     }
+}
+
+pub(crate) const fn is_accelerated() -> bool {
+    backend::is_accelerated()
+}
+
+pub(crate) fn multiply<const N: usize>(x: &[u128; N], h: &[u128; N]) -> u128 {
+    backend::multiply::<N>(x, h)
+}
+
+fn encrypt_blocks<const ROUNDS: usize, const N: usize>(
+    round_keys: &[[u8; 16]; 15],
+    blocks: &[[u8; 16]; N],
+    data: &mut [[u8; 16]; N],
+) {
+    backend::encrypt_blocks::<ROUNDS, N>(round_keys, blocks, data)
 }
