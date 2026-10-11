@@ -28,7 +28,7 @@ pub fn bench(c: &mut Criterion) {
         b.iter(|| {
             let mut mac = Hmac::<Sha256>::new(&key);
             mac.update(&message);
-            mac.verify(&code);
+            mac.verify(&code)
         })
     });
 
@@ -50,7 +50,7 @@ pub fn bench(c: &mut Criterion) {
         b.iter(|| {
             let mut mac = Hmac::<Sha512>::new(&key);
             mac.update(&message);
-            mac.verify(&code);
+            mac.verify(&code)
         })
     });
 }

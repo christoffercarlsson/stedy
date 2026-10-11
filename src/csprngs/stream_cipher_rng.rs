@@ -1,6 +1,10 @@
 use {
-    crate::traits::{CryptoRng, Hasher, SeedableCryptoRng, SeekableStreamCipher},
-    core::marker::PhantomData,
+    crate::{
+        traits::{ByteArray, CryptoRng, Hasher, SeedableCryptoRng, SeekableStreamCipher},
+        utils::Secret,
+        Error,
+    },
+    core::{array::TryFromSliceError, marker::PhantomData},
 };
 
 pub struct StreamCipherRng<C, H>
@@ -9,6 +13,7 @@ where
     H: Hasher<Output = C::Seed>,
 {
     cipher: C,
+    produced: usize,
     _marker: PhantomData<H>,
 }
 
@@ -17,12 +22,18 @@ where
     C: SeekableStreamCipher,
     H: Hasher<Output = C::Seed>,
 {
-    pub fn new(seed: &[u8]) -> Self {
-        Self::init(seed).expect("Provided seed is large enough for StreamCipherRng")
-    }
-
-    pub fn fill(&mut self, bytes: &mut [u8]) {
-        self.cipher.apply_keystream(bytes);
+    pub fn fill(&mut self, mut bytes: &mut [u8]) -> Result<(), Error> {
+        while !bytes.is_empty() {
+            let take = bytes.len().min(Self::REKEY_INTERVAL - self.produced);
+            let (head, tail) = bytes.split_at_mut(take);
+            self.cipher.apply_keystream(head)?;
+            self.produced += take;
+            if self.produced == Self::REKEY_INTERVAL {
+                self.rekey()?;
+            }
+            bytes = tail;
+        }
+        Ok(())
     }
 }
 
@@ -34,7 +45,7 @@ macro_rules! impl_from_seed {
             H: Hasher<Output = [u8; $output]>,
         {
             fn from(seed: &[u8; $seed]) -> Self {
-                Self::new(seed)
+                Self::from_parts([&seed[..]])
             }
         }
 
@@ -59,8 +70,8 @@ where
     C: SeekableStreamCipher,
     H: Hasher<Output = C::Seed>,
 {
-    fn fill(&mut self, bytes: &mut [u8]) {
-        self.fill(bytes);
+    fn fill(&mut self, bytes: &mut [u8]) -> Result<(), Error> {
+        self.fill(bytes)
     }
 }
 
@@ -69,18 +80,20 @@ where
     C: SeekableStreamCipher,
     H: Hasher<Output = C::Seed>,
 {
-    fn new(seed: &[u8]) -> Self {
-        Self::new(seed)
-    }
 }
 
-impl<C, H> From<&[u8]> for StreamCipherRng<C, H>
+impl<C, H> TryFrom<&[u8]> for StreamCipherRng<C, H>
 where
     C: SeekableStreamCipher,
     H: Hasher<Output = C::Seed>,
 {
-    fn from(seed: &[u8]) -> Self {
-        Self::new(seed)
+    type Error = TryFromSliceError;
+
+    fn try_from(seed: &[u8]) -> Result<Self, Self::Error> {
+        let (head, tail) = seed.split_at(seed.len().min(H::OUTPUT_SIZE));
+        H::Output::try_from_slice(head)?;
+        H::Output::try_from_slice(tail)?;
+        Ok(Self::from_parts([head, tail]))
     }
 }
 
@@ -89,9 +102,7 @@ where
     C: SeekableStreamCipher,
     H: Hasher<Output = C::Seed>,
 {
-    fn init(seed: &[u8]) -> Option<Self> {
-        (seed.len() >= H::OUTPUT_SIZE * 2).then(|| Self::from_parts([seed]))
-    }
+    const REKEY_INTERVAL: usize = 1 << 16;
 
     fn from_parts<'a>(parts: impl IntoIterator<Item = &'a [u8]>) -> Self {
         let mut hasher = H::new();
@@ -101,7 +112,16 @@ where
         let seed = hasher.finalize();
         Self {
             cipher: C::seed(&seed),
+            produced: 0,
             _marker: PhantomData::<H>,
         }
+    }
+
+    fn rekey(&mut self) -> Result<(), Error> {
+        let mut seed = Secret::from(C::Seed::new());
+        self.cipher.apply_keystream(seed.get_mut().as_mut())?;
+        self.cipher = C::seed(seed.get());
+        self.produced = 0;
+        Ok(())
     }
 }
