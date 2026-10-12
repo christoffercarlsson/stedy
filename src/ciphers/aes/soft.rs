@@ -1,4 +1,3 @@
-#![forbid(unsafe_code)]
 use crate::utils::Secret;
 
 pub(super) const fn is_accelerated() -> bool {
