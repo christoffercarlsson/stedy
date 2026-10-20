@@ -1,3 +1,5 @@
+#[cfg(feature = "hazmat")]
+mod arithmetic;
 mod curve25519;
 mod edwards;
 mod montgomery;
@@ -8,13 +10,9 @@ mod p521;
 mod weierstrass;
 
 #[allow(unused_imports)]
-pub(crate) use {edwards::*, montgomery::*, weierstrass::*};
+pub(crate) use {edwards::*, montgomery::*, montgomery_ladder::*, weierstrass::*};
 
-pub use {
-    curve25519::*,
-    montgomery_ladder::{MontgomeryLadder, MontgomeryScalar},
-    p256::*,
-    p384::*,
-    p521::*,
-    weierstrass::Weierstrass,
-};
+#[cfg(feature = "hazmat")]
+pub(crate) use arithmetic::*;
+
+pub use {curve25519::*, p256::*, p384::*, p521::*};
