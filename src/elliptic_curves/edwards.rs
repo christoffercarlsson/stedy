@@ -22,6 +22,7 @@ where
     _marker: PhantomData<S>,
 }
 
+#[allow(clippy::expl_impl_clone_on_copy)]
 impl<F, S> Clone for Edwards<F, S>
 where
     F: FieldElement + EdwardsParams<F>,
@@ -83,18 +84,12 @@ where
         (point, valid)
     }
 
-    pub(crate) fn ct_eq(&self, other: &Self) -> Choice {
-        let x = (self.x * other.z).ct_eq(&(other.x * self.z));
-        let y = (self.y * other.z).ct_eq(&(other.y * self.z));
-        x & y
-    }
-
     pub(crate) fn has_small_order(&self) -> Choice {
         const {
             assert!(
                 F::COFACTOR.is_power_of_two(),
                 "the cofactor is a power of two"
-            )
+            );
         }
         let mut point = Projective::<F, S>::new(self.x, self.y, self.z);
         for _ in 0..F::COFACTOR.trailing_zeros() {
