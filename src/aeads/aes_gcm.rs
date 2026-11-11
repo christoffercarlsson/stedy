@@ -1,19 +1,72 @@
-use crate::{
-    aeads::Aead,
-    ciphers::{Aes128Ctr, Aes256Ctr, AesCtr},
-    macs::GHash,
-    traits::SeekableStreamCipher,
-};
+use crate::{Error, aeads::Aead, ciphers::AesCtr, macs::GHash, traits::CryptoRng};
 
-pub type Aes128Gcm = Aead<Aes128Ctr, GHash>;
-pub type Aes256Gcm = Aead<Aes256Ctr, GHash>;
+pub struct Aes128Gcm;
 
-impl<const KEY_SIZE: usize> Aead<AesCtr<KEY_SIZE>, GHash>
-where
-    AesCtr<KEY_SIZE>: SeekableStreamCipher,
-{
+impl Aes128Gcm {
     pub const fn is_accelerated() -> bool {
-        AesCtr::<KEY_SIZE>::is_accelerated()
+        AesCtr::<16>::is_accelerated()
+    }
+
+    pub fn encrypt(
+        key: &[u8; 16],
+        nonce: &[u8; 12],
+        aad: Option<&[u8]>,
+        message: &mut [u8],
+    ) -> Result<[u8; 16], Error> {
+        Aead::<AesCtr<16>, GHash>::encrypt(key, nonce, aad, message)
+    }
+
+    pub fn decrypt(
+        key: &[u8; 16],
+        nonce: &[u8; 12],
+        aad: Option<&[u8]>,
+        message: &mut [u8],
+        tag: &[u8; 16],
+    ) -> Result<(), Error> {
+        Aead::<AesCtr<16>, GHash>::decrypt(key, nonce, aad, message, tag)
+    }
+
+    pub fn generate_key(rng: &mut impl CryptoRng) -> Result<[u8; 16], Error> {
+        Aead::<AesCtr<16>, GHash>::generate_key(rng)
+    }
+
+    pub fn increment_nonce(nonce: &mut [u8; 12]) -> Result<(), Error> {
+        Aead::<AesCtr<16>, GHash>::increment_nonce(nonce)
+    }
+}
+
+pub struct Aes256Gcm;
+
+impl Aes256Gcm {
+    pub const fn is_accelerated() -> bool {
+        AesCtr::<32>::is_accelerated()
+    }
+
+    pub fn encrypt(
+        key: &[u8; 32],
+        nonce: &[u8; 12],
+        aad: Option<&[u8]>,
+        message: &mut [u8],
+    ) -> Result<[u8; 16], Error> {
+        Aead::<AesCtr<32>, GHash>::encrypt(key, nonce, aad, message)
+    }
+
+    pub fn decrypt(
+        key: &[u8; 32],
+        nonce: &[u8; 12],
+        aad: Option<&[u8]>,
+        message: &mut [u8],
+        tag: &[u8; 16],
+    ) -> Result<(), Error> {
+        Aead::<AesCtr<32>, GHash>::decrypt(key, nonce, aad, message, tag)
+    }
+
+    pub fn generate_key(rng: &mut impl CryptoRng) -> Result<[u8; 32], Error> {
+        Aead::<AesCtr<32>, GHash>::generate_key(rng)
+    }
+
+    pub fn increment_nonce(nonce: &mut [u8; 12]) -> Result<(), Error> {
+        Aead::<AesCtr<32>, GHash>::increment_nonce(nonce)
     }
 }
 

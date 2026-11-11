@@ -29,9 +29,6 @@ use crate::{
 )]
 mod backend;
 
-pub type Aes128Ctr = AesCtr<16>;
-pub type Aes256Ctr = AesCtr<32>;
-
 pub struct AesCtr<const KEY_SIZE: usize> {
     round_keys: Secret<[[u8; 16]; 15]>,
     nonce: [u8; 12],
@@ -243,11 +240,11 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
     }
 }
 
-pub(crate) const fn is_accelerated() -> bool {
+const fn is_accelerated() -> bool {
     backend::is_accelerated()
 }
 
-pub(crate) fn multiply<const N: usize>(x: &[u128; N], h: &[u128; N]) -> u128 {
+pub fn multiply<const N: usize>(x: &[u128; N], h: &[u128; N]) -> u128 {
     backend::multiply::<N>(x, h)
 }
 
