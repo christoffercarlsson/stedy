@@ -26,6 +26,7 @@ where
         while !bytes.is_empty() {
             let take = bytes.len().min(Self::REKEY_INTERVAL - self.produced);
             let (head, tail) = bytes.split_at_mut(take);
+            head.fill(0);
             self.cipher.apply_keystream(head)?;
             self.produced += take;
             if self.produced == Self::REKEY_INTERVAL {
