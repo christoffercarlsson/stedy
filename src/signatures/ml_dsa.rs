@@ -1328,15 +1328,16 @@ where
 
     // Algorithm 15
     fn coeff_from_half_byte(b: u8) -> Option<i32> {
-        match (P::ETA, b) {
-            (2, 0..=14) => {
+        let bound = if P::ETA == 2 { 15 } else { 9 };
+        Choice::less_than(b, bound).to_bool().then(|| {
+            if P::ETA == 2 {
                 let b = Choice::less_than(b, 10).select(b.wrapping_sub(10), b);
                 let b = Choice::less_than(b, 5).select(b.wrapping_sub(5), b);
-                Some(2 - i32::from(b))
+                2 - i32::from(b)
+            } else {
+                4 - i32::from(b)
             }
-            (4, 0..=8) => Some(4 - i32::from(b)),
-            _ => None,
-        }
+        })
     }
 
     // Algorithm 16
