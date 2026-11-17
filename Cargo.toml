@@ -10,7 +10,6 @@ repository = "https://github.com/christoffercarlsson/stedy"
 keywords = ["cryptography", "encryption", "hashing", "primitives", "signatures"]
 categories = ["cryptography", "no-std", "no-std::no-alloc"]
 
-authors = ["Christoffer Carlsson <cc@christoffercarlsson.com>"]
 license = "MIT"
 
 [package.metadata.docs.rs]
