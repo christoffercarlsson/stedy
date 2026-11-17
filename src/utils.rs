@@ -10,11 +10,12 @@ mod secret;
 mod secret_bytes;
 mod shift_right;
 mod wipe;
+mod word;
 mod xor;
 
 pub(crate) use {
     block::*, choice::*, increment::*, is_zero::*, less_than::*, mul::*, secret::Secret,
-    shift_right::*, xor::*,
+    shift_right::*, word::Word, xor::*,
 };
 
 pub use {constant_time_eq::constant_time_eq, secret_bytes::SecretBytes, wipe::wipe};
