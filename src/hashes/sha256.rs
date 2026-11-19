@@ -60,6 +60,20 @@ impl Default for Sha256 {
 
 impl HashFunction for Sha256 {
     const ID: u16 = 0x0702;
+
+    type Output = <Self as Hasher>::Output;
+
+    fn new() -> Self {
+        <Self as Hasher>::new()
+    }
+
+    fn update(&mut self, message: &[u8]) {
+        <Self as Hasher>::update(self, message);
+    }
+
+    fn finalize(self) -> Self::Output {
+        <Self as Hasher>::finalize(self)
+    }
 }
 
 impl Hasher for Sha256 {

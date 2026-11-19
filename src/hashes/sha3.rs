@@ -36,6 +36,20 @@ impl Default for Sha3_224 {
 
 impl HashFunction for Sha3_224 {
     const ID: u16 = 0x0705;
+
+    type Output = <Self as Hasher>::Output;
+
+    fn new() -> Self {
+        <Self as Hasher>::new()
+    }
+
+    fn update(&mut self, message: &[u8]) {
+        <Self as Hasher>::update(self, message);
+    }
+
+    fn finalize(self) -> Self::Output {
+        <Self as Hasher>::finalize(self)
+    }
 }
 
 impl Hasher for Sha3_224 {
@@ -100,6 +114,20 @@ impl Default for Sha3_256 {
 
 impl HashFunction for Sha3_256 {
     const ID: u16 = 0x0706;
+
+    type Output = <Self as Hasher>::Output;
+
+    fn new() -> Self {
+        <Self as Hasher>::new()
+    }
+
+    fn update(&mut self, message: &[u8]) {
+        <Self as Hasher>::update(self, message);
+    }
+
+    fn finalize(self) -> Self::Output {
+        <Self as Hasher>::finalize(self)
+    }
 }
 
 impl Hasher for Sha3_256 {
@@ -164,6 +192,20 @@ impl Default for Sha3_384 {
 
 impl HashFunction for Sha3_384 {
     const ID: u16 = 0x0707;
+
+    type Output = <Self as Hasher>::Output;
+
+    fn new() -> Self {
+        <Self as Hasher>::new()
+    }
+
+    fn update(&mut self, message: &[u8]) {
+        <Self as Hasher>::update(self, message);
+    }
+
+    fn finalize(self) -> Self::Output {
+        <Self as Hasher>::finalize(self)
+    }
 }
 
 impl Hasher for Sha3_384 {
@@ -228,6 +270,20 @@ impl Default for Sha3_512 {
 
 impl HashFunction for Sha3_512 {
     const ID: u16 = 0x0708;
+
+    type Output = <Self as Hasher>::Output;
+
+    fn new() -> Self {
+        <Self as Hasher>::new()
+    }
+
+    fn update(&mut self, message: &[u8]) {
+        <Self as Hasher>::update(self, message);
+    }
+
+    fn finalize(self) -> Self::Output {
+        <Self as Hasher>::finalize(self)
+    }
 }
 
 impl Hasher for Sha3_512 {
@@ -316,6 +372,20 @@ where
     P: KeccakPermutation,
 {
     const ID: u16 = 0x0705;
+
+    type Output = <Self as Hasher>::Output;
+
+    fn new() -> Self {
+        <Self as Hasher>::new()
+    }
+
+    fn update(&mut self, message: &[u8]) {
+        <Self as Hasher>::update(self, message);
+    }
+
+    fn finalize(self) -> Self::Output {
+        <Self as Hasher>::finalize(self)
+    }
 }
 
 #[cfg(feature = "hazmat")]
@@ -403,6 +473,20 @@ where
     P: KeccakPermutation,
 {
     const ID: u16 = 0x0706;
+
+    type Output = <Self as Hasher>::Output;
+
+    fn new() -> Self {
+        <Self as Hasher>::new()
+    }
+
+    fn update(&mut self, message: &[u8]) {
+        <Self as Hasher>::update(self, message);
+    }
+
+    fn finalize(self) -> Self::Output {
+        <Self as Hasher>::finalize(self)
+    }
 }
 
 impl<P> Hasher for Sha3_256With<P>
@@ -494,6 +578,20 @@ where
     P: KeccakPermutation,
 {
     const ID: u16 = 0x0707;
+
+    type Output = <Self as Hasher>::Output;
+
+    fn new() -> Self {
+        <Self as Hasher>::new()
+    }
+
+    fn update(&mut self, message: &[u8]) {
+        <Self as Hasher>::update(self, message);
+    }
+
+    fn finalize(self) -> Self::Output {
+        <Self as Hasher>::finalize(self)
+    }
 }
 
 #[cfg(feature = "hazmat")]
@@ -581,6 +679,20 @@ where
     P: KeccakPermutation,
 {
     const ID: u16 = 0x0708;
+
+    type Output = <Self as Hasher>::Output;
+
+    fn new() -> Self {
+        <Self as Hasher>::new()
+    }
+
+    fn update(&mut self, message: &[u8]) {
+        <Self as Hasher>::update(self, message);
+    }
+
+    fn finalize(self) -> Self::Output {
+        <Self as Hasher>::finalize(self)
+    }
 }
 
 impl<P> Hasher for Sha3_512With<P>

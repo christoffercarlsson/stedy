@@ -33,7 +33,7 @@ where
 
 impl<H> Kdf for Hkdf<H>
 where
-    H: HashFunction,
+    H: HashFunction + Hasher,
 {
     const ID: u16 = 0x0200 | (H::ID & 0x00ff);
 

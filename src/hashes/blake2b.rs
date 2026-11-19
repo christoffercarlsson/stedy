@@ -60,6 +60,20 @@ impl<const N: usize> HashFunction for Blake2b<N> {
         );
         0x0740 + (N as u16 - 1)
     };
+
+    type Output = <Self as Hasher>::Output;
+
+    fn new() -> Self {
+        <Self as Hasher>::new()
+    }
+
+    fn update(&mut self, message: &[u8]) {
+        <Self as Hasher>::update(self, message);
+    }
+
+    fn finalize(self) -> Self::Output {
+        <Self as Hasher>::finalize(self)
+    }
 }
 
 impl<const N: usize> Hasher for Blake2b<N> {

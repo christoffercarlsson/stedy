@@ -88,8 +88,16 @@ pub trait FieldArithmetic {
     }
 }
 
-pub trait HashFunction: Clone + Hasher + Sealed {
+pub trait HashFunction: Clone + Sealed {
     const ID: u16;
+
+    type Output: ByteArray;
+
+    fn new() -> Self;
+
+    fn update(&mut self, message: &[u8]);
+
+    fn finalize(self) -> Self::Output;
 }
 
 pub trait Hasher: Sized {

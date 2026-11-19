@@ -57,6 +57,20 @@ impl Default for Sha1 {
 
 impl HashFunction for Sha1 {
     const ID: u16 = 0x0701;
+
+    type Output = <Self as Hasher>::Output;
+
+    fn new() -> Self {
+        <Self as Hasher>::new()
+    }
+
+    fn update(&mut self, message: &[u8]) {
+        <Self as Hasher>::update(self, message);
+    }
+
+    fn finalize(self) -> Self::Output {
+        <Self as Hasher>::finalize(self)
+    }
 }
 
 impl Hasher for Sha1 {

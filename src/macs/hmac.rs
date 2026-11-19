@@ -75,11 +75,11 @@ where
 
 impl<H> Mac for Hmac<H>
 where
-    H: HashFunction,
+    H: HashFunction + Hasher,
 {
     const ID: u16 = 0x0500 | (H::ID & 0x00ff);
 
-    type Code = H::Output;
+    type Code = <H as Hasher>::Output;
 
     fn new(key: &[u8]) -> Self {
         Self::new(key)
