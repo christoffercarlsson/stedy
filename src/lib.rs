@@ -23,10 +23,7 @@ mod ciphers;
 pub mod ciphers;
 mod constant_time;
 pub mod csprngs;
-#[cfg(not(feature = "hazmat"))]
 mod elliptic_curves;
-#[cfg(feature = "hazmat")]
-pub mod elliptic_curves;
 pub mod encoding;
 mod error;
 pub mod hashes;

@@ -1,5 +1,3 @@
-#![doc = include_str!("../docs/elliptic_curves/README.md")]
-
 #[cfg(feature = "hazmat")]
 mod arithmetic;
 mod curve25519;
@@ -27,6 +25,3 @@ pub(crate) use {
 pub(crate) use {
     curve25519::Field25519With, p256::FieldP256With, p384::FieldP384With, p521::FieldP521With,
 };
-
-#[cfg(feature = "hazmat")]
-pub use curve25519::{Ristretto255, Ristretto255With};

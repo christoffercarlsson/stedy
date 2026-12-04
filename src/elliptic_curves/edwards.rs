@@ -73,11 +73,6 @@ where
         }
     }
 
-    #[cfg(feature = "hazmat")]
-    pub(crate) fn coordinates(&self) -> (F, F, F, F) {
-        (self.x, self.y, self.t, self.z)
-    }
-
     pub(crate) fn decompress(bytes: &F::Bytes) -> (Self, Choice) {
         let slice = bytes.as_ref();
         let last = slice.len() - 1;
