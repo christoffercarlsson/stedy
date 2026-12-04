@@ -11,7 +11,6 @@ mod kems;
 mod key_exchange;
 mod macs;
 mod memory;
-mod padding;
 #[cfg(feature = "secret_sharing")]
 mod secret_sharing;
 mod signatures;
@@ -38,7 +37,6 @@ fn bench(c: &mut Criterion) {
     key_exchange::bench(c);
     macs::bench(c);
     memory::bench(c);
-    padding::bench(c);
     #[cfg(feature = "secret_sharing")]
     secret_sharing::bench(c);
     signatures::bench(c);
