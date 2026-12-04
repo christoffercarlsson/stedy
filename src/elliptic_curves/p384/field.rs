@@ -1,8 +1,8 @@
 use {
     super::P384,
     crate::{
+        constant_time::Choice,
         traits::{ByteOrder, FieldElement, MontgomeryFormParams, WeierstrassParams},
-        utils::Choice,
     },
     core::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign},
 };

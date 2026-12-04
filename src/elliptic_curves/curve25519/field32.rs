@@ -1,7 +1,7 @@
 use {
     crate::{
+        constant_time::{Choice, signed_mul as m},
         traits::Wipe,
-        utils::{Choice, signed_mul as m},
     },
     core::{
         array::from_fn,

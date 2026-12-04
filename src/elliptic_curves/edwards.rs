@@ -1,7 +1,8 @@
 use {
     crate::{
+        constant_time::Choice,
+        memory::Secret,
         traits::{EdwardsParams, EdwardsScalar, FieldElement, Wipe},
-        utils::{Choice, Secret},
     },
     core::{
         array::from_fn,

@@ -2,8 +2,8 @@ use {
     crate::{
         Error,
         macs::Hmac,
+        memory::wipe,
         traits::{ByteArray, CryptoRng, Hasher, Sealed},
-        utils::wipe,
     },
     core::array::TryFromSliceError,
 };

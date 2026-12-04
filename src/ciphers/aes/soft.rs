@@ -1,4 +1,4 @@
-use crate::utils::Secret;
+use crate::memory::Secret;
 
 pub const fn is_accelerated() -> bool {
     false

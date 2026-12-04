@@ -2,8 +2,9 @@ use {
     crate::{
         Error,
         ciphers::{ChaCha20, XChaCha20, XSalsa20},
+        memory::constant_time_eq,
+        memory::{Block, Secret},
         traits::{Authenticator, SeekableStreamCipher, Wipe},
-        utils::{Block, Secret, constant_time_eq},
     },
     field::Poly1305FieldElement,
 };

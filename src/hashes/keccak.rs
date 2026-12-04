@@ -1,7 +1,7 @@
 use {
     crate::{
+        memory::{Block, Secret},
         traits::KeccakPermutation,
-        utils::{Block, Secret},
     },
     core::marker::PhantomData,
 };

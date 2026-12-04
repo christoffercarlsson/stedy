@@ -1,7 +1,7 @@
 use crate::{
     ciphers::{AesCtr, multiply},
+    memory::{Secret, constant_time_eq},
     traits::{Authenticator, SeekableStreamCipher, Wipe},
-    utils::{Secret, constant_time_eq},
 };
 
 pub struct GHash {

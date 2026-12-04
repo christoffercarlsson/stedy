@@ -1,8 +1,9 @@
 use {
     crate::{
         Error,
+        constant_time::Choice,
+        memory::{Secret, wipe},
         traits::{ByteArray, ByteOrder, CryptoRng, FieldElement, Wipe},
-        utils::{Choice, Secret, wipe},
     },
     core::{
         array::from_fn,

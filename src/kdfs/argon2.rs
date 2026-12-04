@@ -1,5 +1,5 @@
 use {
-    crate::utils::wipe,
+    crate::memory::wipe,
     core::ops::{Deref, DerefMut},
     std::thread,
 };
@@ -8,8 +8,8 @@ use {
         Error,
         encoding::{Encoding, decode, encode},
         hashes::{Blake2b512, Blake2bVar},
+        memory::{Secret, constant_time_eq},
         traits::{Hasher, Wipe},
-        utils::{Secret, constant_time_eq},
     },
     core::ops::{BitXorAssign, Index, IndexMut},
 };

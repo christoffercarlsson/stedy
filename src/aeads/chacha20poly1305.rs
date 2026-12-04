@@ -3,8 +3,8 @@ use crate::{
     aeads::Aead,
     ciphers::{ChaCha20, XChaCha20},
     macs::Poly1305,
+    memory::SecretBytes,
     traits::{self, ByteArray, CryptoRng, Sealed},
-    utils::SecretBytes,
 };
 
 pub struct ChaCha20Poly1305;

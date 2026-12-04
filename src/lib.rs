@@ -21,6 +21,7 @@ pub mod aeads;
 mod ciphers;
 #[cfg(feature = "hazmat")]
 pub mod ciphers;
+mod constant_time;
 pub mod csprngs;
 #[cfg(not(feature = "hazmat"))]
 mod elliptic_curves;
@@ -39,6 +40,5 @@ pub mod padding;
 pub mod secret_sharing;
 pub mod signatures;
 pub mod traits;
-mod utils;
 
 pub use error::Error;

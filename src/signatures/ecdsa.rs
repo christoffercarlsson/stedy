@@ -2,12 +2,13 @@
 use {
     crate::{
         Error,
+        constant_time::shift_right,
         csprngs::HmacDrbg,
         elliptic_curves::Weierstrass,
+        memory::Secret,
         traits::{
             ByteArray, CryptoRng, FieldElement, Hasher, WeierstrassParams, WeierstrassScalar,
         },
-        utils::{Secret, shift_right},
     },
     core::{cmp::Ordering, marker::PhantomData},
 };

@@ -5,12 +5,13 @@ use {
     },
     crate::{
         Error,
+        constant_time::{Choice, is_zero, xor},
         elliptic_curves::Edwards,
+        memory::{Secret, SecretBytes},
         traits::{
             ByteArray, CryptoRng, EdwardsParams, EdwardsScalar, FieldArithmetic, FieldElement,
             Hasher,
         },
-        utils::{Choice, Secret, SecretBytes, is_zero, xor},
     },
     core::marker::PhantomData,
 };

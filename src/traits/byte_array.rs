@@ -1,5 +1,5 @@
 use {
-    crate::traits::{ByteArray, Sealed},
+    super::{ByteArray, Sealed},
     core::array::TryFromSliceError,
 };
 

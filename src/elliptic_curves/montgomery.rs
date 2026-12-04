@@ -1,7 +1,7 @@
 use {
     crate::{
+        constant_time::{Choice, unsigned_mul},
         traits::{MontgomeryFormParams, Wipe},
-        utils::{Choice, unsigned_mul},
     },
     core::marker::PhantomData,
 };

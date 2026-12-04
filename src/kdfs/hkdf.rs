@@ -1,8 +1,8 @@
 use crate::{
     Error,
     macs::Hmac,
+    memory::Secret,
     traits::{ByteArray, HashFunction, Hasher, Kdf, Sealed},
-    utils::Secret,
 };
 
 pub struct Hkdf<H>

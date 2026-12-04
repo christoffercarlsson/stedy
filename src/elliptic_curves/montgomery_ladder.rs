@@ -1,8 +1,9 @@
 use {
     crate::{
         Error,
+        constant_time::Choice,
+        memory::Secret,
         traits::{ByteArray, EllipticCurve, FieldElement, MontgomeryParams},
-        utils::{Choice, Secret},
     },
     core::marker::PhantomData,
 };

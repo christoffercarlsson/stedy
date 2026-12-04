@@ -1,7 +1,8 @@
 use {
     crate::{
+        constant_time::{Choice, unsigned_mul as m},
+        memory::Secret,
         traits::Wipe,
-        utils::{Choice, Secret, unsigned_mul as m},
     },
     core::ops::{AddAssign, BitAndAssign, Index, IndexMut, MulAssign},
 };

@@ -1,7 +1,7 @@
 use {
     crate::{
+        memory::constant_time_eq,
         traits::{ByteArray, Sealed, Wipe},
-        utils::constant_time_eq,
     },
     core::{
         array::TryFromSliceError,

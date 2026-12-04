@@ -3,8 +3,8 @@ use {
     crate::{
         Error,
         elliptic_curves::Edwards,
+        memory::Secret,
         traits::{ByteArray, CryptoRng, EdwardsParams, EdwardsScalar, FieldElement, Hasher},
-        utils::Secret,
     },
     core::{marker::PhantomData, ops::Neg},
 };

@@ -1,7 +1,7 @@
 use crate::{
     Error,
+    memory::Secret,
     traits::{SeekableStreamCipher, StreamCipher, Wipe},
-    utils::Secret,
 };
 
 #[cfg_attr(

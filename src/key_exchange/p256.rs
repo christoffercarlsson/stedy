@@ -2,8 +2,8 @@ use crate::{
     Error,
     elliptic_curves::P256 as P256Curve,
     key_exchange::Ecdh,
+    memory::SecretBytes,
     traits::{ByteArray, CryptoRng, KeyExchange, Sealed},
-    utils::SecretBytes,
 };
 #[cfg(feature = "hazmat")]
 use {

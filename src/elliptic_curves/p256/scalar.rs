@@ -1,7 +1,8 @@
 use {
     crate::{
+        constant_time::Choice,
+        memory::{Secret, wipe},
         traits::{MontgomeryFormParams, WeierstrassScalar},
-        utils::{Choice, Secret, wipe},
     },
     core::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign},
 };

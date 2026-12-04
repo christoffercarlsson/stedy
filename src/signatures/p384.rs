@@ -2,9 +2,9 @@ use crate::{
     Error,
     elliptic_curves::{FieldP384, ScalarP384},
     hashes::Sha384,
+    memory::SecretBytes,
     signatures::Ecdsa,
     traits::{ByteArray, CryptoRng, Sealed, SignatureScheme},
-    utils::SecretBytes,
 };
 #[cfg(feature = "hazmat")]
 use {

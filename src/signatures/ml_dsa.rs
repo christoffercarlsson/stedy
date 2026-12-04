@@ -6,12 +6,13 @@ use crate::{
 use {
     crate::{
         Error,
+        constant_time::{Choice, Choices},
         hashes::{Shake128, Shake256},
+        memory::{Secret, SecretBytes, constant_time_eq},
         traits::{
             ByteArray, CryptoRng, MlDsaArithmetic, MlDsaParams, Sealed, SignatureScheme, Wipe, Xof,
             XofReader,
         },
-        utils::{Choice, Choices, Secret, SecretBytes, constant_time_eq},
     },
     core::marker::PhantomData,
 };

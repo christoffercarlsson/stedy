@@ -3,8 +3,8 @@ use crate::{
     aeads::Aead,
     ciphers::AesCtr,
     macs::GHash,
+    memory::SecretBytes,
     traits::{self, ByteArray, CryptoRng, Sealed},
-    utils::SecretBytes,
 };
 
 pub struct Aes128Gcm;

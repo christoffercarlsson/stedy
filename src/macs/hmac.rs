@@ -1,7 +1,8 @@
 use crate::{
     Error,
+    constant_time::xor,
+    memory::{Secret, constant_time_eq},
     traits::{ByteArray, HashFunction, Hasher, Mac, Sealed},
-    utils::{Secret, constant_time_eq, xor},
 };
 
 #[derive(Clone)]

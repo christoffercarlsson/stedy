@@ -1,6 +1,6 @@
 use {
     super::{Sealed, Wipe},
-    crate::{Error, utils::SecretBytes},
+    crate::{Error, memory::SecretBytes},
     core::{
         array::TryFromSliceError,
         ops::{Index, IndexMut, RangeFrom},

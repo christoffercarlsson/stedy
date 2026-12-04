@@ -1,10 +1,11 @@
 use {
     crate::{
         Error,
+        constant_time::Choice,
+        memory::Secret,
         traits::{
             ByteArray, EllipticCurve, FieldElement, WeierstrassParams, WeierstrassScalar, Wipe,
         },
-        utils::{Choice, Secret},
     },
     core::{
         array::from_fn,

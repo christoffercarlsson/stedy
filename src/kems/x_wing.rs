@@ -10,10 +10,10 @@ use {
         hashes::{KeccakF1600, Sha3_256With, Sha3_512With, Shake128With, Shake256With},
         kems::{MlKem, MlKem768Params, MlKemNtt},
         key_exchange::Ecdh,
+        memory::{Secret, SecretBytes},
         traits::{
             self, ByteArray, CryptoRng, EllipticCurve, KeccakPermutation, MlKemArithmetic, Sealed,
         },
-        utils::{Secret, SecretBytes},
     },
     core::marker::PhantomData,
 };

@@ -3,8 +3,8 @@ use crate::{
     aeads::Aead,
     ciphers::XSalsa20,
     macs::Poly1305,
+    memory::SecretBytes,
     traits::{ByteArray, CryptoRng},
-    utils::SecretBytes,
 };
 
 pub struct XSalsa20Poly1305;

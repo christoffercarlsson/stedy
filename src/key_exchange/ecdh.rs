@@ -1,8 +1,8 @@
 use {
     crate::{
         Error,
+        memory::Secret,
         traits::{CryptoRng, EllipticCurve},
-        utils::Secret,
     },
     core::marker::PhantomData,
 };

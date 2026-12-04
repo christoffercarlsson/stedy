@@ -1,8 +1,8 @@
 use {
     crate::{
         Error,
+        memory::Secret,
         traits::{ByteArray, Hasher, SeekableStreamCipher},
-        utils::Secret,
     },
     core::{array::TryFromSliceError, marker::PhantomData},
 };

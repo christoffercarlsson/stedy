@@ -1,6 +1,7 @@
 use crate::{
     Error,
-    utils::{Choice, Secret, wipe},
+    constant_time::Choice,
+    memory::{Secret, wipe},
 };
 
 const BASE16_ALPHABET: [Range; 2] = [Range::new(0, b'0', 10), Range::new(10, b'a', 6)];

@@ -1,7 +1,7 @@
 use crate::{
     Error,
+    constant_time::increment,
     traits::{Authenticator, CryptoRng, SeekableStreamCipher},
-    utils::increment,
 };
 
 pub struct Aead<C, M>

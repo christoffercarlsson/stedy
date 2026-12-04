@@ -1,7 +1,8 @@
 use crate::{
     Error,
+    constant_time::Word,
+    memory::Secret,
     traits::{SeekableStreamCipher, StreamCipher},
-    utils::{Secret, Word},
 };
 
 pub struct ChaCha20 {

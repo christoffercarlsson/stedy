@@ -1,9 +1,10 @@
 use {
     crate::{
         Error,
+        constant_time::xor,
         macs::Hmac,
+        memory::Secret,
         traits::{ByteArray, Hasher},
-        utils::{Secret, xor},
     },
     core::marker::PhantomData,
 };

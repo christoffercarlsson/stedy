@@ -1,4 +1,4 @@
-use crate::utils::{Choice, Cmov};
+use crate::constant_time::{Choice, Cmov};
 
 pub fn constant_time_eq<T>(a: &[T], b: &[T]) -> bool
 where

@@ -1,8 +1,8 @@
 use {
     super::{Curve25519, Edwards25519},
     crate::{
+        constant_time::Choice,
         traits::{ByteOrder, EdwardsParams, FieldElement, MontgomeryParams},
-        utils::Choice,
     },
     core::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign},
 };

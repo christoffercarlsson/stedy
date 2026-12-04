@@ -1,4 +1,4 @@
-use crate::utils::Choice;
+use crate::constant_time::Choice;
 
 pub fn less_than(a: &[u8], b: &[u8]) -> Choice {
     let mut borrow = 0u16;

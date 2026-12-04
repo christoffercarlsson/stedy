@@ -4,9 +4,9 @@ use {
         field::{pow_p_minus_3_div_4, pow2n, sqrt},
     },
     crate::{
+        constant_time::Choice,
         elliptic_curves::impl_field_arithmetic,
         traits::{ByteOrder, FieldArithmetic, FieldElement, WeierstrassParams},
-        utils::Choice,
     },
 };
 

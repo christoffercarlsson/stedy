@@ -1,8 +1,5 @@
 use {
-    crate::{
-        traits::Wipe,
-        utils::{Choice, Secret},
-    },
+    crate::{constant_time::Choice, memory::Secret, traits::Wipe},
     core::ops::{AddAssign, BitAndAssign, Index, IndexMut, MulAssign},
 };
 

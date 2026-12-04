@@ -77,7 +77,7 @@ macro_rules! impl_field_arithmetic {
                     difference[j] = d as u8;
                     borrow = d >> 15;
                 }
-                let subtract = !$crate::utils::Choice::nonzero(borrow as u8);
+                let subtract = !$crate::constant_time::Choice::nonzero(borrow as u8);
                 subtract.assign(&mut bytes, &difference);
                 Self::from_bytes(&bytes)
             }

@@ -1,10 +1,11 @@
 use {
     crate::{
         Error,
+        constant_time::{Choice, is_zero, less_than},
         kems::MlKemNtt,
+        memory::Secret,
         signatures::MlDsaNtt,
         traits::ByteArray,
-        utils::{Choice, Secret, is_zero, less_than},
     },
     core::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign},
 };

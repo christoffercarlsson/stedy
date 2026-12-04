@@ -1,9 +1,6 @@
 #![doc = include_str!("../docs/padding/README.md")]
 
-use crate::{
-    Error,
-    utils::{Choice, wipe},
-};
+use crate::{Error, constant_time::Choice, memory::wipe};
 
 pub fn pad_to_block<'a>(
     unpadded: &[u8],

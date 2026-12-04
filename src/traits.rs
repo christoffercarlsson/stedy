@@ -1,5 +1,6 @@
 #![doc = include_str!("../docs/traits/README.md")]
 
+mod byte_array;
 mod external;
 mod internal;
 
