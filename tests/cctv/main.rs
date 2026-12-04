@@ -1,9 +1,6 @@
 use {
     serde::{Deserialize, Deserializer},
-    stedy::{
-        encoding::{Encoding, decode},
-        signatures::Ed25519,
-    },
+    stedy::signatures::Ed25519,
 };
 
 #[derive(Deserialize)]
@@ -39,12 +36,20 @@ where
     D: Deserializer<'de>,
 {
     let encoded = String::deserialize(deserializer)?;
-    let mut decoded = vec![0u8; encoded.len() / 2];
-    let size = decode(Encoding::Base16, encoded.as_bytes(), &mut decoded)
-        .map_err(|_| serde::de::Error::custom("invalid hex"))?
-        .len();
-    decoded.truncate(size);
-    Ok(decoded)
+    let invalid = || serde::de::Error::custom("invalid hex");
+    if encoded.len() % 2 != 0 || !encoded.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(invalid());
+    }
+    encoded
+        .as_bytes()
+        .chunks(2)
+        .map(|pair| {
+            std::str::from_utf8(pair)
+                .ok()
+                .and_then(|pair| u8::from_str_radix(pair, 16).ok())
+                .ok_or_else(invalid)
+        })
+        .collect()
 }
 
 fn flags<'de, D>(deserializer: D) -> Result<Vec<String>, D::Error>

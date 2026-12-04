@@ -6,9 +6,8 @@ use {
 use {
     crate::{
         Error,
-        encoding::{Encoding, decode, encode},
         hashes::{Blake2b512, Blake2bVar},
-        memory::{Secret, constant_time_eq},
+        memory::Secret,
         traits::{Hasher, Wipe},
     },
     core::ops::{BitXorAssign, Index, IndexMut},
@@ -44,24 +43,6 @@ impl Argon2 {
         )
     }
 
-    pub fn phc<'a>(
-        params: Argon2Params,
-        password: &[u8],
-        salt: &[u8],
-        hash_length: usize,
-        output: &'a mut [u8],
-    ) -> Result<&'a [u8], Error> {
-        params.validate_phc(password, salt, hash_length)?;
-        let mut memory = Argon2Memory::try_from(params)?;
-        Self::phc_with_memory(params, password, salt, hash_length, &mut memory, output)
-    }
-
-    pub fn verify_phc(password: &[u8], phc: &[u8]) -> Result<(), Error> {
-        let (params, _, _) = Argon2Params::parse_phc(phc).ok_or(Error::Encoding)?;
-        let mut memory = Argon2Memory::try_from(params)?;
-        Self::verify_phc_with_memory(password, phc, &mut memory)
-    }
-
     fn derive_with_memory(
         params: Argon2Params,
         password: &[u8],
@@ -83,41 +64,6 @@ impl Argon2 {
         params.fill_memory(memory);
         params.calculate_output(memory, output);
         Ok(())
-    }
-
-    fn phc_with_memory<'a>(
-        params: Argon2Params,
-        password: &[u8],
-        salt: &[u8],
-        hash_length: usize,
-        memory: &mut [Argon2Block],
-        output: &'a mut [u8],
-    ) -> Result<&'a [u8], Error> {
-        params.validate_phc(password, salt, hash_length)?;
-        let mut hash = Secret::from([0u8; Argon2Params::PHC_HASH_SIZE]);
-        let hash = &mut hash[..hash_length];
-        Self::derive_with_memory(params, password, salt, None, None, memory, hash)?;
-        params.encode_phc(salt, hash, output)
-    }
-
-    fn verify_phc_with_memory(
-        password: &[u8],
-        phc: &[u8],
-        memory: &mut [Argon2Block],
-    ) -> Result<(), Error> {
-        let (params, salt, hash) = Argon2Params::parse_phc(phc).ok_or(Error::Encoding)?;
-        let mut salt_bytes = [0u8; Argon2Params::PHC_SALT_SIZE];
-        let salt = decode(Encoding::Base64Unpadded, salt, &mut salt_bytes)?;
-        let mut hash_bytes = [0u8; Argon2Params::PHC_HASH_SIZE];
-        let expected = decode(Encoding::Base64Unpadded, hash, &mut hash_bytes)?;
-        let mut computed = Secret::from([0u8; Argon2Params::PHC_HASH_SIZE]);
-        let computed = &mut computed[..expected.len()];
-        Self::derive_with_memory(params, password, salt, None, None, memory, computed)?;
-        if constant_time_eq(computed, expected) {
-            Ok(())
-        } else {
-            Err(Error::Verification)
-        }
     }
 }
 
@@ -223,13 +169,6 @@ impl Argon2Params {
             return Err(Error::Misuse);
         }
         Ok(())
-    }
-
-    fn validate_phc(&self, password: &[u8], salt: &[u8], hash_length: usize) -> Result<(), Error> {
-        if hash_length > Self::PHC_HASH_SIZE || salt.len() > Self::PHC_SALT_SIZE {
-            return Err(Error::Misuse);
-        }
-        self.validate(password, salt, &[], &[], hash_length)
     }
 
     fn lane_length(&self) -> usize {
@@ -500,89 +439,6 @@ impl Argon2Params {
         }
         hasher.finalize_into(digest);
     }
-
-    const PHC_SALT_SIZE: usize = 64;
-    const PHC_HASH_SIZE: usize = 64;
-
-    fn parse_phc(phc: &[u8]) -> Option<(Self, &[u8], &[u8])> {
-        let mut fields = phc.strip_prefix(b"$")?.split(|&byte| byte == b'$');
-        let variant = match fields.next()? {
-            b"argon2d" => Argon2Variant::Argon2d,
-            b"argon2i" => Argon2Variant::Argon2i,
-            b"argon2id" => Argon2Variant::Argon2id,
-            _ => return None,
-        };
-        if Self::decimal(fields.next()?.strip_prefix(b"v=")?)? != Self::VERSION {
-            return None;
-        }
-        let mut costs = fields.next()?.split(|&byte| byte == b',');
-        let memory = Self::decimal(costs.next()?.strip_prefix(b"m=")?)?;
-        let passes = Self::decimal(costs.next()?.strip_prefix(b"t=")?)?;
-        let lanes = Self::decimal(costs.next()?.strip_prefix(b"p=")?)?;
-        if costs.next().is_some() {
-            return None;
-        }
-        let salt = fields.next()?;
-        let hash = fields.next()?;
-        if fields.next().is_some()
-            || salt.contains(&b'=')
-            || hash.contains(&b'=')
-            || salt.len() > (Self::PHC_SALT_SIZE * 4).div_ceil(3)
-            || hash.len() > (Self::PHC_HASH_SIZE * 4).div_ceil(3)
-        {
-            return None;
-        }
-        let params = Self::new(variant)
-            .memory(memory)
-            .passes(passes)
-            .lanes(lanes);
-        Some((params, salt, hash))
-    }
-
-    fn encode_phc<'a>(
-        &self,
-        salt: &[u8],
-        hash: &[u8],
-        output: &'a mut [u8],
-    ) -> Result<&'a [u8], Error> {
-        let variant: &[u8] = match self.variant {
-            Argon2Variant::Argon2d => b"argon2d",
-            Argon2Variant::Argon2i => b"argon2i",
-            Argon2Variant::Argon2id => b"argon2id",
-        };
-        let mut writer = PhcWriter { output, length: 0 };
-        writer.bytes(b"$")?;
-        writer.bytes(variant)?;
-        writer.bytes(b"$v=")?;
-        writer.decimal(Self::VERSION)?;
-        writer.bytes(b"$m=")?;
-        writer.decimal(self.memory)?;
-        writer.bytes(b",t=")?;
-        writer.decimal(self.passes)?;
-        writer.bytes(b",p=")?;
-        writer.decimal(self.lanes)?;
-        writer.bytes(b"$")?;
-        writer.base64(salt)?;
-        writer.bytes(b"$")?;
-        writer.base64(hash)?;
-        Ok(writer.finish())
-    }
-
-    fn decimal(digits: &[u8]) -> Option<u32> {
-        if digits.is_empty() || (digits.len() > 1 && digits[0] == b'0') {
-            return None;
-        }
-        let mut value: u32 = 0;
-        for &digit in digits {
-            if !digit.is_ascii_digit() {
-                return None;
-            }
-            value = value
-                .checked_mul(10)?
-                .checked_add(u32::from(digit - b'0'))?;
-        }
-        Some(value)
-    }
 }
 
 #[derive(Clone, Copy)]
@@ -638,50 +494,6 @@ impl Drop for Argon2Memory {
         for block in &mut self.0 {
             wipe(&mut block.0);
         }
-    }
-}
-
-struct PhcWriter<'a> {
-    output: &'a mut [u8],
-    length: usize,
-}
-
-impl<'a> PhcWriter<'a> {
-    fn bytes(&mut self, bytes: &[u8]) -> Result<(), Error> {
-        let end = self.length + bytes.len();
-        let slot = self.output.get_mut(self.length..end).ok_or(Error::Misuse)?;
-        slot.copy_from_slice(bytes);
-        self.length = end;
-        Ok(())
-    }
-
-    fn decimal(&mut self, mut value: u32) -> Result<(), Error> {
-        let mut digits = [0u8; 10];
-        let mut start = digits.len();
-        loop {
-            start -= 1;
-            digits[start] = b'0' + (value % 10) as u8;
-            value /= 10;
-            if value == 0 {
-                break;
-            }
-        }
-        self.bytes(&digits[start..])
-    }
-
-    fn base64(&mut self, bytes: &[u8]) -> Result<(), Error> {
-        let written = encode(
-            Encoding::Base64Unpadded,
-            bytes,
-            &mut self.output[self.length..],
-        )?
-        .len();
-        self.length += written;
-        Ok(())
-    }
-
-    fn finish(self) -> &'a [u8] {
-        &self.output[..self.length]
     }
 }
 
@@ -826,74 +638,6 @@ impl BitXorAssign<&Argon2Block> for Argon2Block {
 #[cfg(test)]
 mod tests {
     use {super::*, hex_literal::hex};
-
-    // https://github.com/P-H-C/phc-winner-argon2/blob/master/src/test.c
-
-    #[test]
-    fn test_argon2_phc() {
-        let vectors: [(Argon2Variant, u32, &[u8]); 4] = [
-            (
-                Argon2Variant::Argon2i,
-                1,
-                b"$argon2i$v=19$m=256,t=2,p=1$c29tZXNhbHQ$iekCn0Y3spW+sCcFanM2xBT63UP2sghkUoHLIUpWRS8",
-            ),
-            (
-                Argon2Variant::Argon2i,
-                2,
-                b"$argon2i$v=19$m=256,t=2,p=2$c29tZXNhbHQ$T/XOJ2mh1/TIpJHfCdQan76Q5esCFVoT5MAeIM1Oq2E",
-            ),
-            (
-                Argon2Variant::Argon2id,
-                1,
-                b"$argon2id$v=19$m=256,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4",
-            ),
-            (
-                Argon2Variant::Argon2id,
-                2,
-                b"$argon2id$v=19$m=256,t=2,p=2$c29tZXNhbHQ$bQk8UB/VmZZF4Oo79iDXuL5/0ttZwg2f/5U52iv1cDc",
-            ),
-        ];
-        for (variant, lanes, expected) in vectors {
-            let params = Argon2Params::new(variant)
-                .memory(256)
-                .passes(2)
-                .lanes(lanes);
-            assert_eq!(
-                Argon2Params::parse_phc(expected).map(|(parsed, _, _)| parsed),
-                Some(params)
-            );
-            for params in [params.threads(1), params] {
-                let mut output = [0u8; 128];
-                let encoded =
-                    Argon2::phc(params, b"password", b"somesalt", 32, &mut output).unwrap();
-                assert_eq!(encoded, expected);
-            }
-            Argon2::verify_phc(b"password", expected).unwrap();
-            assert_eq!(
-                Argon2::verify_phc(b"Password", expected),
-                Err(Error::Verification)
-            );
-            assert_eq!(
-                Argon2::verify_phc(b"password", &expected[..expected.len() - 1]),
-                Err(Error::Encoding)
-            );
-        }
-        let rejected: [&[u8]; 9] = [
-            b"",
-            b"$argon2x$v=19$m=256,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4",
-            b"$argon2id$v=16$m=256,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4",
-            b"$argon2id$m=256,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4",
-            b"$argon2id$v=19$m=0256,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4",
-            b"$argon2id$v=19$m=256,t=2,p=1,keyid=AAAA$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4",
-            b"$argon2id$v=19$m=256,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4$",
-            b"$argon2id$v=19$m=256,t=2,p=1$c29tZXNhbHQ$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4=",
-            b"$argon2id$v=19$m=256,t=2,p=1$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA$nf65EOgLrQMR/uIPnA4rEsF5h7TKyQwu9U1bMCHGi/4",
-        ];
-        for phc in rejected {
-            assert!(Argon2Params::parse_phc(phc).is_none());
-            assert_eq!(Argon2::verify_phc(b"password", phc), Err(Error::Encoding));
-        }
-    }
 
     // https://datatracker.ietf.org/doc/html/rfc9106#section-5
 

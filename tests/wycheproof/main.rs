@@ -11,10 +11,7 @@ mod key_exchange;
 mod macs;
 mod signatures;
 
-use {
-    serde::{Deserialize, Deserializer, de::DeserializeOwned},
-    stedy::encoding::{Encoding, decode},
-};
+use serde::{Deserialize, Deserializer, de::DeserializeOwned};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -143,12 +140,20 @@ where
     D: Deserializer<'de>,
 {
     let encoded = String::deserialize(deserializer)?;
-    let mut decoded = vec![0u8; encoded.len() / 2];
-    let size = decode(Encoding::Base16, encoded.as_bytes(), &mut decoded)
-        .map_err(|_| serde::de::Error::custom("invalid hex"))?
-        .len();
-    decoded.truncate(size);
-    Ok(decoded)
+    let invalid = || serde::de::Error::custom("invalid hex");
+    if encoded.len() % 2 != 0 || !encoded.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(invalid());
+    }
+    encoded
+        .as_bytes()
+        .chunks(2)
+        .map(|pair| {
+            std::str::from_utf8(pair)
+                .ok()
+                .and_then(|pair| u8::from_str_radix(pair, 16).ok())
+                .ok_or_else(invalid)
+        })
+        .collect()
 }
 
 pub fn hex_opt<'de, D>(deserializer: D) -> Result<Option<Vec<u8>>, D::Error>

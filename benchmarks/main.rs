@@ -4,7 +4,6 @@ mod aeads;
 #[cfg(feature = "hazmat")]
 mod ciphers;
 mod csprngs;
-mod encoding;
 mod hashes;
 mod kdfs;
 mod kems;
@@ -30,7 +29,6 @@ fn bench(c: &mut Criterion) {
     #[cfg(feature = "hazmat")]
     ciphers::bench(c);
     csprngs::bench(c);
-    encoding::bench(c);
     hashes::bench(c);
     kdfs::bench(c);
     kems::bench(c);

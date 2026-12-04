@@ -24,7 +24,6 @@ pub mod ciphers;
 mod constant_time;
 pub mod csprngs;
 mod elliptic_curves;
-pub mod encoding;
 mod error;
 pub mod hashes;
 pub mod kdfs;
