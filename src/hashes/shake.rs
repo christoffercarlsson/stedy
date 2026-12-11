@@ -1,6 +1,6 @@
 use crate::{
     hashes::{KeccakF1600, Sponge},
-    traits::{KeccakPermutation, Xof, XofReader},
+    traits::{Hasher, KeccakPermutation, Xof, XofReader},
 };
 
 #[derive(Clone)]
@@ -218,6 +218,162 @@ where
 {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[derive(Clone)]
+pub struct Shake256Digest<const N: usize>(Shake<136, KeccakF1600>);
+
+impl<const N: usize> Shake256Digest<N> {
+    pub fn digest(message: &[u8]) -> [u8; N] {
+        let mut hasher = Self::new();
+        hasher.update(message);
+        hasher.finalize()
+    }
+
+    pub fn new() -> Self {
+        const { assert!(N >= 1, "SHAKE digests are at least 1 byte") }
+        Self(Shake::<136, KeccakF1600>::new())
+    }
+
+    pub fn update(&mut self, message: &[u8]) {
+        self.0.update(message);
+    }
+
+    pub fn finalize(self) -> [u8; N] {
+        let mut digest = [0u8; N];
+        self.finalize_into(&mut digest);
+        digest
+    }
+
+    pub fn finalize_into(self, digest: &mut [u8]) {
+        let size = digest.len().min(N);
+        self.0.finalize_into(&mut digest[..size]);
+    }
+}
+
+impl<const N: usize> Default for Shake256Digest<N> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[cfg(feature = "hazmat")]
+pub struct Shake256DigestWith<const N: usize, P>(Shake<136, P>)
+where
+    P: KeccakPermutation;
+
+#[cfg(feature = "hazmat")]
+impl<const N: usize, P> Clone for Shake256DigestWith<N, P>
+where
+    P: KeccakPermutation,
+{
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+}
+
+#[cfg(feature = "hazmat")]
+impl<const N: usize, P> Shake256DigestWith<N, P>
+where
+    P: KeccakPermutation,
+{
+    pub fn digest(message: &[u8]) -> [u8; N] {
+        let mut hasher = Self::new();
+        hasher.update(message);
+        hasher.finalize()
+    }
+
+    pub fn new() -> Self {
+        const { assert!(N >= 1, "SHAKE digests are at least 1 byte") }
+        Self(Shake::<136, P>::new())
+    }
+
+    pub fn update(&mut self, message: &[u8]) {
+        self.0.update(message);
+    }
+
+    pub fn finalize(self) -> [u8; N] {
+        let mut digest = [0u8; N];
+        self.finalize_into(&mut digest);
+        digest
+    }
+
+    pub fn finalize_into(self, digest: &mut [u8]) {
+        let size = digest.len().min(N);
+        self.0.finalize_into(&mut digest[..size]);
+    }
+}
+
+#[cfg(feature = "hazmat")]
+impl<const N: usize, P> Default for Shake256DigestWith<N, P>
+where
+    P: KeccakPermutation,
+{
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<const N: usize> Hasher for Shake256Digest<N> {
+    const BLOCK_SIZE: usize = 136;
+    const OUTPUT_SIZE: usize = N;
+
+    type Block = [u8; 136];
+
+    type Output = [u8; N];
+
+    fn new() -> Self {
+        Self::new()
+    }
+
+    fn update(&mut self, message: &[u8]) {
+        self.update(message);
+    }
+
+    fn finalize(self) -> Self::Output {
+        self.finalize()
+    }
+
+    fn finalize_into(self, output: &mut [u8]) {
+        self.finalize_into(output);
+    }
+
+    fn digest(message: &[u8]) -> Self::Output {
+        Self::digest(message)
+    }
+}
+
+#[cfg(feature = "hazmat")]
+impl<const N: usize, P> Hasher for Shake256DigestWith<N, P>
+where
+    P: KeccakPermutation,
+{
+    const BLOCK_SIZE: usize = 136;
+    const OUTPUT_SIZE: usize = N;
+
+    type Block = [u8; 136];
+
+    type Output = [u8; N];
+
+    fn new() -> Self {
+        Self::new()
+    }
+
+    fn update(&mut self, message: &[u8]) {
+        self.update(message);
+    }
+
+    fn finalize(self) -> Self::Output {
+        self.finalize()
+    }
+
+    fn finalize_into(self, output: &mut [u8]) {
+        self.finalize_into(output);
+    }
+
+    fn digest(message: &[u8]) -> Self::Output {
+        Self::digest(message)
     }
 }
 

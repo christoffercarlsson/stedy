@@ -8,17 +8,17 @@ use stedy::{
     },
     kdfs::Hkdf,
     kems::{MlKem512, MlKem768, MlKem1024, XWing},
-    key_exchange::{self, X25519},
+    key_exchange::{self, X448, X25519},
     macs::Hmac,
-    signatures::{self, Ed25519, MlDsa44, MlDsa65, MlDsa87},
+    signatures::{self, Ed448, Ed25519, MlDsa44, MlDsa65, MlDsa87},
     traits::{Aead, HashFunction, Kdf, Kem, KeyExchange, Mac, SignatureScheme},
 };
 #[cfg(feature = "hazmat")]
 use stedy::{
-    hashes::{Sha1, Sha3_224With, Sha3_256With, Sha3_384With, Sha3_512With},
+    hashes::{Sha1, Sha3_224With, Sha3_256With, Sha3_384With, Sha3_512With, Shake256Digest},
     kems::{MlKem512With, MlKem768With, MlKem1024With, XWingWith},
-    key_exchange::{P256With, P384With, P521With, X25519With},
-    signatures::{Ed25519With, MlDsa44With, MlDsa65With, MlDsa87With},
+    key_exchange::{P256With, P384With, P521With, X448With, X25519With},
+    signatures::{Ed448With, Ed25519With, MlDsa44With, MlDsa65With, MlDsa87With},
     traits::{FieldArithmetic, KeccakPermutation},
 };
 
@@ -92,6 +92,7 @@ fn test_key_exchange_ids() {
     assert_eq!(key_exchange::P256::ID, 0x0402);
     assert_eq!(key_exchange::P384::ID, 0x0403);
     assert_eq!(key_exchange::P521::ID, 0x0404);
+    assert_eq!(X448::ID, 0x0405);
 }
 
 #[test]
@@ -116,6 +117,7 @@ fn test_signature_scheme_ids() {
     assert_eq!(MlDsa44::ID, 0x0605);
     assert_eq!(MlDsa65::ID, 0x0606);
     assert_eq!(MlDsa87::ID, 0x0607);
+    assert_eq!(Ed448::ID, 0x0608);
 }
 
 #[test]
@@ -152,6 +154,7 @@ fn test_hazmat_ids() {
     assert_eq!(P256With::<Field<32>>::ID, key_exchange::P256::ID);
     assert_eq!(P384With::<Field<48>>::ID, key_exchange::P384::ID);
     assert_eq!(P521With::<Field<66>>::ID, key_exchange::P521::ID);
+    assert_eq!(X448With::<Field<56>>::ID, X448::ID);
     assert_eq!(Hmac::<Sha1>::ID, 0x0501);
     assert_eq!(Hmac::<Sha3_256With<Keccak>>::ID, Hmac::<Sha3_256>::ID);
     assert_eq!(Ed25519With::<Field<32>, Sha512>::ID, Ed25519::ID);
@@ -170,6 +173,7 @@ fn test_hazmat_ids() {
     assert_eq!(MlDsa44With::<Keccak>::ID, MlDsa44::ID);
     assert_eq!(MlDsa65With::<Keccak>::ID, MlDsa65::ID);
     assert_eq!(MlDsa87With::<Keccak>::ID, MlDsa87::ID);
+    assert_eq!(Ed448With::<Field<56>, Shake256Digest<114>>::ID, Ed448::ID);
     assert_eq!(Sha1::ID, 0x0701);
     assert_eq!(Sha3_224With::<Keccak>::ID, Sha3_224::ID);
     assert_eq!(Sha3_256With::<Keccak>::ID, Sha3_256::ID);

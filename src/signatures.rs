@@ -2,6 +2,7 @@
 
 mod ecdsa;
 mod ed25519;
+mod ed448;
 mod eddsa;
 mod ml_dsa;
 mod p256;
@@ -15,6 +16,7 @@ pub(crate) use {
     ml_dsa::MlDsaNtt,
 };
 pub use {
+    ed448::*,
     ed25519::*,
     ml_dsa::{MlDsa44, MlDsa65, MlDsa87},
     p256::*,

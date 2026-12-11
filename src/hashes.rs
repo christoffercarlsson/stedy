@@ -23,14 +23,16 @@ pub use {
     sha256::*,
     sha384::*,
     sha512::*,
-    shake::{Shake128, Shake128Reader, Shake256, Shake256Reader},
+    shake::{Shake128, Shake128Reader, Shake256, Shake256Digest, Shake256Reader},
 };
 
 #[cfg(feature = "hazmat")]
 pub use {
     sha1::*,
     sha3::{Sha3_224With, Sha3_256With, Sha3_384With, Sha3_512With},
-    shake::{Shake128ReaderWith, Shake128With, Shake256ReaderWith, Shake256With},
+    shake::{
+        Shake128ReaderWith, Shake128With, Shake256DigestWith, Shake256ReaderWith, Shake256With,
+    },
 };
 
 #[cfg(not(feature = "hazmat"))]

@@ -25,6 +25,7 @@ WYCHEPROOF_FILES := \
 	ecdsa_secp256r1_sha256_p1363 \
 	ecdsa_secp384r1_sha384_p1363 \
 	ecdsa_secp521r1_sha512_p1363 \
+	ed448 \
 	ed25519 \
 	hkdf_sha1 \
 	hkdf_sha256 \
@@ -63,6 +64,7 @@ WYCHEPROOF_FILES := \
 	pbkdf2_hmacsha256 \
 	pbkdf2_hmacsha384 \
 	pbkdf2_hmacsha512 \
+	x448 \
 	x25519 \
 	xchacha20_poly1305
 
