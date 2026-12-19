@@ -1,7 +1,10 @@
 use {
     crate::{NoGroup, Summary, TestFile, TestResult, load},
     serde::Deserialize,
-    stedy::kems::{MlKem512, MlKem768, MlKem1024},
+    stedy::{
+        kems::{MlKem512, MlKem768, MlKem1024},
+        traits::ByteArray,
+    },
 };
 
 #[cfg(feature = "hazmat")]
@@ -56,24 +59,31 @@ macro_rules! ml_kem {
                 "_semi_expanded_decaps_test.json"
             )),
             key_pair: |seed: &[u8]| {
-                let (private_key, public_key) = <$ml_kem>::key_pair(&seed.try_into().ok()?);
+                let mut private_key = ByteArray::new();
+                let mut public_key = ByteArray::new();
+                <$ml_kem>::key_pair(&seed.try_into().ok()?, &mut private_key, &mut public_key);
                 Some((private_key.to_vec(), public_key.to_vec()))
             },
             #[cfg(feature = "hazmat")]
             encapsulate: |public_key: &[u8], m: &[u8]| {
                 let public_key = public_key.try_into().ok()?;
-                let (shared_secret, ciphertext) =
-                    <$ml_kem>::encapsulate(&public_key, &mut FixedRng::from(m)).ok()?;
+                let mut shared_secret = ByteArray::new();
+                let mut ciphertext = ByteArray::new();
+                <$ml_kem>::encapsulate(
+                    &public_key,
+                    &mut FixedRng::from(m),
+                    &mut shared_secret,
+                    &mut ciphertext,
+                )
+                .ok()?;
                 Some((shared_secret.to_vec(), ciphertext.to_vec()))
             },
             decapsulate: |private_key: &[u8], ciphertext: &[u8]| {
                 let private_key = private_key.try_into().ok()?;
                 let ciphertext = ciphertext.try_into().ok()?;
-                Some(
-                    <$ml_kem>::decapsulate(&private_key, &ciphertext)
-                        .ok()?
-                        .to_vec(),
-                )
+                let mut shared_secret = ByteArray::new();
+                <$ml_kem>::decapsulate(&private_key, &ciphertext, &mut shared_secret).ok()?;
+                Some(shared_secret.to_vec())
             },
         }
     };

@@ -11,10 +11,10 @@ pub struct Sha384 {
 }
 
 impl Sha384 {
-    pub fn digest(message: &[u8]) -> [u8; 48] {
+    pub fn digest(message: &[u8], digest: &mut [u8; 48]) {
         let mut hasher = Self::new();
         hasher.update(message);
-        hasher.finalize()
+        hasher.finalize_into(digest);
     }
 
     pub fn new() -> Self {
@@ -50,12 +50,6 @@ impl Sha384 {
             dest.copy_from_slice(&src[..dest.len()]);
         }
     }
-
-    pub fn finalize(self) -> [u8; 48] {
-        let mut digest = [0u8; 48];
-        self.finalize_into(digest.as_mut());
-        digest
-    }
 }
 
 impl Default for Sha384 {
@@ -77,8 +71,8 @@ impl HashFunction for Sha384 {
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize(self) -> Self::Output {
-        <Self as Hasher>::finalize(self)
+    fn finalize_into(self, output: &mut [u8]) {
+        <Self as Hasher>::finalize_into(self, output);
     }
 }
 
@@ -98,16 +92,12 @@ impl Hasher for Sha384 {
         self.update(message);
     }
 
-    fn finalize(self) -> Self::Output {
-        self.finalize()
-    }
-
     fn finalize_into(self, output: &mut [u8]) {
         self.finalize_into(output);
     }
 
-    fn digest(message: &[u8]) -> Self::Output {
-        Self::digest(message)
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        Self::digest(message, digest);
     }
 }
 
@@ -301,7 +291,8 @@ mod tests {
 
     #[test]
     fn test_sha384_0bits() {
-        let digest = Sha384::digest(b"");
+        let mut digest = [0u8; 48];
+        Sha384::digest(b"", &mut digest);
         assert_eq!(
             digest,
             hex!(
@@ -312,7 +303,8 @@ mod tests {
 
     #[test]
     fn test_sha384_24bits() {
-        let digest = Sha384::digest(b"abc");
+        let mut digest = [0u8; 48];
+        Sha384::digest(b"abc", &mut digest);
         assert_eq!(
             digest,
             hex!(
@@ -323,7 +315,11 @@ mod tests {
 
     #[test]
     fn test_sha384_448bits() {
-        let digest = Sha384::digest(b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq");
+        let mut digest = [0u8; 48];
+        Sha384::digest(
+            b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq",
+            &mut digest,
+        );
         assert_eq!(
             digest,
             hex!(
@@ -334,8 +330,9 @@ mod tests {
 
     #[test]
     fn test_sha384_896bits() {
-        let digest =
-            Sha384::digest(b"abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu");
+        let mut computed = [0u8; 48];
+        Sha384::digest(b"abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu", &mut computed);
+        let digest = computed;
         assert_eq!(
             digest,
             hex!(
@@ -350,7 +347,8 @@ mod tests {
         for _ in 0..1000000 {
             hasher.update(b"a");
         }
-        let digest = hasher.finalize();
+        let mut digest = [0u8; 48];
+        hasher.finalize_into(&mut digest);
         assert_eq!(
             digest,
             hex!(

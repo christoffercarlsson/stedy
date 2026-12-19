@@ -34,16 +34,16 @@ where
     ]);
 }
 
-impl<A> From<[u8; 57]> for Field448With<A>
+impl<A> From<&[u8; 57]> for Field448With<A>
 where
     A: FieldArithmetic<Bytes = [u8; 56]>,
 {
-    fn from(value: [u8; 57]) -> Self {
+    fn from(value: &[u8; 57]) -> Self {
         let (bytes, top) = value.split_at(56);
         let bytes: [u8; 56] = bytes
             .try_into()
             .expect("the encoding holds a 56-byte element");
-        Self::from(bytes) + Self::from_u32(u32::from(top[0])) * Self::R
+        Self::from(&bytes) + Self::from_u32(u32::from(top[0])) * Self::R
     }
 }
 
@@ -117,7 +117,7 @@ where
     type PointBytes = [u8; 56];
 
     fn point_from_bytes(bytes: &Self::PointBytes) -> Self {
-        Self::from(*bytes)
+        Self::from(bytes)
     }
 
     fn point_to_bytes(point: &Self) -> Self::PointBytes {

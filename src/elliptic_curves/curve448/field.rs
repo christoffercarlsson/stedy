@@ -150,23 +150,11 @@ impl From<&[u8; 57]> for Field448 {
     }
 }
 
-impl From<[u8; 57]> for Field448 {
-    fn from(value: [u8; 57]) -> Self {
-        Self::from(&value)
-    }
-}
-
 impl From<Field448> for [u8; 57] {
     fn from(value: Field448) -> Self {
         let mut bytes = [0u8; 57];
         bytes[..56].copy_from_slice(&value.to_le_bytes());
         bytes
-    }
-}
-
-impl From<&Field448> for [u8; 57] {
-    fn from(value: &Field448) -> Self {
-        Self::from(*value)
     }
 }
 

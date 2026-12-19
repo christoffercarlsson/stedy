@@ -31,12 +31,6 @@ impl From<&[u8; 64]> for Aes128CtrRng {
     }
 }
 
-impl From<[u8; 64]> for Aes128CtrRng {
-    fn from(seed: [u8; 64]) -> Self {
-        Self(StreamCipherRng::from(seed))
-    }
-}
-
 impl TryFrom<&[u8]> for Aes128CtrRng {
     type Error = TryFromSliceError;
 
@@ -71,12 +65,6 @@ impl Aes256CtrRng {
 
 impl From<&[u8; 96]> for Aes256CtrRng {
     fn from(seed: &[u8; 96]) -> Self {
-        Self(StreamCipherRng::from(seed))
-    }
-}
-
-impl From<[u8; 96]> for Aes256CtrRng {
-    fn from(seed: [u8; 96]) -> Self {
         Self(StreamCipherRng::from(seed))
     }
 }

@@ -9,6 +9,7 @@ use {
         constant_time::{Choice, Choices},
         hashes::{Sha3_256, Sha3_512, Shake128, Shake256},
         memory::constant_time_eq,
+        memory::wipe,
         traits::{
             ByteArray, CryptoRng, Hasher, Kem, MlKemArithmetic, MlKemParams, Sealed, Xof, XofReader,
         },
@@ -19,38 +20,40 @@ use {
 pub struct MlKem512;
 
 impl MlKem512 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 1632], [u8; 800]), Error> {
-        let mut private_key = [0u8; 1632];
-        let public_key = MlKem512Core::generate_key_pair(rng, &mut private_key)?;
-        Ok((private_key, public_key))
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 1632],
+        public_key: &mut [u8; 800],
+    ) -> Result<(), Error> {
+        MlKem512Core::generate_key_pair(rng, private_key, public_key)?;
+        Ok(())
     }
 
-    pub fn key_pair(seed: &[u8; 64]) -> ([u8; 1632], [u8; 800]) {
-        let mut private_key = [0u8; 1632];
-        let public_key = MlKem512Core::key_pair(seed, &mut private_key);
-        (private_key, public_key)
+    pub fn key_pair(seed: &[u8; 64], private_key: &mut [u8; 1632], public_key: &mut [u8; 800]) {
+        MlKem512Core::key_pair(seed, private_key, public_key);
     }
 
-    pub fn public_key(private_key: &[u8; 1632]) -> [u8; 800] {
-        MlKem512Core::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 1632], public_key: &mut [u8; 800]) {
+        MlKem512Core::public_key(private_key, public_key);
     }
 
     pub fn encapsulate(
         public_key: &[u8; 800],
         rng: &mut impl CryptoRng,
-    ) -> Result<([u8; 32], [u8; 768]), Error> {
-        let mut shared_secret = [0u8; 32];
-        let ciphertext = MlKem512Core::encapsulate(public_key, rng, &mut shared_secret)?;
-        Ok((shared_secret, ciphertext))
+        shared_secret: &mut [u8; 32],
+        ciphertext: &mut [u8; 768],
+    ) -> Result<(), Error> {
+        MlKem512Core::encapsulate(public_key, rng, shared_secret, ciphertext)?;
+        Ok(())
     }
 
     pub fn decapsulate(
         private_key: &[u8; 1632],
         ciphertext: &[u8; 768],
-    ) -> Result<[u8; 32], Error> {
-        let mut shared_secret = [0u8; 32];
-        MlKem512Core::decapsulate(private_key, ciphertext, &mut shared_secret)?;
-        Ok(shared_secret)
+        shared_secret: &mut [u8; 32],
+    ) -> Result<(), Error> {
+        MlKem512Core::decapsulate(private_key, ciphertext, shared_secret)?;
+        Ok(())
     }
 }
 
@@ -65,68 +68,79 @@ impl Kem for MlKem512 {
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn key_pair(seed: &Self::Seed) -> (Self::PrivateKey, Self::PublicKey) {
-        Self::key_pair(seed)
+    fn key_pair(
+        seed: &Self::Seed,
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) {
+        Self::key_pair(seed, private_key, public_key);
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Self::PublicKey {
-        Self::public_key(private_key)
+    fn public_key(private_key: &Self::PrivateKey, public_key: &mut Self::PublicKey) {
+        Self::public_key(private_key, public_key);
     }
 
     fn encapsulate(
         public_key: &Self::PublicKey,
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::SharedSecret, Self::Ciphertext), Error> {
-        Self::encapsulate(public_key, rng)
+        shared_secret: &mut Self::SharedSecret,
+        ciphertext: &mut Self::Ciphertext,
+    ) -> Result<(), Error> {
+        Self::encapsulate(public_key, rng, shared_secret, ciphertext)
     }
 
     fn decapsulate(
         private_key: &Self::PrivateKey,
         ciphertext: &Self::Ciphertext,
-    ) -> Result<Self::SharedSecret, Error> {
-        Self::decapsulate(private_key, ciphertext)
+        shared_secret: &mut Self::SharedSecret,
+    ) -> Result<(), Error> {
+        Self::decapsulate(private_key, ciphertext, shared_secret)
     }
 }
 
 pub struct MlKem768;
 
 impl MlKem768 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 2400], [u8; 1184]), Error> {
-        let mut private_key = [0u8; 2400];
-        let public_key = MlKem768Core::generate_key_pair(rng, &mut private_key)?;
-        Ok((private_key, public_key))
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 2400],
+        public_key: &mut [u8; 1184],
+    ) -> Result<(), Error> {
+        MlKem768Core::generate_key_pair(rng, private_key, public_key)?;
+        Ok(())
     }
 
-    pub fn key_pair(seed: &[u8; 64]) -> ([u8; 2400], [u8; 1184]) {
-        let mut private_key = [0u8; 2400];
-        let public_key = MlKem768Core::key_pair(seed, &mut private_key);
-        (private_key, public_key)
+    pub fn key_pair(seed: &[u8; 64], private_key: &mut [u8; 2400], public_key: &mut [u8; 1184]) {
+        MlKem768Core::key_pair(seed, private_key, public_key);
     }
 
-    pub fn public_key(private_key: &[u8; 2400]) -> [u8; 1184] {
-        MlKem768Core::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 2400], public_key: &mut [u8; 1184]) {
+        MlKem768Core::public_key(private_key, public_key);
     }
 
     pub fn encapsulate(
         public_key: &[u8; 1184],
         rng: &mut impl CryptoRng,
-    ) -> Result<([u8; 32], [u8; 1088]), Error> {
-        let mut shared_secret = [0u8; 32];
-        let ciphertext = MlKem768Core::encapsulate(public_key, rng, &mut shared_secret)?;
-        Ok((shared_secret, ciphertext))
+        shared_secret: &mut [u8; 32],
+        ciphertext: &mut [u8; 1088],
+    ) -> Result<(), Error> {
+        MlKem768Core::encapsulate(public_key, rng, shared_secret, ciphertext)?;
+        Ok(())
     }
 
     pub fn decapsulate(
         private_key: &[u8; 2400],
         ciphertext: &[u8; 1088],
-    ) -> Result<[u8; 32], Error> {
-        let mut shared_secret = [0u8; 32];
-        MlKem768Core::decapsulate(private_key, ciphertext, &mut shared_secret)?;
-        Ok(shared_secret)
+        shared_secret: &mut [u8; 32],
+    ) -> Result<(), Error> {
+        MlKem768Core::decapsulate(private_key, ciphertext, shared_secret)?;
+        Ok(())
     }
 }
 
@@ -141,30 +155,39 @@ impl Kem for MlKem768 {
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn key_pair(seed: &Self::Seed) -> (Self::PrivateKey, Self::PublicKey) {
-        Self::key_pair(seed)
+    fn key_pair(
+        seed: &Self::Seed,
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) {
+        Self::key_pair(seed, private_key, public_key);
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Self::PublicKey {
-        Self::public_key(private_key)
+    fn public_key(private_key: &Self::PrivateKey, public_key: &mut Self::PublicKey) {
+        Self::public_key(private_key, public_key);
     }
 
     fn encapsulate(
         public_key: &Self::PublicKey,
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::SharedSecret, Self::Ciphertext), Error> {
-        Self::encapsulate(public_key, rng)
+        shared_secret: &mut Self::SharedSecret,
+        ciphertext: &mut Self::Ciphertext,
+    ) -> Result<(), Error> {
+        Self::encapsulate(public_key, rng, shared_secret, ciphertext)
     }
 
     fn decapsulate(
         private_key: &Self::PrivateKey,
         ciphertext: &Self::Ciphertext,
-    ) -> Result<Self::SharedSecret, Error> {
-        Self::decapsulate(private_key, ciphertext)
+        shared_secret: &mut Self::SharedSecret,
+    ) -> Result<(), Error> {
+        Self::decapsulate(private_key, ciphertext, shared_secret)
     }
 }
 
@@ -176,38 +199,40 @@ impl<P> MlKem512With<P>
 where
     P: KeccakPermutation,
 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 1632], [u8; 800]), Error> {
-        let mut private_key = [0u8; 1632];
-        let public_key = MlKem512WithCore::<P>::generate_key_pair(rng, &mut private_key)?;
-        Ok((private_key, public_key))
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 1632],
+        public_key: &mut [u8; 800],
+    ) -> Result<(), Error> {
+        MlKem512WithCore::<P>::generate_key_pair(rng, private_key, public_key)?;
+        Ok(())
     }
 
-    pub fn key_pair(seed: &[u8; 64]) -> ([u8; 1632], [u8; 800]) {
-        let mut private_key = [0u8; 1632];
-        let public_key = MlKem512WithCore::<P>::key_pair(seed, &mut private_key);
-        (private_key, public_key)
+    pub fn key_pair(seed: &[u8; 64], private_key: &mut [u8; 1632], public_key: &mut [u8; 800]) {
+        MlKem512WithCore::<P>::key_pair(seed, private_key, public_key);
     }
 
-    pub fn public_key(private_key: &[u8; 1632]) -> [u8; 800] {
-        MlKem512WithCore::<P>::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 1632], public_key: &mut [u8; 800]) {
+        MlKem512WithCore::<P>::public_key(private_key, public_key);
     }
 
     pub fn encapsulate(
         public_key: &[u8; 800],
         rng: &mut impl CryptoRng,
-    ) -> Result<([u8; 32], [u8; 768]), Error> {
-        let mut shared_secret = [0u8; 32];
-        let ciphertext = MlKem512WithCore::<P>::encapsulate(public_key, rng, &mut shared_secret)?;
-        Ok((shared_secret, ciphertext))
+        shared_secret: &mut [u8; 32],
+        ciphertext: &mut [u8; 768],
+    ) -> Result<(), Error> {
+        MlKem512WithCore::<P>::encapsulate(public_key, rng, shared_secret, ciphertext)?;
+        Ok(())
     }
 
     pub fn decapsulate(
         private_key: &[u8; 1632],
         ciphertext: &[u8; 768],
-    ) -> Result<[u8; 32], Error> {
-        let mut shared_secret = [0u8; 32];
-        MlKem512WithCore::<P>::decapsulate(private_key, ciphertext, &mut shared_secret)?;
-        Ok(shared_secret)
+        shared_secret: &mut [u8; 32],
+    ) -> Result<(), Error> {
+        MlKem512WithCore::<P>::decapsulate(private_key, ciphertext, shared_secret)?;
+        Ok(())
     }
 }
 
@@ -226,30 +251,39 @@ where
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn key_pair(seed: &Self::Seed) -> (Self::PrivateKey, Self::PublicKey) {
-        Self::key_pair(seed)
+    fn key_pair(
+        seed: &Self::Seed,
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) {
+        Self::key_pair(seed, private_key, public_key);
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Self::PublicKey {
-        Self::public_key(private_key)
+    fn public_key(private_key: &Self::PrivateKey, public_key: &mut Self::PublicKey) {
+        Self::public_key(private_key, public_key);
     }
 
     fn encapsulate(
         public_key: &Self::PublicKey,
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::SharedSecret, Self::Ciphertext), Error> {
-        Self::encapsulate(public_key, rng)
+        shared_secret: &mut Self::SharedSecret,
+        ciphertext: &mut Self::Ciphertext,
+    ) -> Result<(), Error> {
+        Self::encapsulate(public_key, rng, shared_secret, ciphertext)
     }
 
     fn decapsulate(
         private_key: &Self::PrivateKey,
         ciphertext: &Self::Ciphertext,
-    ) -> Result<Self::SharedSecret, Error> {
-        Self::decapsulate(private_key, ciphertext)
+        shared_secret: &mut Self::SharedSecret,
+    ) -> Result<(), Error> {
+        Self::decapsulate(private_key, ciphertext, shared_secret)
     }
 }
 
@@ -261,38 +295,40 @@ impl<P> MlKem768With<P>
 where
     P: KeccakPermutation,
 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 2400], [u8; 1184]), Error> {
-        let mut private_key = [0u8; 2400];
-        let public_key = MlKem768WithCore::<P>::generate_key_pair(rng, &mut private_key)?;
-        Ok((private_key, public_key))
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 2400],
+        public_key: &mut [u8; 1184],
+    ) -> Result<(), Error> {
+        MlKem768WithCore::<P>::generate_key_pair(rng, private_key, public_key)?;
+        Ok(())
     }
 
-    pub fn key_pair(seed: &[u8; 64]) -> ([u8; 2400], [u8; 1184]) {
-        let mut private_key = [0u8; 2400];
-        let public_key = MlKem768WithCore::<P>::key_pair(seed, &mut private_key);
-        (private_key, public_key)
+    pub fn key_pair(seed: &[u8; 64], private_key: &mut [u8; 2400], public_key: &mut [u8; 1184]) {
+        MlKem768WithCore::<P>::key_pair(seed, private_key, public_key);
     }
 
-    pub fn public_key(private_key: &[u8; 2400]) -> [u8; 1184] {
-        MlKem768WithCore::<P>::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 2400], public_key: &mut [u8; 1184]) {
+        MlKem768WithCore::<P>::public_key(private_key, public_key);
     }
 
     pub fn encapsulate(
         public_key: &[u8; 1184],
         rng: &mut impl CryptoRng,
-    ) -> Result<([u8; 32], [u8; 1088]), Error> {
-        let mut shared_secret = [0u8; 32];
-        let ciphertext = MlKem768WithCore::<P>::encapsulate(public_key, rng, &mut shared_secret)?;
-        Ok((shared_secret, ciphertext))
+        shared_secret: &mut [u8; 32],
+        ciphertext: &mut [u8; 1088],
+    ) -> Result<(), Error> {
+        MlKem768WithCore::<P>::encapsulate(public_key, rng, shared_secret, ciphertext)?;
+        Ok(())
     }
 
     pub fn decapsulate(
         private_key: &[u8; 2400],
         ciphertext: &[u8; 1088],
-    ) -> Result<[u8; 32], Error> {
-        let mut shared_secret = [0u8; 32];
-        MlKem768WithCore::<P>::decapsulate(private_key, ciphertext, &mut shared_secret)?;
-        Ok(shared_secret)
+        shared_secret: &mut [u8; 32],
+    ) -> Result<(), Error> {
+        MlKem768WithCore::<P>::decapsulate(private_key, ciphertext, shared_secret)?;
+        Ok(())
     }
 }
 
@@ -311,68 +347,79 @@ where
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn key_pair(seed: &Self::Seed) -> (Self::PrivateKey, Self::PublicKey) {
-        Self::key_pair(seed)
+    fn key_pair(
+        seed: &Self::Seed,
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) {
+        Self::key_pair(seed, private_key, public_key);
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Self::PublicKey {
-        Self::public_key(private_key)
+    fn public_key(private_key: &Self::PrivateKey, public_key: &mut Self::PublicKey) {
+        Self::public_key(private_key, public_key);
     }
 
     fn encapsulate(
         public_key: &Self::PublicKey,
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::SharedSecret, Self::Ciphertext), Error> {
-        Self::encapsulate(public_key, rng)
+        shared_secret: &mut Self::SharedSecret,
+        ciphertext: &mut Self::Ciphertext,
+    ) -> Result<(), Error> {
+        Self::encapsulate(public_key, rng, shared_secret, ciphertext)
     }
 
     fn decapsulate(
         private_key: &Self::PrivateKey,
         ciphertext: &Self::Ciphertext,
-    ) -> Result<Self::SharedSecret, Error> {
-        Self::decapsulate(private_key, ciphertext)
+        shared_secret: &mut Self::SharedSecret,
+    ) -> Result<(), Error> {
+        Self::decapsulate(private_key, ciphertext, shared_secret)
     }
 }
 
 pub struct MlKem1024;
 
 impl MlKem1024 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 3168], [u8; 1568]), Error> {
-        let mut private_key = [0u8; 3168];
-        let public_key = MlKem1024Core::generate_key_pair(rng, &mut private_key)?;
-        Ok((private_key, public_key))
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 3168],
+        public_key: &mut [u8; 1568],
+    ) -> Result<(), Error> {
+        MlKem1024Core::generate_key_pair(rng, private_key, public_key)?;
+        Ok(())
     }
 
-    pub fn key_pair(seed: &[u8; 64]) -> ([u8; 3168], [u8; 1568]) {
-        let mut private_key = [0u8; 3168];
-        let public_key = MlKem1024Core::key_pair(seed, &mut private_key);
-        (private_key, public_key)
+    pub fn key_pair(seed: &[u8; 64], private_key: &mut [u8; 3168], public_key: &mut [u8; 1568]) {
+        MlKem1024Core::key_pair(seed, private_key, public_key);
     }
 
-    pub fn public_key(private_key: &[u8; 3168]) -> [u8; 1568] {
-        MlKem1024Core::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 3168], public_key: &mut [u8; 1568]) {
+        MlKem1024Core::public_key(private_key, public_key);
     }
 
     pub fn encapsulate(
         public_key: &[u8; 1568],
         rng: &mut impl CryptoRng,
-    ) -> Result<([u8; 32], [u8; 1568]), Error> {
-        let mut shared_secret = [0u8; 32];
-        let ciphertext = MlKem1024Core::encapsulate(public_key, rng, &mut shared_secret)?;
-        Ok((shared_secret, ciphertext))
+        shared_secret: &mut [u8; 32],
+        ciphertext: &mut [u8; 1568],
+    ) -> Result<(), Error> {
+        MlKem1024Core::encapsulate(public_key, rng, shared_secret, ciphertext)?;
+        Ok(())
     }
 
     pub fn decapsulate(
         private_key: &[u8; 3168],
         ciphertext: &[u8; 1568],
-    ) -> Result<[u8; 32], Error> {
-        let mut shared_secret = [0u8; 32];
-        MlKem1024Core::decapsulate(private_key, ciphertext, &mut shared_secret)?;
-        Ok(shared_secret)
+        shared_secret: &mut [u8; 32],
+    ) -> Result<(), Error> {
+        MlKem1024Core::decapsulate(private_key, ciphertext, shared_secret)?;
+        Ok(())
     }
 }
 
@@ -387,30 +434,39 @@ impl Kem for MlKem1024 {
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn key_pair(seed: &Self::Seed) -> (Self::PrivateKey, Self::PublicKey) {
-        Self::key_pair(seed)
+    fn key_pair(
+        seed: &Self::Seed,
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) {
+        Self::key_pair(seed, private_key, public_key);
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Self::PublicKey {
-        Self::public_key(private_key)
+    fn public_key(private_key: &Self::PrivateKey, public_key: &mut Self::PublicKey) {
+        Self::public_key(private_key, public_key);
     }
 
     fn encapsulate(
         public_key: &Self::PublicKey,
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::SharedSecret, Self::Ciphertext), Error> {
-        Self::encapsulate(public_key, rng)
+        shared_secret: &mut Self::SharedSecret,
+        ciphertext: &mut Self::Ciphertext,
+    ) -> Result<(), Error> {
+        Self::encapsulate(public_key, rng, shared_secret, ciphertext)
     }
 
     fn decapsulate(
         private_key: &Self::PrivateKey,
         ciphertext: &Self::Ciphertext,
-    ) -> Result<Self::SharedSecret, Error> {
-        Self::decapsulate(private_key, ciphertext)
+        shared_secret: &mut Self::SharedSecret,
+    ) -> Result<(), Error> {
+        Self::decapsulate(private_key, ciphertext, shared_secret)
     }
 }
 
@@ -422,38 +478,40 @@ impl<P> MlKem1024With<P>
 where
     P: KeccakPermutation,
 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 3168], [u8; 1568]), Error> {
-        let mut private_key = [0u8; 3168];
-        let public_key = MlKem1024WithCore::<P>::generate_key_pair(rng, &mut private_key)?;
-        Ok((private_key, public_key))
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 3168],
+        public_key: &mut [u8; 1568],
+    ) -> Result<(), Error> {
+        MlKem1024WithCore::<P>::generate_key_pair(rng, private_key, public_key)?;
+        Ok(())
     }
 
-    pub fn key_pair(seed: &[u8; 64]) -> ([u8; 3168], [u8; 1568]) {
-        let mut private_key = [0u8; 3168];
-        let public_key = MlKem1024WithCore::<P>::key_pair(seed, &mut private_key);
-        (private_key, public_key)
+    pub fn key_pair(seed: &[u8; 64], private_key: &mut [u8; 3168], public_key: &mut [u8; 1568]) {
+        MlKem1024WithCore::<P>::key_pair(seed, private_key, public_key);
     }
 
-    pub fn public_key(private_key: &[u8; 3168]) -> [u8; 1568] {
-        MlKem1024WithCore::<P>::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 3168], public_key: &mut [u8; 1568]) {
+        MlKem1024WithCore::<P>::public_key(private_key, public_key);
     }
 
     pub fn encapsulate(
         public_key: &[u8; 1568],
         rng: &mut impl CryptoRng,
-    ) -> Result<([u8; 32], [u8; 1568]), Error> {
-        let mut shared_secret = [0u8; 32];
-        let ciphertext = MlKem1024WithCore::<P>::encapsulate(public_key, rng, &mut shared_secret)?;
-        Ok((shared_secret, ciphertext))
+        shared_secret: &mut [u8; 32],
+        ciphertext: &mut [u8; 1568],
+    ) -> Result<(), Error> {
+        MlKem1024WithCore::<P>::encapsulate(public_key, rng, shared_secret, ciphertext)?;
+        Ok(())
     }
 
     pub fn decapsulate(
         private_key: &[u8; 3168],
         ciphertext: &[u8; 1568],
-    ) -> Result<[u8; 32], Error> {
-        let mut shared_secret = [0u8; 32];
-        MlKem1024WithCore::<P>::decapsulate(private_key, ciphertext, &mut shared_secret)?;
-        Ok(shared_secret)
+        shared_secret: &mut [u8; 32],
+    ) -> Result<(), Error> {
+        MlKem1024WithCore::<P>::decapsulate(private_key, ciphertext, shared_secret)?;
+        Ok(())
     }
 }
 
@@ -472,30 +530,39 @@ where
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn key_pair(seed: &Self::Seed) -> (Self::PrivateKey, Self::PublicKey) {
-        Self::key_pair(seed)
+    fn key_pair(
+        seed: &Self::Seed,
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) {
+        Self::key_pair(seed, private_key, public_key);
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Self::PublicKey {
-        Self::public_key(private_key)
+    fn public_key(private_key: &Self::PrivateKey, public_key: &mut Self::PublicKey) {
+        Self::public_key(private_key, public_key);
     }
 
     fn encapsulate(
         public_key: &Self::PublicKey,
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::SharedSecret, Self::Ciphertext), Error> {
-        Self::encapsulate(public_key, rng)
+        shared_secret: &mut Self::SharedSecret,
+        ciphertext: &mut Self::Ciphertext,
+    ) -> Result<(), Error> {
+        Self::encapsulate(public_key, rng, shared_secret, ciphertext)
     }
 
     fn decapsulate(
         private_key: &Self::PrivateKey,
         ciphertext: &Self::Ciphertext,
-    ) -> Result<Self::SharedSecret, Error> {
-        Self::decapsulate(private_key, ciphertext)
+        shared_secret: &mut Self::SharedSecret,
+    ) -> Result<(), Error> {
+        Self::decapsulate(private_key, ciphertext, shared_secret)
     }
 }
 
@@ -765,38 +832,50 @@ where
     pub fn generate_key_pair(
         rng: &mut impl CryptoRng,
         private_key: &mut P::PrivateKey,
-    ) -> Result<P::PublicKey, Error> {
+        public_key: &mut P::PublicKey,
+    ) -> Result<(), Error> {
         let mut seed = P::Seed::new();
-        rng.fill(seed.as_mut())?;
-        Ok(Self::key_pair(&seed, private_key))
+        rng.fill(seed.as_mut())
+            .inspect_err(|_| wipe(private_key.as_mut()))?;
+        Self::key_pair(&seed, private_key, public_key);
+        Ok(())
     }
 
-    pub fn key_pair(seed: &P::Seed, private_key: &mut P::PrivateKey) -> P::PublicKey {
+    pub fn key_pair(
+        seed: &P::Seed,
+        private_key: &mut P::PrivateKey,
+        public_key: &mut P::PublicKey,
+    ) {
         let (d, z) = seed.as_ref().split_at(32);
-        let mut public_key = P::PublicKey::new();
         Self::key_gen_internal(d, z, public_key.as_mut(), private_key.as_mut());
-        public_key
     }
 
-    pub fn public_key(private_key: &P::PrivateKey) -> P::PublicKey {
+    pub fn public_key(private_key: &P::PrivateKey, public_key: &mut P::PublicKey) {
         let (_, rest) = private_key.as_ref().split_at(384 * K);
         let (ek, _) = rest.split_at(384 * K + 32);
-        P::PublicKey::from_slice(ek)
+        public_key.as_mut().copy_from_slice(ek);
     }
 
     pub fn encapsulate(
         public_key: &P::PublicKey,
         rng: &mut impl CryptoRng,
         shared_secret: &mut P::SharedSecret,
-    ) -> Result<P::Ciphertext, Error> {
+        ciphertext: &mut P::Ciphertext,
+    ) -> Result<(), Error> {
         if !Self::encapsulation_key_check(public_key.as_ref()) {
+            wipe(shared_secret.as_mut());
             return Err(Error::InvalidKey);
         }
         let mut m = [0u8; 32];
-        rng.fill(m.as_mut())?;
-        let (k, c) = Self::encaps_internal(public_key.as_ref(), m.as_ref());
-        shared_secret.as_mut().copy_from_slice(&k);
-        Ok(c)
+        rng.fill(m.as_mut())
+            .inspect_err(|_| wipe(shared_secret.as_mut()))?;
+        Self::encaps_internal(
+            public_key.as_ref(),
+            m.as_ref(),
+            shared_secret.as_mut(),
+            ciphertext.as_mut(),
+        );
+        Ok(())
     }
 
     pub fn decapsulate(
@@ -805,10 +884,14 @@ where
         shared_secret: &mut P::SharedSecret,
     ) -> Result<(), Error> {
         if !Self::decapsulation_key_check(private_key.as_ref()) {
+            wipe(shared_secret.as_mut());
             return Err(Error::InvalidKey);
         }
-        let k = Self::decaps_internal(private_key.as_ref(), ciphertext.as_ref());
-        shared_secret.as_mut().copy_from_slice(&k);
+        Self::decaps_internal(
+            private_key.as_ref(),
+            ciphertext.as_ref(),
+            shared_secret.as_mut(),
+        );
         Ok(())
     }
 }
@@ -1032,23 +1115,24 @@ where
         let (ek_bytes, rest) = rest.split_at_mut(384 * K + 32);
         ek_bytes.copy_from_slice(ek);
         let (hash, z_bytes) = rest.split_at_mut(32);
-        hash.copy_from_slice(&H::digest(ek));
+        let mut h = [0u8; 32];
+        H::digest(ek, &mut h);
+        hash.copy_from_slice(&h);
         z_bytes.copy_from_slice(z);
     }
 
     // Algorithm 17
-    pub(crate) fn encaps_internal(ek: &[u8], m: &[u8]) -> ([u8; 32], P::Ciphertext) {
-        let derived = Self::g(m, &H::digest(ek));
+    pub(crate) fn encaps_internal(ek: &[u8], m: &[u8], key: &mut [u8], c: &mut [u8]) {
+        let mut h = [0u8; 32];
+        H::digest(ek, &mut h);
+        let derived = Self::g(m, &h);
         let (k, r) = derived.split_at(32);
-        let mut result = ([0u8; 32], P::Ciphertext::new());
-        let (key, c) = &mut result;
-        key.as_mut().copy_from_slice(k);
-        Self::k_pke_encrypt(ek, m, r, c.as_mut());
-        result
+        key.copy_from_slice(k);
+        Self::k_pke_encrypt(ek, m, r, c);
     }
 
     // Algorithm 18
-    pub(crate) fn decaps_internal(dk: &[u8], c: &[u8]) -> [u8; 32] {
+    pub(crate) fn decaps_internal(dk: &[u8], c: &[u8], key: &mut [u8]) {
         let (dk_pke, rest) = dk.split_at(384 * K);
         let (ek_pke, rest) = rest.split_at(384 * K + 32);
         let (h, z) = rest.split_at(32);
@@ -1059,10 +1143,8 @@ where
         let mut c_prime = P::Ciphertext::new();
         Self::k_pke_encrypt(ek_pke, m.as_ref(), r, c_prime.as_mut());
         let reject = !Choice::eq_slice(c, c_prime.as_ref());
-        let mut key = [0u8; 32];
         key.copy_from_slice(k);
-        reject.assign(key.as_mut(), k_bar.as_ref());
-        key
+        reject.assign(key, k_bar.as_ref());
     }
 
     // Section 7.2
@@ -1084,7 +1166,9 @@ where
         let (_, rest) = dk.split_at(384 * K);
         let (ek, rest) = rest.split_at(384 * K + 32);
         let (h, _) = rest.split_at(32);
-        constant_time_eq(&H::digest(ek), h)
+        let mut computed = [0u8; 32];
+        H::digest(ek, &mut computed);
+        constant_time_eq(&computed, h)
     }
 
     fn sample_poly(eta: usize, seed: &[u8], n: &mut u8, f: &mut [i16; 256]) {
@@ -1148,78 +1232,163 @@ mod tests {
     #[test]
     fn test_ml_kem_512() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
-        let (private_key, public_key) = MlKem512::generate_key_pair(&mut rng).unwrap();
+        let mut private_key = [0u8; 1632];
+        let mut public_key = [0u8; 800];
+        MlKem512::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
+        let mut computed = [0u8; 32];
+        Sha3_256::digest(private_key.as_ref(), &mut computed);
         assert_eq!(
-            Sha3_256::digest(private_key.as_ref()),
+            computed,
             hex!("2e00df480767274d608997eba92e6b4133c91f9c9de6d6aa2f38cc2946072164")
         );
+        let mut computed = [0u8; 32];
+        Sha3_256::digest(&public_key, &mut computed);
         assert_eq!(
-            Sha3_256::digest(&public_key),
+            computed,
             hex!("9cb1db280beef5d046de6918f079fdeddd8d8a14cd736227499443dd3383531a")
         );
-        assert_eq!(MlKem512::public_key(&private_key), public_key);
-        let (shared_secret, ciphertext) = MlKem512::encapsulate(&public_key, &mut rng).unwrap();
+        let mut computed = [0u8; 800];
+        MlKem512::public_key(&private_key, &mut computed);
+        assert_eq!(computed, public_key);
+        let mut shared_secret = [0u8; 32];
+        let mut ciphertext = [0u8; 768];
+        MlKem512::encapsulate(&public_key, &mut rng, &mut shared_secret, &mut ciphertext).unwrap();
+        let mut computed = [0u8; 32];
+        Sha3_256::digest(&ciphertext, &mut computed);
         assert_eq!(
-            Sha3_256::digest(&ciphertext),
+            computed,
             hex!("d4e809968ac004d569ffaefb0d209fd89c883e6febb94ede677150446302cc05")
         );
         assert_eq!(
             shared_secret.as_ref(),
             &hex!("bf24081ba824336a4c6dd6f5e1678c107b137d3a141610f2873b302f24e2eeb0")
         );
-        let decapsulated = MlKem512::decapsulate(&private_key, &ciphertext).unwrap();
+        let mut decapsulated = [0u8; 32];
+        MlKem512::decapsulate(&private_key, &ciphertext, &mut decapsulated).unwrap();
         assert_eq!(decapsulated.as_ref(), shared_secret.as_ref());
     }
 
     #[test]
     fn test_ml_kem_768() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
-        let (private_key, public_key) = MlKem768::generate_key_pair(&mut rng).unwrap();
+        let mut private_key = [0u8; 2400];
+        let mut public_key = [0u8; 1184];
+        MlKem768::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
+        let mut computed = [0u8; 32];
+        Sha3_256::digest(private_key.as_ref(), &mut computed);
         assert_eq!(
-            Sha3_256::digest(private_key.as_ref()),
+            computed,
             hex!("43dd6e168692b2d7dffc7fa8da478ef1dd0513daf99773e54a688386723ae5d3")
         );
+        let mut computed = [0u8; 32];
+        Sha3_256::digest(&public_key, &mut computed);
         assert_eq!(
-            Sha3_256::digest(&public_key),
+            computed,
             hex!("24683eb57011480d8aa9b3113d4d648121886705d4fdd7f509f1284726e0d838")
         );
-        assert_eq!(MlKem768::public_key(&private_key), public_key);
-        let (shared_secret, ciphertext) = MlKem768::encapsulate(&public_key, &mut rng).unwrap();
+        let mut computed = [0u8; 1184];
+        MlKem768::public_key(&private_key, &mut computed);
+        assert_eq!(computed, public_key);
+        let mut shared_secret = [0u8; 32];
+        let mut ciphertext = [0u8; 1088];
+        MlKem768::encapsulate(&public_key, &mut rng, &mut shared_secret, &mut ciphertext).unwrap();
+        let mut computed = [0u8; 32];
+        Sha3_256::digest(&ciphertext, &mut computed);
         assert_eq!(
-            Sha3_256::digest(&ciphertext),
+            computed,
             hex!("462995ace42b9e8ef78bf0b1cec8eaf247eb8ce2575ac6adfdb0f37fdb7af311")
         );
         assert_eq!(
             shared_secret.as_ref(),
             &hex!("a9bc3e359d3a3bdcbc30a9b61c35619e15bbf343d1042b7a34bc62488e97e491")
         );
-        let decapsulated = MlKem768::decapsulate(&private_key, &ciphertext).unwrap();
+        let mut decapsulated = [0u8; 32];
+        MlKem768::decapsulate(&private_key, &ciphertext, &mut decapsulated).unwrap();
         assert_eq!(decapsulated.as_ref(), shared_secret.as_ref());
     }
 
     #[test]
     fn test_ml_kem_1024() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
-        let (private_key, public_key) = MlKem1024::generate_key_pair(&mut rng).unwrap();
+        let mut private_key = [0u8; 3168];
+        let mut public_key = [0u8; 1568];
+        MlKem1024::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
+        let mut computed = [0u8; 32];
+        Sha3_256::digest(private_key.as_ref(), &mut computed);
         assert_eq!(
-            Sha3_256::digest(private_key.as_ref()),
+            computed,
             hex!("a0a8b06a25e3ca02e39cb1655f63ca8ab4f4f0e12e8a74db175a5f5c9601cb79")
         );
+        let mut computed = [0u8; 32];
+        Sha3_256::digest(&public_key, &mut computed);
         assert_eq!(
-            Sha3_256::digest(&public_key),
+            computed,
             hex!("77367d9beacbd301c1cdfec9fa052a01aa021c0f94a6e5f344f538152413951e")
         );
-        assert_eq!(MlKem1024::public_key(&private_key), public_key);
-        let (shared_secret, ciphertext) = MlKem1024::encapsulate(&public_key, &mut rng).unwrap();
+        let mut computed = [0u8; 1568];
+        MlKem1024::public_key(&private_key, &mut computed);
+        assert_eq!(computed, public_key);
+        let mut shared_secret = [0u8; 32];
+        let mut ciphertext = [0u8; 1568];
+        MlKem1024::encapsulate(&public_key, &mut rng, &mut shared_secret, &mut ciphertext).unwrap();
+        let mut computed = [0u8; 32];
+        Sha3_256::digest(&ciphertext, &mut computed);
         assert_eq!(
-            Sha3_256::digest(&ciphertext),
+            computed,
             hex!("28a774a857949e82aa0c0b72ecb29b4a40fa1d9a49335403150521c9fe4d7297")
         );
         assert_eq!(
             shared_secret.as_ref(),
             &hex!("48c05576469ce86bc71e0f965b465b5a5a52f99fb32ed3411885e12b816a8144")
         );
-        let decapsulated = MlKem1024::decapsulate(&private_key, &ciphertext).unwrap();
+        let mut decapsulated = [0u8; 32];
+        MlKem1024::decapsulate(&private_key, &ciphertext, &mut decapsulated).unwrap();
         assert_eq!(decapsulated.as_ref(), shared_secret.as_ref());
+    }
+
+    #[cfg(feature = "hazmat")]
+    #[test]
+    fn test_ml_kem_wipes_secrets_on_rng_error() {
+        let mut rng = crate::csprngs::FixedRng::from([0u8; 16].as_ref());
+        let mut private_key = [0xffu8; 2400];
+        let mut public_key = [0u8; 1184];
+        assert_eq!(
+            MlKem768::generate_key_pair(&mut rng, &mut private_key, &mut public_key),
+            Err(Error::LimitExceeded)
+        );
+        assert_eq!(private_key, [0u8; 2400]);
+        let mut rng = ChaCha20Rng::from(&[0u8; 96]);
+        MlKem768::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
+        let mut shared_secret = [0xffu8; 32];
+        let mut ciphertext = [0u8; 1088];
+        let mut empty = crate::csprngs::FixedRng::from([0u8; 16].as_ref());
+        assert_eq!(
+            MlKem768::encapsulate(&public_key, &mut empty, &mut shared_secret, &mut ciphertext),
+            Err(Error::LimitExceeded)
+        );
+        assert_eq!(shared_secret, [0u8; 32]);
+    }
+
+    #[test]
+    fn test_ml_kem_wipes_shared_secret_on_invalid_key() {
+        let mut rng = ChaCha20Rng::from(&[0u8; 96]);
+        let mut ciphertext = [0u8; 1088];
+        let mut shared_secret = [0xffu8; 32];
+        assert_eq!(
+            MlKem768::encapsulate(
+                &[0xffu8; 1184],
+                &mut rng,
+                &mut shared_secret,
+                &mut ciphertext
+            ),
+            Err(Error::InvalidKey)
+        );
+        assert_eq!(shared_secret, [0u8; 32]);
+        let mut shared_secret = [0xffu8; 32];
+        assert_eq!(
+            MlKem768::decapsulate(&[0xffu8; 2400], &ciphertext, &mut shared_secret),
+            Err(Error::InvalidKey)
+        );
+        assert_eq!(shared_secret, [0u8; 32]);
     }
 }

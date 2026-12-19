@@ -20,8 +20,8 @@ pub fn encrypt_blocks<const ROUNDS: usize, const N: usize>(
     data: &mut [[u8; 16]; N],
 ) {
     unsafe {
-        let keys = round_keys.map(load);
-        let mut states = blocks.map(|block| _mm_xor_si128(load(block), keys[0]));
+        let keys = round_keys.map(|key| load(&key));
+        let mut states = blocks.map(|block| _mm_xor_si128(load(&block), keys[0]));
         for key in &keys[1..ROUNDS] {
             for state in &mut states {
                 *state = _mm_aesenc_si128(*state, *key);
@@ -29,7 +29,7 @@ pub fn encrypt_blocks<const ROUNDS: usize, const N: usize>(
         }
         for (state, block) in states.iter().zip(data.iter_mut()) {
             let state = _mm_aesenclast_si128(*state, keys[ROUNDS]);
-            *block = store(_mm_xor_si128(state, load(*block)));
+            *block = store(_mm_xor_si128(state, load(block)));
         }
     }
 }
@@ -70,8 +70,8 @@ fn join(value: __m128i) -> u128 {
     }
 }
 
-fn load(block: [u8; 16]) -> __m128i {
-    split(u128::from_le_bytes(block))
+fn load(block: &[u8; 16]) -> __m128i {
+    split(u128::from_le_bytes(*block))
 }
 
 fn store(state: __m128i) -> [u8; 16] {

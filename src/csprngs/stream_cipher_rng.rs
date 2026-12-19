@@ -1,6 +1,7 @@
 use {
     crate::{
         Error,
+        memory::wipe,
         traits::{ByteArray, Hasher, SeekableStreamCipher},
     },
     core::{array::TryFromSliceError, marker::PhantomData},
@@ -21,7 +22,11 @@ where
     C: SeekableStreamCipher,
     H: Hasher<Output = C::Seed>,
 {
-    pub fn fill(&mut self, mut bytes: &mut [u8]) -> Result<(), Error> {
+    pub fn fill(&mut self, bytes: &mut [u8]) -> Result<(), Error> {
+        self.generate(bytes).inspect_err(|_| wipe(bytes))
+    }
+
+    fn generate(&mut self, mut bytes: &mut [u8]) -> Result<(), Error> {
         while !bytes.is_empty() {
             let take = bytes.len().min(Self::REKEY_INTERVAL - self.produced);
             let (head, tail) = bytes.split_at_mut(take);
@@ -46,16 +51,6 @@ macro_rules! impl_from_seed {
         {
             fn from(seed: &[u8; $seed]) -> Self {
                 Self::from_parts([&seed[..]])
-            }
-        }
-
-        impl<C, H> From<[u8; $seed]> for StreamCipherRng<C, H>
-        where
-            C: SeekableStreamCipher<Seed = [u8; $output]>,
-            H: Hasher<Output = [u8; $output]>,
-        {
-            fn from(seed: [u8; $seed]) -> Self {
-                Self::from(&seed)
             }
         }
     };
@@ -92,7 +87,8 @@ where
         for part in parts {
             hasher.update(part);
         }
-        let seed = hasher.finalize();
+        let mut seed = C::Seed::new();
+        hasher.finalize_into(seed.as_mut());
         Self {
             cipher: C::seed(&seed),
             produced: 0,

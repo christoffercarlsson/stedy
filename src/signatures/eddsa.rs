@@ -3,6 +3,7 @@ use {
     crate::{
         Error,
         elliptic_curves::Edwards,
+        memory::wipe,
         traits::{ByteArray, CryptoRng, EdwardsParams, EdwardsScalar, FieldElement, Hasher},
     },
     core::{marker::PhantomData, ops::Neg},
@@ -28,27 +29,29 @@ where
     pub fn generate_key_pair(
         rng: &mut impl CryptoRng,
         private_key: &mut S,
-    ) -> Result<F::Bytes, Error> {
+        public_key: &mut F::Bytes,
+    ) -> Result<(), Error> {
         let (s, _) =
             Self::private_key_components_mut(private_key).expect("private key size is correct");
-        rng.fill(s)?;
-        Ok(Self::complete_key_pair(private_key))
+        rng.fill(s).inspect_err(|_| wipe(private_key.as_mut()))?;
+        Self::complete_key_pair(private_key, public_key);
+        Ok(())
     }
 
-    pub fn key_pair(seed: &E::SecretBytes, private_key: &mut S) -> F::Bytes {
+    pub fn key_pair(seed: &E::SecretBytes, private_key: &mut S, public_key: &mut F::Bytes) {
         let (s, _) =
             Self::private_key_components_mut(private_key).expect("private key size is correct");
         s.copy_from_slice(seed.as_ref());
-        Self::complete_key_pair(private_key)
+        Self::complete_key_pair(private_key, public_key);
     }
 
-    pub fn public_key(private_key: &S) -> F::Bytes {
+    pub fn public_key(private_key: &S, public_key: &mut F::Bytes) {
         let (_, A) = Self::read_private_key(private_key);
-        F::Bytes::from_slice(A)
+        public_key.as_mut().copy_from_slice(A);
     }
 
-    pub fn sign(private_key: &S, message: &[u8]) -> S {
-        Self::sign_message(private_key, 0, &[], message)
+    pub fn sign(private_key: &S, message: &[u8], signature: &mut S) {
+        Self::sign_message(private_key, 0, &[], message, signature);
     }
 
     pub fn verify(message: &[u8], public_key: &F::Bytes, signature: &S) -> Result<(), Error> {
@@ -87,20 +90,18 @@ where
         self.prehash.update(message);
     }
 
-    pub fn sign(self, private_key: &S, context: &[u8]) -> Result<S, Error> {
+    pub fn sign(self, private_key: &S, context: &[u8], signature: &mut S) -> Result<(), Error> {
         u8::try_from(context.len()).map_err(|_| Error::Misuse)?;
-        let digest = self.prehash.finalize();
-        Ok(Eddsa::<E, F, H, S>::sign_message(
-            private_key,
-            1,
-            context,
-            digest.as_ref(),
-        ))
+        let mut digest = P::Output::new();
+        self.prehash.finalize_into(digest.as_mut());
+        Eddsa::<E, F, H, S>::sign_message(private_key, 1, context, digest.as_ref(), signature);
+        Ok(())
     }
 
     pub fn verify(self, context: &[u8], public_key: &F::Bytes, signature: &S) -> Result<(), Error> {
         u8::try_from(context.len()).map_err(|_| Error::Misuse)?;
-        let digest = self.prehash.finalize();
+        let mut digest = P::Output::new();
+        self.prehash.finalize_into(digest.as_mut());
         Eddsa::<E, F, H, S>::verify_message(1, context, digest.as_ref(), public_key, signature)
     }
 }
@@ -127,7 +128,13 @@ where
 {
     const SEED_SIZE: usize = E::SecretBytes::SIZE;
 
-    fn sign_message(private_key: &S, phflag: u8, context: &[u8], message: &[u8]) -> S {
+    fn sign_message(
+        private_key: &S,
+        phflag: u8,
+        context: &[u8],
+        message: &[u8],
+        signature: &mut S,
+    ) {
         let (seed, A) = Self::read_private_key(private_key);
         let (a, prefix) = Self::expand(seed);
         let mut state = Self::hasher(phflag, context);
@@ -141,9 +148,10 @@ where
         state.update(R.as_ref());
         state.update(A);
         state.update(message);
-        let k = E::from(state.finalize());
-        let s: E::Bytes = (r + k * a).into();
-        Self::create_signature(&R, &s)
+        state.finalize_into(digest.as_mut());
+        let k = E::from(&digest);
+        let s = E::Bytes::from(&(r + k * a));
+        Self::write_signature(&R, &s, signature);
     }
 
     fn verify_message(
@@ -162,8 +170,10 @@ where
         state.update(r.as_ref());
         state.update(public_key.as_ref());
         state.update(message);
-        let k = E::from(state.finalize());
-        let s = E::from(s);
+        let mut digest = E::WideBytes::new();
+        state.finalize_into(digest.as_mut());
+        let k = E::from(&digest);
+        let s = E::from(&s);
         let r2 = Edwards::<F, E>::vartime_double_base(&k, A.neg(), &s);
         let residue = R + r2.neg();
         if (residue.has_small_order() & valid_a & valid_r & valid_s & !small_order).to_bool() {
@@ -194,13 +204,12 @@ where
         (E::from(&a), prefix)
     }
 
-    fn complete_key_pair(private_key: &mut S) -> F::Bytes {
+    fn complete_key_pair(private_key: &mut S, public_key: &mut F::Bytes) {
         let (s, A) =
             Self::private_key_components_mut(private_key).expect("private key size is correct");
         let (a, _) = Self::expand(s);
-        let public_key = Edwards::<F, E>::mul_base(&a).compress();
+        *public_key = Edwards::<F, E>::mul_base(&a).compress();
         A.copy_from_slice(public_key.as_ref());
-        public_key
     }
 
     fn private_key_components_mut(private_key: &mut S) -> Option<(&mut [u8], &mut [u8])> {
@@ -212,13 +221,11 @@ where
         private_key.as_ref().split_at(Self::SEED_SIZE)
     }
 
-    fn create_signature(r_bytes: &F::Bytes, s_bytes: &E::Bytes) -> S {
-        let mut signature = S::new();
+    fn write_signature(r_bytes: &F::Bytes, s_bytes: &E::Bytes, signature: &mut S) {
         let (r, s) =
-            Self::signature_from_components_mut(&mut signature).expect("Signature size is correct");
+            Self::signature_from_components_mut(signature).expect("Signature size is correct");
         r.copy_from_slice(r_bytes.as_ref());
         s.copy_from_slice(s_bytes.as_ref());
-        signature
     }
 
     fn signature_from_components_mut(signature: &mut S) -> Option<(&mut [u8], &mut [u8])> {

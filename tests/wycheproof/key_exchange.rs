@@ -1,7 +1,10 @@
 use {
     crate::{NoGroup, Summary, TestFile, TestResult, compress_point, load, pad_scalar},
     serde::Deserialize,
-    stedy::key_exchange::{P256, P384, P521, X448, X25519},
+    stedy::{
+        key_exchange::{P256, P384, P521, X448, X25519},
+        traits::ByteArray,
+    },
 };
 
 #[derive(Deserialize)]
@@ -21,11 +24,9 @@ macro_rules! ecdh {
         |private_key: &[u8], public_key: &[u8]| {
             let private_key = pad_scalar::<$scalar>(private_key)?;
             let public_key = compress_point::<$point>(public_key)?;
-            Some(
-                <$ecdh>::key_exchange(&private_key, &public_key)
-                    .ok()?
-                    .to_vec(),
-            )
+            let mut shared_secret = ByteArray::new();
+            <$ecdh>::key_exchange(&private_key, &public_key, &mut shared_secret).ok()?;
+            Some(shared_secret.to_vec())
         }
     };
 }
@@ -35,11 +36,9 @@ macro_rules! xdh {
         |private_key: &[u8], public_key: &[u8]| {
             let private_key = private_key.try_into().ok()?;
             let public_key = public_key.try_into().ok()?;
-            Some(
-                <$xdh>::key_exchange(&private_key, &public_key)
-                    .ok()?
-                    .to_vec(),
-            )
+            let mut shared_secret = ByteArray::new();
+            <$xdh>::key_exchange(&private_key, &public_key, &mut shared_secret).ok()?;
+            Some(shared_secret.to_vec())
         }
     };
 }

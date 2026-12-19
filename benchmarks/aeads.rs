@@ -28,11 +28,13 @@ pub fn bench(c: &mut Criterion) {
                 87, 186, 99, 123, 57,
             ];
             b.iter(|| {
+                let mut computed = [0u8; 16];
                 Aes128Gcm::encrypt(
                     black_box(&key),
                     black_box(&nonce),
                     Some(black_box(&aad)),
                     black_box(&mut message),
+                    &mut computed,
                 )
             });
         });
@@ -80,11 +82,13 @@ pub fn bench(c: &mut Criterion) {
                 87, 186, 99, 123, 57,
             ];
             b.iter(|| {
+                let mut computed = [0u8; 16];
                 Aes256Gcm::encrypt(
                     black_box(&key),
                     black_box(&nonce),
                     Some(black_box(&aad)),
                     black_box(&mut message),
+                    &mut computed,
                 )
             });
         });
@@ -130,11 +134,13 @@ pub fn bench(c: &mut Criterion) {
     c.bench_function("chacha20poly1305_encrypt", |b| {
         let mut message = message;
         b.iter(|| {
+            let mut computed = [0u8; 16];
             ChaCha20Poly1305::encrypt(
                 black_box(&key),
                 black_box(&nonce),
                 Some(black_box(&aad)),
                 black_box(&mut message),
+                &mut computed,
             )
         });
     });
@@ -171,18 +177,21 @@ pub fn bench(c: &mut Criterion) {
     c.bench_function("xchacha20poly1305_encrypt", |b| {
         let mut message = message;
         b.iter(|| {
+            let mut computed = [0u8; 16];
             XChaCha20Poly1305::encrypt(
                 black_box(&key),
                 black_box(&nonce),
                 Some(black_box(&aad)),
                 black_box(&mut message),
+                &mut computed,
             )
         });
     });
 
     c.bench_function("xchacha20poly1305_decrypt", |b| {
         let mut ciphertext = message;
-        let tag = XChaCha20Poly1305::encrypt(&key, &nonce, Some(&aad), &mut ciphertext).unwrap();
+        let mut tag = [0u8; 16];
+        XChaCha20Poly1305::encrypt(&key, &nonce, Some(&aad), &mut ciphertext, &mut tag).unwrap();
         b.iter(|| {
             let mut ciphertext = ciphertext;
             XChaCha20Poly1305::decrypt(
@@ -198,7 +207,13 @@ pub fn bench(c: &mut Criterion) {
     c.bench_function("xsalsa20poly1305_encrypt", |b| {
         let mut message = message;
         b.iter(|| {
-            XSalsa20Poly1305::encrypt(black_box(&key), black_box(&nonce), black_box(&mut message))
+            let mut computed = [0u8; 16];
+            XSalsa20Poly1305::encrypt(
+                black_box(&key),
+                black_box(&nonce),
+                black_box(&mut message),
+                &mut computed,
+            )
         });
     });
 

@@ -17,21 +17,29 @@ use {
 pub struct P384;
 
 impl P384 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 48], [u8; 49]), Error> {
-        let mut private_key = [0u8; 48];
-        let public_key = Ecdsa::<FieldP384, Sha384, ScalarP384, [u8; 96]>::generate_key_pair(
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 48],
+        public_key: &mut [u8; 49],
+    ) -> Result<(), Error> {
+        Ecdsa::<FieldP384, Sha384, ScalarP384, [u8; 96]>::generate_key_pair(
             rng,
-            &mut private_key,
+            private_key,
+            public_key,
         )?;
-        Ok((private_key, public_key))
+        Ok(())
     }
 
-    pub fn public_key(private_key: &[u8; 48]) -> Result<[u8; 49], Error> {
-        Ecdsa::<FieldP384, Sha384, ScalarP384, [u8; 96]>::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 48], public_key: &mut [u8; 49]) -> Result<(), Error> {
+        Ecdsa::<FieldP384, Sha384, ScalarP384, [u8; 96]>::public_key(private_key, public_key)
     }
 
-    pub fn sign(private_key: &[u8; 48], message: &[u8]) -> Result<[u8; 96], Error> {
-        Ecdsa::<FieldP384, Sha384, ScalarP384, [u8; 96]>::sign(private_key, message)
+    pub fn sign(
+        private_key: &[u8; 48],
+        message: &[u8],
+        signature: &mut [u8; 96],
+    ) -> Result<(), Error> {
+        Ecdsa::<FieldP384, Sha384, ScalarP384, [u8; 96]>::sign(private_key, message, signature)
     }
 
     pub fn verify(
@@ -52,16 +60,25 @@ impl SignatureScheme for P384 {
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Result<Self::PublicKey, Error> {
-        Self::public_key(private_key)
+    fn public_key(
+        private_key: &Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::public_key(private_key, public_key)
     }
 
-    fn sign(private_key: &Self::PrivateKey, message: &[u8]) -> Result<Self::Signature, Error> {
-        Self::sign(private_key, message)
+    fn sign(
+        private_key: &Self::PrivateKey,
+        message: &[u8],
+        signature: &mut Self::Signature,
+    ) -> Result<(), Error> {
+        Self::sign(private_key, message, signature)
     }
 
     fn verify(
@@ -82,21 +99,29 @@ where
     A: FieldArithmetic<Bytes = [u8; 48]>,
     H: Hasher,
 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 48], [u8; 49]), Error> {
-        let mut private_key = [0u8; 48];
-        let public_key = Ecdsa::<FieldP384With<A>, H, ScalarP384, [u8; 96]>::generate_key_pair(
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 48],
+        public_key: &mut [u8; 49],
+    ) -> Result<(), Error> {
+        Ecdsa::<FieldP384With<A>, H, ScalarP384, [u8; 96]>::generate_key_pair(
             rng,
-            &mut private_key,
+            private_key,
+            public_key,
         )?;
-        Ok((private_key, public_key))
+        Ok(())
     }
 
-    pub fn public_key(private_key: &[u8; 48]) -> Result<[u8; 49], Error> {
-        Ecdsa::<FieldP384With<A>, H, ScalarP384, [u8; 96]>::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 48], public_key: &mut [u8; 49]) -> Result<(), Error> {
+        Ecdsa::<FieldP384With<A>, H, ScalarP384, [u8; 96]>::public_key(private_key, public_key)
     }
 
-    pub fn sign(private_key: &[u8; 48], message: &[u8]) -> Result<[u8; 96], Error> {
-        Ecdsa::<FieldP384With<A>, H, ScalarP384, [u8; 96]>::sign(private_key, message)
+    pub fn sign(
+        private_key: &[u8; 48],
+        message: &[u8],
+        signature: &mut [u8; 96],
+    ) -> Result<(), Error> {
+        Ecdsa::<FieldP384With<A>, H, ScalarP384, [u8; 96]>::sign(private_key, message, signature)
     }
 
     pub fn verify(
@@ -121,16 +146,25 @@ where
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Result<Self::PublicKey, Error> {
-        Self::public_key(private_key)
+    fn public_key(
+        private_key: &Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::public_key(private_key, public_key)
     }
 
-    fn sign(private_key: &Self::PrivateKey, message: &[u8]) -> Result<Self::Signature, Error> {
-        Self::sign(private_key, message)
+    fn sign(
+        private_key: &Self::PrivateKey,
+        message: &[u8],
+        signature: &mut Self::Signature,
+    ) -> Result<(), Error> {
+        Self::sign(private_key, message, signature)
     }
 
     fn verify(
@@ -181,14 +215,24 @@ mod tests {
 
     #[test]
     fn test_ecdsa_p384_public_key() {
-        assert_eq!(P384::public_key(&PRIVATE_KEY), Ok(PUBLIC_KEY));
-        assert_eq!(P384::public_key(&[0u8; 48]), Err(Error::InvalidKey));
+        let mut computed = [0u8; 49];
+        P384::public_key(&PRIVATE_KEY, &mut computed).unwrap();
+        assert_eq!(computed, PUBLIC_KEY);
+        let mut computed = [0u8; 49];
+        assert_eq!(
+            P384::public_key(&[0u8; 48], &mut computed),
+            Err(Error::InvalidKey)
+        );
     }
 
     #[test]
     fn test_ecdsa_p384_sign() {
-        assert_eq!(P384::sign(&PRIVATE_KEY, b"sample"), Ok(SIGNATURE_SAMPLE));
-        assert_eq!(P384::sign(&PRIVATE_KEY, b"test"), Ok(SIGNATURE_TEST));
+        let mut computed = [0u8; 96];
+        P384::sign(&PRIVATE_KEY, b"sample", &mut computed).unwrap();
+        assert_eq!(computed, SIGNATURE_SAMPLE);
+        let mut computed = [0u8; 96];
+        P384::sign(&PRIVATE_KEY, b"test", &mut computed).unwrap();
+        assert_eq!(computed, SIGNATURE_TEST);
     }
 
     #[test]
@@ -200,8 +244,11 @@ mod tests {
     #[test]
     fn test_ecdsa_p384_round_trip() {
         let mut rng = ChaCha20Rng::from(&[7u8; 96]);
-        let (private_key, public_key) = P384::generate_key_pair(&mut rng).unwrap();
-        let signature = P384::sign(&private_key, b"round trip message").unwrap();
+        let mut private_key = [0u8; 48];
+        let mut public_key = [0u8; 49];
+        P384::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
+        let mut signature = [0u8; 96];
+        P384::sign(&private_key, b"round trip message", &mut signature).unwrap();
         P384::verify(b"round trip message", &public_key, &signature).unwrap();
         assert_eq!(
             P384::verify(b"another message", &public_key, &signature),

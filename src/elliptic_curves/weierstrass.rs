@@ -69,7 +69,7 @@ where
         let valid_prefix = Choice::eq(prefix, 2) | Choice::eq(prefix, 3);
         let sign = prefix & 1;
         let encoded = F::Bytes::from_slice(&bytes[1..]);
-        let x = F::from(encoded.clone());
+        let x = F::from(&encoded);
         let canonical: F::Bytes = x.into();
         let valid_x = Choice::eq_slice(encoded.as_ref(), canonical.as_ref());
         let x2 = x.square();

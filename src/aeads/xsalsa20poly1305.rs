@@ -7,8 +7,9 @@ impl XSalsa20Poly1305 {
         key: &[u8; 32],
         nonce: &[u8; 24],
         message: &mut [u8],
-    ) -> Result<[u8; 16], Error> {
-        XSalsa20Poly1305Core::encrypt(key, nonce, None, message)
+        tag: &mut [u8; 16],
+    ) -> Result<(), Error> {
+        XSalsa20Poly1305Core::encrypt(key, nonce, None, message, tag)
     }
 
     pub fn decrypt(
@@ -20,20 +21,18 @@ impl XSalsa20Poly1305 {
         XSalsa20Poly1305Core::decrypt(key, nonce, None, message, tag)
     }
 
-    pub fn generate_key(rng: &mut impl CryptoRng) -> Result<[u8; 32], Error> {
-        let mut key = [0u8; 32];
-        XSalsa20Poly1305Core::generate_key(rng, &mut key)?;
-        Ok(key)
+    pub fn generate_key(rng: &mut impl CryptoRng, key: &mut [u8; 32]) -> Result<(), Error> {
+        XSalsa20Poly1305Core::generate_key(rng, key)?;
+        Ok(())
     }
 
     pub fn increment_nonce(nonce: &mut [u8; 24]) -> Result<(), Error> {
         XSalsa20Poly1305Core::increment_nonce(nonce)
     }
 
-    pub fn generate_nonce(rng: &mut impl CryptoRng) -> Result<[u8; 24], Error> {
-        let mut nonce = [0u8; 24];
-        rng.fill(&mut nonce)?;
-        Ok(nonce)
+    pub fn generate_nonce(rng: &mut impl CryptoRng, nonce: &mut [u8; 24]) -> Result<(), Error> {
+        rng.fill(nonce)?;
+        Ok(())
     }
 }
 
@@ -66,7 +65,8 @@ mod tests {
     #[test]
     fn test_xsalsa20poly1305() {
         let mut message = PLAINTEXT;
-        let tag = XSalsa20Poly1305::encrypt(&KEY, &NONCE, &mut message).unwrap();
+        let mut tag = [0u8; 16];
+        XSalsa20Poly1305::encrypt(&KEY, &NONCE, &mut message, &mut tag).unwrap();
         assert_eq!(message, CIPHERTEXT);
         assert_eq!(tag, TAG);
         let verified = XSalsa20Poly1305::decrypt(&KEY, &NONCE, &mut message, &tag);

@@ -1,6 +1,7 @@
 use crate::{
     Error,
     macs::Hmac,
+    memory::wipe,
     traits::{ByteArray, HashFunction, Hasher, Kdf, Sealed},
 };
 
@@ -22,6 +23,7 @@ where
         okm: &mut [u8],
     ) -> Result<(), Error> {
         if okm.len() > 255 * H::OUTPUT_SIZE {
+            wipe(okm);
             return Err(Error::Misuse);
         }
         let hkdf = Self::extract(salt, ikm);
@@ -161,7 +163,7 @@ mod tests {
         let ikm = [11u8; 22];
         let mut okm = [0u8; 255 * 32];
         Hkdf::<Sha256>::derive(&ikm, None, None, &mut okm).unwrap();
-        let mut okm = [0u8; 255 * 32 + 1];
+        let mut okm = [0xffu8; 255 * 32 + 1];
         assert_eq!(
             Hkdf::<Sha256>::derive(&ikm, None, None, &mut okm),
             Err(Error::Misuse)

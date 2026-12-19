@@ -109,27 +109,9 @@ impl From<&[u8; 57]> for Scalar448 {
     }
 }
 
-impl From<[u8; 57]> for Scalar448 {
-    fn from(value: [u8; 57]) -> Self {
-        Self::from(&value)
-    }
-}
-
 impl From<&[u8; 114]> for Scalar448 {
     fn from(value: &[u8; 114]) -> Self {
         Self(Scalar448Inner::from_le_slice(value))
-    }
-}
-
-impl From<[u8; 114]> for Scalar448 {
-    fn from(value: [u8; 114]) -> Self {
-        Self::from(&value)
-    }
-}
-
-impl From<Scalar448> for [u8; 57] {
-    fn from(value: Scalar448) -> Self {
-        Self::from(&value)
     }
 }
 
@@ -224,6 +206,6 @@ impl EdwardsScalar for Scalar448 {
     }
 
     fn as_signed_bits(&self) -> Self::SecretBytes {
-        (self.clone() * Self::from(HALF_MOD_L) + Self::from(HALF_ONES)).into()
+        (&(self.clone() * Self::from(&HALF_MOD_L) + Self::from(&HALF_ONES))).into()
     }
 }

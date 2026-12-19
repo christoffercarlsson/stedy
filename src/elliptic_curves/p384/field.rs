@@ -157,21 +157,9 @@ impl From<&[u8; 48]> for FieldP384 {
     }
 }
 
-impl From<[u8; 48]> for FieldP384 {
-    fn from(value: [u8; 48]) -> Self {
-        Self::from(&value)
-    }
-}
-
 impl From<FieldP384> for [u8; 48] {
     fn from(value: FieldP384) -> Self {
         value.to_be_bytes()
-    }
-}
-
-impl From<&FieldP384> for [u8; 48] {
-    fn from(value: &FieldP384) -> Self {
-        Self::from(*value)
     }
 }
 

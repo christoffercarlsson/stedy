@@ -7,8 +7,8 @@ use crate::{
 pub struct Sha3_224(Sha3<144, 28, KeccakF1600>);
 
 impl Sha3_224 {
-    pub fn digest(message: &[u8]) -> [u8; 28] {
-        Sha3::<144, 28, KeccakF1600>::digest(message)
+    pub fn digest(message: &[u8], digest: &mut [u8; 28]) {
+        Sha3::<144, 28, KeccakF1600>::digest(message, digest);
     }
 
     pub fn new() -> Self {
@@ -21,10 +21,6 @@ impl Sha3_224 {
 
     pub fn finalize_into(self, digest: &mut [u8]) {
         self.0.finalize_into(digest);
-    }
-
-    pub fn finalize(self) -> [u8; 28] {
-        self.0.finalize()
     }
 }
 
@@ -47,8 +43,8 @@ impl HashFunction for Sha3_224 {
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize(self) -> Self::Output {
-        <Self as Hasher>::finalize(self)
+    fn finalize_into(self, output: &mut [u8]) {
+        <Self as Hasher>::finalize_into(self, output);
     }
 }
 
@@ -68,16 +64,12 @@ impl Hasher for Sha3_224 {
         self.update(message);
     }
 
-    fn finalize(self) -> Self::Output {
-        self.finalize()
-    }
-
     fn finalize_into(self, output: &mut [u8]) {
         self.finalize_into(output);
     }
 
-    fn digest(message: &[u8]) -> Self::Output {
-        Self::digest(message)
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        Self::digest(message, digest);
     }
 }
 
@@ -85,8 +77,8 @@ impl Hasher for Sha3_224 {
 pub struct Sha3_256(Sha3<136, 32, KeccakF1600>);
 
 impl Sha3_256 {
-    pub fn digest(message: &[u8]) -> [u8; 32] {
-        Sha3::<136, 32, KeccakF1600>::digest(message)
+    pub fn digest(message: &[u8], digest: &mut [u8; 32]) {
+        Sha3::<136, 32, KeccakF1600>::digest(message, digest);
     }
 
     pub fn new() -> Self {
@@ -99,10 +91,6 @@ impl Sha3_256 {
 
     pub fn finalize_into(self, digest: &mut [u8]) {
         self.0.finalize_into(digest);
-    }
-
-    pub fn finalize(self) -> [u8; 32] {
-        self.0.finalize()
     }
 }
 
@@ -125,8 +113,8 @@ impl HashFunction for Sha3_256 {
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize(self) -> Self::Output {
-        <Self as Hasher>::finalize(self)
+    fn finalize_into(self, output: &mut [u8]) {
+        <Self as Hasher>::finalize_into(self, output);
     }
 }
 
@@ -146,16 +134,12 @@ impl Hasher for Sha3_256 {
         self.update(message);
     }
 
-    fn finalize(self) -> Self::Output {
-        self.finalize()
-    }
-
     fn finalize_into(self, output: &mut [u8]) {
         self.finalize_into(output);
     }
 
-    fn digest(message: &[u8]) -> Self::Output {
-        Self::digest(message)
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        Self::digest(message, digest);
     }
 }
 
@@ -163,8 +147,8 @@ impl Hasher for Sha3_256 {
 pub struct Sha3_384(Sha3<104, 48, KeccakF1600>);
 
 impl Sha3_384 {
-    pub fn digest(message: &[u8]) -> [u8; 48] {
-        Sha3::<104, 48, KeccakF1600>::digest(message)
+    pub fn digest(message: &[u8], digest: &mut [u8; 48]) {
+        Sha3::<104, 48, KeccakF1600>::digest(message, digest);
     }
 
     pub fn new() -> Self {
@@ -177,10 +161,6 @@ impl Sha3_384 {
 
     pub fn finalize_into(self, digest: &mut [u8]) {
         self.0.finalize_into(digest);
-    }
-
-    pub fn finalize(self) -> [u8; 48] {
-        self.0.finalize()
     }
 }
 
@@ -203,8 +183,8 @@ impl HashFunction for Sha3_384 {
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize(self) -> Self::Output {
-        <Self as Hasher>::finalize(self)
+    fn finalize_into(self, output: &mut [u8]) {
+        <Self as Hasher>::finalize_into(self, output);
     }
 }
 
@@ -224,16 +204,12 @@ impl Hasher for Sha3_384 {
         self.update(message);
     }
 
-    fn finalize(self) -> Self::Output {
-        self.finalize()
-    }
-
     fn finalize_into(self, output: &mut [u8]) {
         self.finalize_into(output);
     }
 
-    fn digest(message: &[u8]) -> Self::Output {
-        Self::digest(message)
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        Self::digest(message, digest);
     }
 }
 
@@ -241,8 +217,8 @@ impl Hasher for Sha3_384 {
 pub struct Sha3_512(Sha3<72, 64, KeccakF1600>);
 
 impl Sha3_512 {
-    pub fn digest(message: &[u8]) -> [u8; 64] {
-        Sha3::<72, 64, KeccakF1600>::digest(message)
+    pub fn digest(message: &[u8], digest: &mut [u8; 64]) {
+        Sha3::<72, 64, KeccakF1600>::digest(message, digest);
     }
 
     pub fn new() -> Self {
@@ -255,10 +231,6 @@ impl Sha3_512 {
 
     pub fn finalize_into(self, digest: &mut [u8]) {
         self.0.finalize_into(digest);
-    }
-
-    pub fn finalize(self) -> [u8; 64] {
-        self.0.finalize()
     }
 }
 
@@ -281,8 +253,8 @@ impl HashFunction for Sha3_512 {
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize(self) -> Self::Output {
-        <Self as Hasher>::finalize(self)
+    fn finalize_into(self, output: &mut [u8]) {
+        <Self as Hasher>::finalize_into(self, output);
     }
 }
 
@@ -302,16 +274,12 @@ impl Hasher for Sha3_512 {
         self.update(message);
     }
 
-    fn finalize(self) -> Self::Output {
-        self.finalize()
-    }
-
     fn finalize_into(self, output: &mut [u8]) {
         self.finalize_into(output);
     }
 
-    fn digest(message: &[u8]) -> Self::Output {
-        Self::digest(message)
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        Self::digest(message, digest);
     }
 }
 
@@ -335,8 +303,8 @@ impl<P> Sha3_224With<P>
 where
     P: KeccakPermutation,
 {
-    pub fn digest(message: &[u8]) -> [u8; 28] {
-        Sha3::<144, 28, P>::digest(message)
+    pub fn digest(message: &[u8], digest: &mut [u8; 28]) {
+        Sha3::<144, 28, P>::digest(message, digest);
     }
 
     pub fn new() -> Self {
@@ -349,10 +317,6 @@ where
 
     pub fn finalize_into(self, digest: &mut [u8]) {
         self.0.finalize_into(digest);
-    }
-
-    pub fn finalize(self) -> [u8; 28] {
-        self.0.finalize()
     }
 }
 
@@ -383,8 +347,8 @@ where
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize(self) -> Self::Output {
-        <Self as Hasher>::finalize(self)
+    fn finalize_into(self, output: &mut [u8]) {
+        <Self as Hasher>::finalize_into(self, output);
     }
 }
 
@@ -408,16 +372,12 @@ where
         self.update(message);
     }
 
-    fn finalize(self) -> Self::Output {
-        self.finalize()
-    }
-
     fn finalize_into(self, output: &mut [u8]) {
         self.finalize_into(output);
     }
 
-    fn digest(message: &[u8]) -> Self::Output {
-        Self::digest(message)
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        Self::digest(message, digest);
     }
 }
 
@@ -438,8 +398,8 @@ impl<P> Sha3_256With<P>
 where
     P: KeccakPermutation,
 {
-    pub fn digest(message: &[u8]) -> [u8; 32] {
-        Sha3::<136, 32, P>::digest(message)
+    pub fn digest(message: &[u8], digest: &mut [u8; 32]) {
+        Sha3::<136, 32, P>::digest(message, digest);
     }
 
     pub fn new() -> Self {
@@ -452,10 +412,6 @@ where
 
     pub fn finalize_into(self, digest: &mut [u8]) {
         self.0.finalize_into(digest);
-    }
-
-    pub fn finalize(self) -> [u8; 32] {
-        self.0.finalize()
     }
 }
 
@@ -484,8 +440,8 @@ where
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize(self) -> Self::Output {
-        <Self as Hasher>::finalize(self)
+    fn finalize_into(self, output: &mut [u8]) {
+        <Self as Hasher>::finalize_into(self, output);
     }
 }
 
@@ -508,16 +464,12 @@ where
         self.update(message);
     }
 
-    fn finalize(self) -> Self::Output {
-        self.finalize()
-    }
-
     fn finalize_into(self, output: &mut [u8]) {
         self.finalize_into(output);
     }
 
-    fn digest(message: &[u8]) -> Self::Output {
-        Self::digest(message)
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        Self::digest(message, digest);
     }
 }
 
@@ -541,8 +493,8 @@ impl<P> Sha3_384With<P>
 where
     P: KeccakPermutation,
 {
-    pub fn digest(message: &[u8]) -> [u8; 48] {
-        Sha3::<104, 48, P>::digest(message)
+    pub fn digest(message: &[u8], digest: &mut [u8; 48]) {
+        Sha3::<104, 48, P>::digest(message, digest);
     }
 
     pub fn new() -> Self {
@@ -555,10 +507,6 @@ where
 
     pub fn finalize_into(self, digest: &mut [u8]) {
         self.0.finalize_into(digest);
-    }
-
-    pub fn finalize(self) -> [u8; 48] {
-        self.0.finalize()
     }
 }
 
@@ -589,8 +537,8 @@ where
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize(self) -> Self::Output {
-        <Self as Hasher>::finalize(self)
+    fn finalize_into(self, output: &mut [u8]) {
+        <Self as Hasher>::finalize_into(self, output);
     }
 }
 
@@ -614,16 +562,12 @@ where
         self.update(message);
     }
 
-    fn finalize(self) -> Self::Output {
-        self.finalize()
-    }
-
     fn finalize_into(self, output: &mut [u8]) {
         self.finalize_into(output);
     }
 
-    fn digest(message: &[u8]) -> Self::Output {
-        Self::digest(message)
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        Self::digest(message, digest);
     }
 }
 
@@ -644,8 +588,8 @@ impl<P> Sha3_512With<P>
 where
     P: KeccakPermutation,
 {
-    pub fn digest(message: &[u8]) -> [u8; 64] {
-        Sha3::<72, 64, P>::digest(message)
+    pub fn digest(message: &[u8], digest: &mut [u8; 64]) {
+        Sha3::<72, 64, P>::digest(message, digest);
     }
 
     pub fn new() -> Self {
@@ -658,10 +602,6 @@ where
 
     pub fn finalize_into(self, digest: &mut [u8]) {
         self.0.finalize_into(digest);
-    }
-
-    pub fn finalize(self) -> [u8; 64] {
-        self.0.finalize()
     }
 }
 
@@ -690,8 +630,8 @@ where
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize(self) -> Self::Output {
-        <Self as Hasher>::finalize(self)
+    fn finalize_into(self, output: &mut [u8]) {
+        <Self as Hasher>::finalize_into(self, output);
     }
 }
 
@@ -714,16 +654,12 @@ where
         self.update(message);
     }
 
-    fn finalize(self) -> Self::Output {
-        self.finalize()
-    }
-
     fn finalize_into(self, output: &mut [u8]) {
         self.finalize_into(output);
     }
 
-    fn digest(message: &[u8]) -> Self::Output {
-        Self::digest(message)
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        Self::digest(message, digest);
     }
 }
 
@@ -747,10 +683,10 @@ where
     const DOMAIN: u8 = 0x06;
     const WIDTH: usize = 200;
 
-    pub(crate) fn digest(message: &[u8]) -> [u8; N] {
+    pub(crate) fn digest(message: &[u8], digest: &mut [u8; N]) {
         let mut hasher = Self::new();
         hasher.update(message);
-        hasher.finalize()
+        hasher.finalize_into(digest);
     }
 
     pub(crate) fn new() -> Self {
@@ -771,12 +707,6 @@ where
         self.0.pad(Self::DOMAIN);
         let size = digest.len().min(N);
         self.0.squeeze(&mut digest[..size]);
-    }
-
-    pub(crate) fn finalize(self) -> [u8; N] {
-        let mut digest = [0u8; N];
-        self.finalize_into(&mut digest);
-        digest
     }
 }
 
@@ -806,7 +736,8 @@ mod tests {
 
     #[test]
     fn test_sha3_224_0bits() {
-        let digest = Sha3_224::digest(b"");
+        let mut digest = [0u8; 28];
+        Sha3_224::digest(b"", &mut digest);
         assert_eq!(
             digest,
             hex!("6b4e03423667dbb7 3b6e15454f0eb1ab d4597f9a1b078e3f 5b5a6bc7")
@@ -815,7 +746,8 @@ mod tests {
 
     #[test]
     fn test_sha3_224_24bits() {
-        let digest = Sha3_224::digest(b"abc");
+        let mut digest = [0u8; 28];
+        Sha3_224::digest(b"abc", &mut digest);
         assert_eq!(
             digest,
             hex!("e642824c3f8cf24a d09234ee7d3c766f c9a3a5168d0c94ad 73b46fdf")
@@ -824,7 +756,11 @@ mod tests {
 
     #[test]
     fn test_sha3_224_448bits() {
-        let digest = Sha3_224::digest(b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq");
+        let mut digest = [0u8; 28];
+        Sha3_224::digest(
+            b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq",
+            &mut digest,
+        );
         assert_eq!(
             digest,
             hex!("8a24108b154ada21 c9fd5574494479ba 5c7e7ab76ef264ea d0fcce33")
@@ -833,7 +769,8 @@ mod tests {
 
     #[test]
     fn test_sha3_224_896bits() {
-        let digest = Sha3_224::digest(b"abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu");
+        let mut digest = [0u8; 28];
+        Sha3_224::digest(b"abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu", &mut digest);
         assert_eq!(
             digest,
             hex!("543e6868e1666c1a 643630df77367ae5 a62a85070a51c14c bf665cbc")
@@ -846,7 +783,8 @@ mod tests {
         for _ in 0..1000000 {
             hasher.update(b"a");
         }
-        let digest = hasher.finalize();
+        let mut digest = [0u8; 28];
+        hasher.finalize_into(&mut digest);
         assert_eq!(
             digest,
             hex!("d69335b93325192e 516a912e6d19a15c b51c6ed5c15243e7 a7fd653c")
@@ -855,7 +793,8 @@ mod tests {
 
     #[test]
     fn test_sha3_256_0bits() {
-        let digest = Sha3_256::digest(b"");
+        let mut digest = [0u8; 32];
+        Sha3_256::digest(b"", &mut digest);
         assert_eq!(
             digest,
             hex!("a7ffc6f8bf1ed766 51c14756a061d662 f580ff4de43b49fa 82d80a4b80f8434a")
@@ -864,7 +803,8 @@ mod tests {
 
     #[test]
     fn test_sha3_256_24bits() {
-        let digest = Sha3_256::digest(b"abc");
+        let mut digest = [0u8; 32];
+        Sha3_256::digest(b"abc", &mut digest);
         assert_eq!(
             digest,
             hex!("3a985da74fe225b2 045c172d6bd390bd 855f086e3e9d525b 46bfe24511431532")
@@ -873,7 +813,11 @@ mod tests {
 
     #[test]
     fn test_sha3_256_448bits() {
-        let digest = Sha3_256::digest(b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq");
+        let mut digest = [0u8; 32];
+        Sha3_256::digest(
+            b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq",
+            &mut digest,
+        );
         assert_eq!(
             digest,
             hex!("41c0dba2a9d62408 49100376a8235e2c 82e1b9998a999e21 db32dd97496d3376")
@@ -882,7 +826,8 @@ mod tests {
 
     #[test]
     fn test_sha3_256_896bits() {
-        let digest = Sha3_256::digest(b"abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu");
+        let mut digest = [0u8; 32];
+        Sha3_256::digest(b"abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu", &mut digest);
         assert_eq!(
             digest,
             hex!("916f6061fe879741 ca6469b43971dfdb 28b1a32dc36cb325 4e812be27aad1d18")
@@ -895,7 +840,8 @@ mod tests {
         for _ in 0..1000000 {
             hasher.update(b"a");
         }
-        let digest = hasher.finalize();
+        let mut digest = [0u8; 32];
+        hasher.finalize_into(&mut digest);
         assert_eq!(
             digest,
             hex!("5c8875ae474a3634 ba4fd55ec85bffd6 61f32aca75c6d699 d0cdcb6c115891c1")
@@ -904,7 +850,8 @@ mod tests {
 
     #[test]
     fn test_sha3_384_0bits() {
-        let digest = Sha3_384::digest(b"");
+        let mut digest = [0u8; 48];
+        Sha3_384::digest(b"", &mut digest);
         assert_eq!(
             digest,
             hex!(
@@ -915,7 +862,8 @@ mod tests {
 
     #[test]
     fn test_sha3_384_24bits() {
-        let digest = Sha3_384::digest(b"abc");
+        let mut digest = [0u8; 48];
+        Sha3_384::digest(b"abc", &mut digest);
         assert_eq!(
             digest,
             hex!(
@@ -926,7 +874,11 @@ mod tests {
 
     #[test]
     fn test_sha3_384_448bits() {
-        let digest = Sha3_384::digest(b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq");
+        let mut digest = [0u8; 48];
+        Sha3_384::digest(
+            b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq",
+            &mut digest,
+        );
         assert_eq!(
             digest,
             hex!(
@@ -937,7 +889,8 @@ mod tests {
 
     #[test]
     fn test_sha3_384_896bits() {
-        let digest = Sha3_384::digest(b"abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu");
+        let mut digest = [0u8; 48];
+        Sha3_384::digest(b"abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu", &mut digest);
         assert_eq!(
             digest,
             hex!(
@@ -952,7 +905,8 @@ mod tests {
         for _ in 0..1000000 {
             hasher.update(b"a");
         }
-        let digest = hasher.finalize();
+        let mut digest = [0u8; 48];
+        hasher.finalize_into(&mut digest);
         assert_eq!(
             digest,
             hex!(
@@ -963,7 +917,8 @@ mod tests {
 
     #[test]
     fn test_sha3_512_0bits() {
-        let digest = Sha3_512::digest(b"");
+        let mut digest = [0u8; 64];
+        Sha3_512::digest(b"", &mut digest);
         assert_eq!(
             digest,
             hex!(
@@ -974,7 +929,8 @@ mod tests {
 
     #[test]
     fn test_sha3_512_24bits() {
-        let digest = Sha3_512::digest(b"abc");
+        let mut digest = [0u8; 64];
+        Sha3_512::digest(b"abc", &mut digest);
         assert_eq!(
             digest,
             hex!(
@@ -985,7 +941,11 @@ mod tests {
 
     #[test]
     fn test_sha3_512_448bits() {
-        let digest = Sha3_512::digest(b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq");
+        let mut digest = [0u8; 64];
+        Sha3_512::digest(
+            b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq",
+            &mut digest,
+        );
         assert_eq!(
             digest,
             hex!(
@@ -996,7 +956,8 @@ mod tests {
 
     #[test]
     fn test_sha3_512_896bits() {
-        let digest = Sha3_512::digest(b"abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu");
+        let mut digest = [0u8; 64];
+        Sha3_512::digest(b"abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu", &mut digest);
         assert_eq!(
             digest,
             hex!(
@@ -1011,7 +972,8 @@ mod tests {
         for _ in 0..1000000 {
             hasher.update(b"a");
         }
-        let digest = hasher.finalize();
+        let mut digest = [0u8; 64];
+        hasher.finalize_into(&mut digest);
         assert_eq!(
             digest,
             hex!(

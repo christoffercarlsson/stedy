@@ -57,12 +57,6 @@ where
         self.outer.finalize_into(code);
     }
 
-    pub fn finalize(self) -> H::Output {
-        let mut code = H::Output::new();
-        self.finalize_into(code.as_mut());
-        code
-    }
-
     pub fn verify(self, code: &H::Output) -> Result<(), Error> {
         let mut computed = H::Output::new();
         self.finalize_into(computed.as_mut());
@@ -90,8 +84,8 @@ where
         Self::update(self, message);
     }
 
-    fn finalize(self) -> Self::Code {
-        Self::finalize(self)
+    fn finalize_into(self, code: &mut [u8]) {
+        Self::finalize_into(self, code);
     }
 
     fn verify(self, code: &Self::Code) -> Result<(), Error> {
@@ -118,7 +112,9 @@ mod tests {
     {
         let mut mac = Hmac::<H>::new(key);
         mac.update(message);
-        mac.finalize()
+        let mut code = H::Output::new();
+        mac.finalize_into(code.as_mut());
+        code
     }
 
     fn verify_code<H>(key: &[u8], message: &[u8], code: &H::Output) -> Result<(), Error>

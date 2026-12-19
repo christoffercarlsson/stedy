@@ -1,7 +1,10 @@
 use {
     crate::{Summary, TestFile, TestResult, compress_point, load},
     serde::{Deserialize, de::DeserializeOwned},
-    stedy::signatures::{Ed448, Ed25519, MlDsa44, MlDsa65, MlDsa87, P256, P384, P521},
+    stedy::{
+        signatures::{Ed448, Ed25519, MlDsa44, MlDsa65, MlDsa87, P256, P384, P521},
+        traits::ByteArray,
+    },
 };
 
 #[cfg(feature = "hazmat")]
@@ -129,30 +132,41 @@ macro_rules! ml_dsa {
             sign_seed_json: include_str!(concat!("vectors/", $name, "_sign_seed_test.json")),
             sign_noseed_json: include_str!(concat!("vectors/", $name, "_sign_noseed_test.json")),
             key_pair: |seed: &[u8]| {
-                let (private_key, public_key) = <$ml_dsa>::key_pair(&seed.try_into().ok()?);
+                let mut private_key = ByteArray::new();
+                let mut public_key = ByteArray::new();
+                <$ml_dsa>::key_pair(&seed.try_into().ok()?, &mut private_key, &mut public_key);
                 Some((private_key.to_vec(), public_key.to_vec()))
             },
             sign: |private_key: &[u8], message: &[u8], context: &[u8]| {
                 let private_key = private_key.try_into().ok()?;
-                let signature =
-                    <$ml_dsa>::sign_deterministic_with_context(&private_key, message, context)
-                        .ok()?;
+                let mut signature = ByteArray::new();
+                <$ml_dsa>::sign_deterministic_with_context(
+                    &private_key,
+                    message,
+                    context,
+                    &mut signature,
+                )
+                .ok()?;
                 Some(signature.to_vec())
             },
             #[cfg(feature = "hazmat")]
             sign_mu: |private_key: &[u8], mu: &[u8]| {
                 let private_key = private_key.try_into().ok()?;
                 let mu = mu.try_into().ok()?;
-                Some(<$ml_dsa>::sign_external_mu_deterministic(&private_key, &mu).to_vec())
+                let mut signature = ByteArray::new();
+                <$ml_dsa>::sign_external_mu_deterministic(&private_key, &mu, &mut signature);
+                Some(signature.to_vec())
             },
             #[cfg(feature = "hazmat")]
             sign_hedged: |private_key: &[u8], message: &[u8], context: &[u8], rnd: &[u8]| {
                 let private_key = private_key.try_into().ok()?;
-                let signature = <$ml_dsa>::sign_with_context(
+                let mut signature = ByteArray::new();
+                <$ml_dsa>::sign_with_context(
                     &private_key,
                     message,
                     context,
                     &mut FixedRng::from(rnd),
+                    &mut signature,
                 )
                 .ok()?;
                 Some(signature.to_vec())
@@ -161,11 +175,15 @@ macro_rules! ml_dsa {
             sign_mu_hedged: |private_key: &[u8], mu: &[u8], rnd: &[u8]| {
                 let private_key = private_key.try_into().ok()?;
                 let mu = mu.try_into().ok()?;
-                Some(
-                    <$ml_dsa>::sign_external_mu(&private_key, &mu, &mut FixedRng::from(rnd))
-                        .ok()?
-                        .to_vec(),
+                let mut signature = ByteArray::new();
+                <$ml_dsa>::sign_external_mu(
+                    &private_key,
+                    &mu,
+                    &mut FixedRng::from(rnd),
+                    &mut signature,
                 )
+                .ok()?;
+                Some(signature.to_vec())
             },
             verify: |message: &[u8], context: &[u8], public_key: &[u8], signature: &[u8]| {
                 let verify = || {

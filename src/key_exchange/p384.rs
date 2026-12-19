@@ -16,20 +16,26 @@ use {
 pub struct P384;
 
 impl P384 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 48], [u8; 49]), Error> {
-        let mut private_key = [0u8; 48];
-        let public_key = Ecdh::<P384Curve>::generate_key_pair(rng, &mut private_key)?;
-        Ok((private_key, public_key))
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 48],
+        public_key: &mut [u8; 49],
+    ) -> Result<(), Error> {
+        Ecdh::<P384Curve>::generate_key_pair(rng, private_key, public_key)?;
+        Ok(())
     }
 
-    pub fn public_key(private_key: &[u8; 48]) -> Result<[u8; 49], Error> {
-        Ecdh::<P384Curve>::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 48], public_key: &mut [u8; 49]) -> Result<(), Error> {
+        Ecdh::<P384Curve>::public_key(private_key, public_key)
     }
 
-    pub fn key_exchange(private_key: &[u8; 48], public_key: &[u8; 49]) -> Result<[u8; 48], Error> {
-        let mut shared_secret = [0u8; 48];
-        Ecdh::<P384Curve>::key_exchange(private_key, public_key, &mut shared_secret)?;
-        Ok(shared_secret)
+    pub fn key_exchange(
+        private_key: &[u8; 48],
+        public_key: &[u8; 49],
+        shared_secret: &mut [u8; 48],
+    ) -> Result<(), Error> {
+        Ecdh::<P384Curve>::key_exchange(private_key, public_key, shared_secret)?;
+        Ok(())
     }
 }
 
@@ -42,19 +48,25 @@ impl KeyExchange for P384 {
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Result<Self::PublicKey, Error> {
-        Self::public_key(private_key)
+    fn public_key(
+        private_key: &Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::public_key(private_key, public_key)
     }
 
     fn key_exchange(
         private_key: &Self::PrivateKey,
         public_key: &Self::PublicKey,
-    ) -> Result<Self::SharedSecret, Error> {
-        Self::key_exchange(private_key, public_key)
+        shared_secret: &mut Self::SharedSecret,
+    ) -> Result<(), Error> {
+        Self::key_exchange(private_key, public_key, shared_secret)
     }
 }
 
@@ -66,27 +78,34 @@ impl<A> P384With<A>
 where
     A: FieldArithmetic<Bytes = [u8; 48]>,
 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 48], [u8; 49]), Error> {
-        let mut private_key = [0u8; 48];
-        let public_key = Ecdh::<Weierstrass<FieldP384With<A>, ScalarP384>>::generate_key_pair(
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 48],
+        public_key: &mut [u8; 49],
+    ) -> Result<(), Error> {
+        Ecdh::<Weierstrass<FieldP384With<A>, ScalarP384>>::generate_key_pair(
             rng,
-            &mut private_key,
+            private_key,
+            public_key,
         )?;
-        Ok((private_key, public_key))
+        Ok(())
     }
 
-    pub fn public_key(private_key: &[u8; 48]) -> Result<[u8; 49], Error> {
-        Ecdh::<Weierstrass<FieldP384With<A>, ScalarP384>>::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 48], public_key: &mut [u8; 49]) -> Result<(), Error> {
+        Ecdh::<Weierstrass<FieldP384With<A>, ScalarP384>>::public_key(private_key, public_key)
     }
 
-    pub fn key_exchange(private_key: &[u8; 48], public_key: &[u8; 49]) -> Result<[u8; 48], Error> {
-        let mut shared_secret = [0u8; 48];
+    pub fn key_exchange(
+        private_key: &[u8; 48],
+        public_key: &[u8; 49],
+        shared_secret: &mut [u8; 48],
+    ) -> Result<(), Error> {
         Ecdh::<Weierstrass<FieldP384With<A>, ScalarP384>>::key_exchange(
             private_key,
             public_key,
-            &mut shared_secret,
+            shared_secret,
         )?;
-        Ok(shared_secret)
+        Ok(())
     }
 }
 
@@ -103,19 +122,25 @@ where
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Result<Self::PublicKey, Error> {
-        Self::public_key(private_key)
+    fn public_key(
+        private_key: &Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::public_key(private_key, public_key)
     }
 
     fn key_exchange(
         private_key: &Self::PrivateKey,
         public_key: &Self::PublicKey,
-    ) -> Result<Self::SharedSecret, Error> {
-        Self::key_exchange(private_key, public_key)
+        shared_secret: &mut Self::SharedSecret,
+    ) -> Result<(), Error> {
+        Self::key_exchange(private_key, public_key, shared_secret)
     }
 }
 
@@ -160,17 +185,20 @@ mod tests {
 
     #[test]
     fn test_ecdh_p384_public_key() {
-        assert_eq!(
-            P384::public_key(&ALICE_PRIVATE_KEY).unwrap(),
-            ALICE_PUBLIC_KEY
-        );
-        assert_eq!(P384::public_key(&BOB_PRIVATE_KEY).unwrap(), BOB_PUBLIC_KEY);
+        let mut computed = [0u8; 49];
+        P384::public_key(&ALICE_PRIVATE_KEY, &mut computed).unwrap();
+        assert_eq!(computed, ALICE_PUBLIC_KEY);
+        let mut computed = [0u8; 49];
+        P384::public_key(&BOB_PRIVATE_KEY, &mut computed).unwrap();
+        assert_eq!(computed, BOB_PUBLIC_KEY);
     }
 
     #[test]
     fn test_ecdh_p384_key_exchange() {
-        let alice = P384::key_exchange(&ALICE_PRIVATE_KEY, &BOB_PUBLIC_KEY).unwrap();
-        let bob = P384::key_exchange(&BOB_PRIVATE_KEY, &ALICE_PUBLIC_KEY).unwrap();
+        let mut alice = [0u8; 48];
+        P384::key_exchange(&ALICE_PRIVATE_KEY, &BOB_PUBLIC_KEY, &mut alice).unwrap();
+        let mut bob = [0u8; 48];
+        P384::key_exchange(&BOB_PRIVATE_KEY, &ALICE_PUBLIC_KEY, &mut bob).unwrap();
         assert_eq!(alice.as_ref(), &SHARED_SECRET);
         assert_eq!(bob.as_ref(), &SHARED_SECRET);
     }
@@ -178,23 +206,33 @@ mod tests {
     #[test]
     fn test_ecdh_p384_generate_key_pair() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
-        let (private_key, public_key) = P384::generate_key_pair(&mut rng).unwrap();
-        assert_eq!(P384::public_key(&private_key).unwrap(), public_key);
+        let mut private_key = [0u8; 48];
+        let mut public_key = [0u8; 49];
+        P384::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
+        let mut computed = [0u8; 49];
+        P384::public_key(&private_key, &mut computed).unwrap();
+        assert_eq!(computed, public_key);
     }
 
     #[test]
     fn test_ecdh_p384_rejects_zero_private_key() {
-        assert_eq!(P384::public_key(&[0u8; 48]), Err(Error::InvalidKey));
+        let mut computed = [0u8; 49];
+        assert_eq!(
+            P384::public_key(&[0u8; 48], &mut computed),
+            Err(Error::InvalidKey)
+        );
     }
 
     #[test]
     fn test_ecdh_p384_rejects_non_canonical_public_key() {
+        let mut computed = [0u8; 48];
         assert_eq!(
             P384::key_exchange(
                 &ALICE_PRIVATE_KEY,
                 &hex!(
                     "02fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeffffffff000000000000000100000001"
-                )
+                ),
+                &mut computed
             ),
             Err(Error::InvalidKey)
         );

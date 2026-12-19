@@ -3,6 +3,7 @@ use {
         Error,
         constant_time::xor,
         macs::Hmac,
+        memory::wipe,
         traits::{ByteArray, Hasher},
     },
     core::marker::PhantomData,
@@ -26,6 +27,7 @@ where
         output: &mut [u8],
     ) -> Result<(), Error> {
         if iterations == 0 || u32::try_from(output.len().div_ceil(H::OUTPUT_SIZE)).is_err() {
+            wipe(output);
             return Err(Error::Misuse);
         }
         let prf = Hmac::<H>::new(password);
@@ -174,7 +176,7 @@ mod tests {
 
     #[test]
     fn test_pbkdf2_zero_iterations() {
-        let mut output = [0u8; 32];
+        let mut output = [0xffu8; 32];
         assert_eq!(
             Pbkdf2::<Sha256>::derive(b"password", b"salt", 0, &mut output),
             Err(Error::Misuse)

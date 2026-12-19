@@ -17,28 +17,29 @@ use {
 pub struct Ed25519;
 
 impl Ed25519 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 64], [u8; 32]), Error> {
-        let mut private_key = [0u8; 64];
-        let public_key = Eddsa::<Scalar25519, Field25519, Sha512, [u8; 64]>::generate_key_pair(
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 64],
+        public_key: &mut [u8; 32],
+    ) -> Result<(), Error> {
+        Eddsa::<Scalar25519, Field25519, Sha512, [u8; 64]>::generate_key_pair(
             rng,
-            &mut private_key,
+            private_key,
+            public_key,
         )?;
-        Ok((private_key, public_key))
+        Ok(())
     }
 
-    pub fn key_pair(seed: &[u8; 32]) -> ([u8; 64], [u8; 32]) {
-        let mut private_key = [0u8; 64];
-        let public_key =
-            Eddsa::<Scalar25519, Field25519, Sha512, [u8; 64]>::key_pair(seed, &mut private_key);
-        (private_key, public_key)
+    pub fn key_pair(seed: &[u8; 32], private_key: &mut [u8; 64], public_key: &mut [u8; 32]) {
+        Eddsa::<Scalar25519, Field25519, Sha512, [u8; 64]>::key_pair(seed, private_key, public_key);
     }
 
-    pub fn public_key(private_key: &[u8; 64]) -> [u8; 32] {
-        Eddsa::<Scalar25519, Field25519, Sha512, [u8; 64]>::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 64], public_key: &mut [u8; 32]) {
+        Eddsa::<Scalar25519, Field25519, Sha512, [u8; 64]>::public_key(private_key, public_key);
     }
 
-    pub fn sign(private_key: &[u8; 64], message: &[u8]) -> [u8; 64] {
-        Eddsa::<Scalar25519, Field25519, Sha512, [u8; 64]>::sign(private_key, message)
+    pub fn sign(private_key: &[u8; 64], message: &[u8], signature: &mut [u8; 64]) {
+        Eddsa::<Scalar25519, Field25519, Sha512, [u8; 64]>::sign(private_key, message, signature);
     }
 
     pub fn verify(
@@ -59,16 +60,27 @@ impl SignatureScheme for Ed25519 {
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Result<Self::PublicKey, Error> {
-        Ok(Self::public_key(private_key))
+    fn public_key(
+        private_key: &Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::public_key(private_key, public_key);
+        Ok(())
     }
 
-    fn sign(private_key: &Self::PrivateKey, message: &[u8]) -> Result<Self::Signature, Error> {
-        Ok(Self::sign(private_key, message))
+    fn sign(
+        private_key: &Self::PrivateKey,
+        message: &[u8],
+        signature: &mut Self::Signature,
+    ) -> Result<(), Error> {
+        Self::sign(private_key, message, signature);
+        Ok(())
     }
 
     fn verify(
@@ -89,28 +101,33 @@ where
     A: FieldArithmetic<Bytes = [u8; 32]>,
     H: Hasher<Output = [u8; 64]>,
 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 64], [u8; 32]), Error> {
-        let mut private_key = [0u8; 64];
-        let public_key = Eddsa::<Scalar25519, Field25519With<A>, H, [u8; 64]>::generate_key_pair(
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 64],
+        public_key: &mut [u8; 32],
+    ) -> Result<(), Error> {
+        Eddsa::<Scalar25519, Field25519With<A>, H, [u8; 64]>::generate_key_pair(
             rng,
-            &mut private_key,
+            private_key,
+            public_key,
         )?;
-        Ok((private_key, public_key))
+        Ok(())
     }
 
-    pub fn key_pair(seed: &[u8; 32]) -> ([u8; 64], [u8; 32]) {
-        let mut private_key = [0u8; 64];
-        let public_key =
-            Eddsa::<Scalar25519, Field25519With<A>, H, [u8; 64]>::key_pair(seed, &mut private_key);
-        (private_key, public_key)
+    pub fn key_pair(seed: &[u8; 32], private_key: &mut [u8; 64], public_key: &mut [u8; 32]) {
+        Eddsa::<Scalar25519, Field25519With<A>, H, [u8; 64]>::key_pair(
+            seed,
+            private_key,
+            public_key,
+        );
     }
 
-    pub fn public_key(private_key: &[u8; 64]) -> [u8; 32] {
-        Eddsa::<Scalar25519, Field25519With<A>, H, [u8; 64]>::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 64], public_key: &mut [u8; 32]) {
+        Eddsa::<Scalar25519, Field25519With<A>, H, [u8; 64]>::public_key(private_key, public_key);
     }
 
-    pub fn sign(private_key: &[u8; 64], message: &[u8]) -> [u8; 64] {
-        Eddsa::<Scalar25519, Field25519With<A>, H, [u8; 64]>::sign(private_key, message)
+    pub fn sign(private_key: &[u8; 64], message: &[u8], signature: &mut [u8; 64]) {
+        Eddsa::<Scalar25519, Field25519With<A>, H, [u8; 64]>::sign(private_key, message, signature);
     }
 
     pub fn verify(
@@ -135,16 +152,27 @@ where
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Result<Self::PublicKey, Error> {
-        Ok(Self::public_key(private_key))
+    fn public_key(
+        private_key: &Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::public_key(private_key, public_key);
+        Ok(())
     }
 
-    fn sign(private_key: &Self::PrivateKey, message: &[u8]) -> Result<Self::Signature, Error> {
-        Ok(Self::sign(private_key, message))
+    fn sign(
+        private_key: &Self::PrivateKey,
+        message: &[u8],
+        signature: &mut Self::Signature,
+    ) -> Result<(), Error> {
+        Self::sign(private_key, message, signature);
+        Ok(())
     }
 
     fn verify(
@@ -167,8 +195,13 @@ impl Ed25519ph {
         self.0.update(message);
     }
 
-    pub fn sign(self, private_key: &[u8; 64], context: &[u8]) -> Result<[u8; 64], Error> {
-        self.0.sign(private_key, context)
+    pub fn sign(
+        self,
+        private_key: &[u8; 64],
+        context: &[u8],
+        signature: &mut [u8; 64],
+    ) -> Result<(), Error> {
+        self.0.sign(private_key, context, signature)
     }
 
     pub fn verify(
@@ -209,8 +242,13 @@ where
         self.0.update(message);
     }
 
-    pub fn sign(self, private_key: &[u8; 64], context: &[u8]) -> Result<[u8; 64], Error> {
-        self.0.sign(private_key, context)
+    pub fn sign(
+        self,
+        private_key: &[u8; 64],
+        context: &[u8],
+        signature: &mut [u8; 64],
+    ) -> Result<(), Error> {
+        self.0.sign(private_key, context, signature)
     }
 
     pub fn verify(
@@ -251,7 +289,9 @@ mod tests {
     #[test]
     fn test_ed25519_generate_key_pair() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
-        let (private_key, public_key) = Ed25519::generate_key_pair(&mut rng).unwrap();
+        let mut private_key = [0u8; 64];
+        let mut public_key = [0u8; 32];
+        Ed25519::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
         assert_eq!(
             &private_key.as_ref()[..32],
             &[
@@ -280,10 +320,15 @@ mod tests {
         let signature_ref = hex!(
             "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"
         );
-        let (private_key, public_key) = Ed25519::key_pair(&seed);
+        let mut private_key = [0u8; 64];
+        let mut public_key = [0u8; 32];
+        Ed25519::key_pair(&seed, &mut private_key, &mut public_key);
         assert_eq!(public_key, public_key_ref);
-        assert_eq!(Ed25519::public_key(&private_key), public_key_ref);
-        let signature = Ed25519::sign(&private_key, &message);
+        let mut computed = [0u8; 32];
+        Ed25519::public_key(&private_key, &mut computed);
+        assert_eq!(computed, public_key_ref);
+        let mut signature = [0u8; 64];
+        Ed25519::sign(&private_key, &message, &mut signature);
         assert_eq!(signature, signature_ref);
         Ed25519::verify(&message, &public_key, &signature).unwrap();
     }
@@ -297,10 +342,15 @@ mod tests {
         let signature_ref = hex!(
             "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00"
         );
-        let (private_key, public_key) = Ed25519::key_pair(&seed);
+        let mut private_key = [0u8; 64];
+        let mut public_key = [0u8; 32];
+        Ed25519::key_pair(&seed, &mut private_key, &mut public_key);
         assert_eq!(public_key, public_key_ref);
-        assert_eq!(Ed25519::public_key(&private_key), public_key_ref);
-        let signature = Ed25519::sign(&private_key, &message);
+        let mut computed = [0u8; 32];
+        Ed25519::public_key(&private_key, &mut computed);
+        assert_eq!(computed, public_key_ref);
+        let mut signature = [0u8; 64];
+        Ed25519::sign(&private_key, &message, &mut signature);
         assert_eq!(signature, signature_ref);
         Ed25519::verify(&message, &public_key, &signature).unwrap();
     }
@@ -314,10 +364,15 @@ mod tests {
         let signature_ref = hex!(
             "6291d657deec24024827e69c3abe01a30ce548a284743a445e3680d7db5ac3ac18ff9b538d16f290ae67f760984dc6594a7c15e9716ed28dc027beceea1ec40a"
         );
-        let (private_key, public_key) = Ed25519::key_pair(&seed);
+        let mut private_key = [0u8; 64];
+        let mut public_key = [0u8; 32];
+        Ed25519::key_pair(&seed, &mut private_key, &mut public_key);
         assert_eq!(public_key, public_key_ref);
-        assert_eq!(Ed25519::public_key(&private_key), public_key_ref);
-        let signature = Ed25519::sign(&private_key, &message);
+        let mut computed = [0u8; 32];
+        Ed25519::public_key(&private_key, &mut computed);
+        assert_eq!(computed, public_key_ref);
+        let mut signature = [0u8; 64];
+        Ed25519::sign(&private_key, &message, &mut signature);
         assert_eq!(signature, signature_ref);
         Ed25519::verify(&message, &public_key, &signature).unwrap();
     }
@@ -333,10 +388,15 @@ mod tests {
         let signature_ref = hex!(
             "0aab4c900501b3e24d7cdf4663326a3a87df5e4843b2cbdb67cbf6e460fec350aa5371b1508f9f4528ecea23c436d94b5e8fcd4f681e30a6ac00a9704a188a03"
         );
-        let (private_key, public_key) = Ed25519::key_pair(&seed);
+        let mut private_key = [0u8; 64];
+        let mut public_key = [0u8; 32];
+        Ed25519::key_pair(&seed, &mut private_key, &mut public_key);
         assert_eq!(public_key, public_key_ref);
-        assert_eq!(Ed25519::public_key(&private_key), public_key_ref);
-        let signature = Ed25519::sign(&private_key, &message);
+        let mut computed = [0u8; 32];
+        Ed25519::public_key(&private_key, &mut computed);
+        assert_eq!(computed, public_key_ref);
+        let mut signature = [0u8; 64];
+        Ed25519::sign(&private_key, &message, &mut signature);
         assert_eq!(signature, signature_ref);
         Ed25519::verify(&message, &public_key, &signature).unwrap();
     }
@@ -352,10 +412,15 @@ mod tests {
         let signature_ref = hex!(
             "dc2a4459e7369633a52b1bf277839a00201009a3efbf3ecb69bea2186c26b58909351fc9ac90b3ecfdfbc7c66431e0303dca179c138ac17ad9bef1177331a704"
         );
-        let (private_key, public_key) = Ed25519::key_pair(&seed);
+        let mut private_key = [0u8; 64];
+        let mut public_key = [0u8; 32];
+        Ed25519::key_pair(&seed, &mut private_key, &mut public_key);
         assert_eq!(public_key, public_key_ref);
-        assert_eq!(Ed25519::public_key(&private_key), public_key_ref);
-        let signature = Ed25519::sign(&private_key, &message);
+        let mut computed = [0u8; 32];
+        Ed25519::public_key(&private_key, &mut computed);
+        assert_eq!(computed, public_key_ref);
+        let mut signature = [0u8; 64];
+        Ed25519::sign(&private_key, &message, &mut signature);
         assert_eq!(signature, signature_ref);
         Ed25519::verify(&message, &public_key, &signature).unwrap();
     }
@@ -365,7 +430,9 @@ mod tests {
     #[test]
     fn test_ed25519ph() {
         let seed = hex!("833fe62409237b9d62ec77587520911e9a759cec1d19755b7da901b96dca3d42");
-        let (private_key, public_key) = Ed25519::key_pair(&seed);
+        let mut private_key = [0u8; 64];
+        let mut public_key = [0u8; 32];
+        Ed25519::key_pair(&seed, &mut private_key, &mut public_key);
         assert_eq!(
             public_key,
             hex!("ec172b93ad5e563bf4932c70e1245034c35467ef2efd4d64ebf819683467e2bf")
@@ -375,12 +442,15 @@ mod tests {
         );
         let mut signer = Ed25519ph::new();
         signer.update(b"abc");
-        let signature = signer.sign(&private_key, &[]).unwrap();
+        let mut signature = [0u8; 64];
+        signer.sign(&private_key, &[], &mut signature).unwrap();
         assert_eq!(signature, expected);
         let mut signer = Ed25519ph::new();
         signer.update(b"a");
         signer.update(b"bc");
-        assert_eq!(signer.sign(&private_key, &[]).unwrap(), expected);
+        let mut computed = [0u8; 64];
+        signer.sign(&private_key, &[], &mut computed).unwrap();
+        assert_eq!(computed, expected);
         let mut verifier = Ed25519ph::new();
         verifier.update(b"ab");
         verifier.update(b"c");
@@ -403,12 +473,14 @@ mod tests {
         );
         let mut signer = Ed25519ph::new();
         signer.update(b"abc");
-        let signature = signer.sign(&private_key, b"foo").unwrap();
+        let mut signature = [0u8; 64];
+        signer.sign(&private_key, b"foo", &mut signature).unwrap();
         let mut verifier = Ed25519ph::new();
         verifier.update(b"abc");
         verifier.verify(b"foo", &public_key, &signature).unwrap();
+        let mut computed = [0u8; 64];
         assert_eq!(
-            Ed25519ph::new().sign(&private_key, &[0u8; 256]),
+            Ed25519ph::new().sign(&private_key, &[0u8; 256], &mut computed),
             Err(Error::Misuse)
         );
         assert_eq!(

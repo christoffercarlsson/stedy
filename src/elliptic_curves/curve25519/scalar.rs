@@ -97,27 +97,9 @@ impl From<&[u8; 32]> for Scalar25519 {
     }
 }
 
-impl From<[u8; 32]> for Scalar25519 {
-    fn from(value: [u8; 32]) -> Self {
-        Self::from(&value)
-    }
-}
-
 impl From<&[u8; 64]> for Scalar25519 {
     fn from(value: &[u8; 64]) -> Self {
         Self(Scalar25519Inner::from_wide_le_bytes(value))
-    }
-}
-
-impl From<[u8; 64]> for Scalar25519 {
-    fn from(value: [u8; 64]) -> Self {
-        Self::from(&value)
-    }
-}
-
-impl From<Scalar25519> for [u8; 32] {
-    fn from(value: Scalar25519) -> Self {
-        value.0.to_le_bytes()
     }
 }
 
@@ -211,6 +193,6 @@ impl EdwardsScalar for Scalar25519 {
     }
 
     fn as_signed_bits(&self) -> Self::SecretBytes {
-        (self.clone() * Self::from(HALF_MOD_L) + Self::from(HALF_ONES)).into()
+        (&(self.clone() * Self::from(&HALF_MOD_L) + Self::from(&HALF_ONES))).into()
     }
 }

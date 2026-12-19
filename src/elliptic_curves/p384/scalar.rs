@@ -151,18 +151,6 @@ impl From<&[u8; 48]> for ScalarP384 {
     }
 }
 
-impl From<[u8; 48]> for ScalarP384 {
-    fn from(value: [u8; 48]) -> Self {
-        Self::from(&value)
-    }
-}
-
-impl From<ScalarP384> for [u8; 48] {
-    fn from(value: ScalarP384) -> Self {
-        value.0.to_be_bytes()
-    }
-}
-
 impl From<&ScalarP384> for [u8; 48] {
     fn from(value: &ScalarP384) -> Self {
         value.0.to_be_bytes()
@@ -196,7 +184,7 @@ impl WeierstrassScalar for ScalarP384 {
     }
 
     fn as_signed_bits(&self) -> Self::Bytes {
-        (self.clone() * Self::from(HALF_MOD_N) + Self::from(HALF_ONES))
+        (self.clone() * Self::from(&HALF_MOD_N) + Self::from(&HALF_ONES))
             .0
             .to_le_bytes()
     }

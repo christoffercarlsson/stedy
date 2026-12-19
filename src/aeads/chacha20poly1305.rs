@@ -14,8 +14,9 @@ impl ChaCha20Poly1305 {
         nonce: &[u8; 12],
         aad: Option<&[u8]>,
         message: &mut [u8],
-    ) -> Result<[u8; 16], Error> {
-        ChaCha20Poly1305Core::encrypt(key, nonce, aad, message)
+        tag: &mut [u8; 16],
+    ) -> Result<(), Error> {
+        ChaCha20Poly1305Core::encrypt(key, nonce, aad, message, tag)
     }
 
     pub fn decrypt(
@@ -28,10 +29,9 @@ impl ChaCha20Poly1305 {
         ChaCha20Poly1305Core::decrypt(key, nonce, aad, message, tag)
     }
 
-    pub fn generate_key(rng: &mut impl CryptoRng) -> Result<[u8; 32], Error> {
-        let mut key = [0u8; 32];
-        ChaCha20Poly1305Core::generate_key(rng, &mut key)?;
-        Ok(key)
+    pub fn generate_key(rng: &mut impl CryptoRng, key: &mut [u8; 32]) -> Result<(), Error> {
+        ChaCha20Poly1305Core::generate_key(rng, key)?;
+        Ok(())
     }
 
     pub fn increment_nonce(nonce: &mut [u8; 12]) -> Result<(), Error> {
@@ -51,8 +51,9 @@ impl traits::Aead for ChaCha20Poly1305 {
         nonce: &Self::Nonce,
         aad: Option<&[u8]>,
         message: &mut [u8],
-    ) -> Result<Self::Tag, Error> {
-        Self::encrypt(key, nonce, aad, message)
+        tag: &mut Self::Tag,
+    ) -> Result<(), Error> {
+        Self::encrypt(key, nonce, aad, message, tag)
     }
 
     fn decrypt(
@@ -65,8 +66,8 @@ impl traits::Aead for ChaCha20Poly1305 {
         Self::decrypt(key, nonce, aad, message, tag)
     }
 
-    fn generate_key(rng: &mut impl CryptoRng) -> Result<Self::Key, Error> {
-        Self::generate_key(rng)
+    fn generate_key(rng: &mut impl CryptoRng, key: &mut Self::Key) -> Result<(), Error> {
+        Self::generate_key(rng, key)
     }
 
     fn increment_nonce(nonce: &mut Self::Nonce) -> Result<(), Error> {
@@ -82,8 +83,9 @@ impl XChaCha20Poly1305 {
         nonce: &[u8; 24],
         aad: Option<&[u8]>,
         message: &mut [u8],
-    ) -> Result<[u8; 16], Error> {
-        XChaCha20Poly1305Core::encrypt(key, nonce, aad, message)
+        tag: &mut [u8; 16],
+    ) -> Result<(), Error> {
+        XChaCha20Poly1305Core::encrypt(key, nonce, aad, message, tag)
     }
 
     pub fn decrypt(
@@ -96,20 +98,18 @@ impl XChaCha20Poly1305 {
         XChaCha20Poly1305Core::decrypt(key, nonce, aad, message, tag)
     }
 
-    pub fn generate_key(rng: &mut impl CryptoRng) -> Result<[u8; 32], Error> {
-        let mut key = [0u8; 32];
-        XChaCha20Poly1305Core::generate_key(rng, &mut key)?;
-        Ok(key)
+    pub fn generate_key(rng: &mut impl CryptoRng, key: &mut [u8; 32]) -> Result<(), Error> {
+        XChaCha20Poly1305Core::generate_key(rng, key)?;
+        Ok(())
     }
 
     pub fn increment_nonce(nonce: &mut [u8; 24]) -> Result<(), Error> {
         XChaCha20Poly1305Core::increment_nonce(nonce)
     }
 
-    pub fn generate_nonce(rng: &mut impl CryptoRng) -> Result<[u8; 24], Error> {
-        let mut nonce = [0u8; 24];
-        rng.fill(&mut nonce)?;
-        Ok(nonce)
+    pub fn generate_nonce(rng: &mut impl CryptoRng, nonce: &mut [u8; 24]) -> Result<(), Error> {
+        rng.fill(nonce)?;
+        Ok(())
     }
 }
 
@@ -125,8 +125,9 @@ impl traits::Aead for XChaCha20Poly1305 {
         nonce: &Self::Nonce,
         aad: Option<&[u8]>,
         message: &mut [u8],
-    ) -> Result<Self::Tag, Error> {
-        Self::encrypt(key, nonce, aad, message)
+        tag: &mut Self::Tag,
+    ) -> Result<(), Error> {
+        Self::encrypt(key, nonce, aad, message, tag)
     }
 
     fn decrypt(
@@ -139,8 +140,8 @@ impl traits::Aead for XChaCha20Poly1305 {
         Self::decrypt(key, nonce, aad, message, tag)
     }
 
-    fn generate_key(rng: &mut impl CryptoRng) -> Result<Self::Key, Error> {
-        Self::generate_key(rng)
+    fn generate_key(rng: &mut impl CryptoRng, key: &mut Self::Key) -> Result<(), Error> {
+        Self::generate_key(rng, key)
     }
 
     fn increment_nonce(nonce: &mut Self::Nonce) -> Result<(), Error> {
@@ -170,7 +171,8 @@ mod tests {
         let mut message = hex!(
             "4c616469657320616e642047656e746c656d656e206f662074686520636c617373206f66202739393a204966204920636f756c64206f6666657220796f75206f6e6c79206f6e652074697020666f7220746865206675747572652c2073756e73637265656e20776f756c642062652069742e"
         );
-        let tag = ChaCha20Poly1305::encrypt(&key, &nonce, Some(&aad), &mut message).unwrap();
+        let mut tag = [0u8; 16];
+        ChaCha20Poly1305::encrypt(&key, &nonce, Some(&aad), &mut message, &mut tag).unwrap();
         assert_eq!(
             message,
             hex!(
@@ -191,7 +193,8 @@ mod tests {
     #[test]
     fn test_chacha20poly1305_generate_key() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
-        let key = ChaCha20Poly1305::generate_key(&mut rng).unwrap();
+        let mut key = [0u8; 32];
+        ChaCha20Poly1305::generate_key(&mut rng, &mut key).unwrap();
         assert_eq!(
             key,
             [
@@ -211,7 +214,8 @@ mod tests {
         let mut message = hex!(
             "4c616469657320616e642047656e746c656d656e206f662074686520636c617373206f66202739393a204966204920636f756c64206f6666657220796f75206f6e6c79206f6e652074697020666f7220746865206675747572652c2073756e73637265656e20776f756c642062652069742e"
         );
-        let tag = XChaCha20Poly1305::encrypt(&key, &nonce, Some(&aad), &mut message).unwrap();
+        let mut tag = [0u8; 16];
+        XChaCha20Poly1305::encrypt(&key, &nonce, Some(&aad), &mut message, &mut tag).unwrap();
         assert_eq!(
             message,
             hex!(
@@ -232,7 +236,8 @@ mod tests {
     #[test]
     fn test_xchacha20poly1305_generate_key() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
-        let key = XChaCha20Poly1305::generate_key(&mut rng).unwrap();
+        let mut key = [0u8; 32];
+        XChaCha20Poly1305::generate_key(&mut rng, &mut key).unwrap();
         assert_eq!(
             key,
             [
@@ -245,7 +250,8 @@ mod tests {
     #[test]
     fn test_xchacha20poly1305_generate_nonce() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
-        let nonce = XChaCha20Poly1305::generate_nonce(&mut rng).unwrap();
+        let mut nonce = [0u8; 24];
+        XChaCha20Poly1305::generate_nonce(&mut rng, &mut nonce).unwrap();
         assert_eq!(
             nonce,
             [
@@ -282,5 +288,17 @@ mod tests {
         let incremented = XChaCha20Poly1305::increment_nonce(&mut nonce);
         assert_eq!(incremented, Err(Error::LimitExceeded));
         assert_eq!(nonce, [0u8; 24]);
+    }
+
+    #[cfg(feature = "hazmat")]
+    #[test]
+    fn test_chacha20poly1305_wipes_key_on_error() {
+        let mut rng = crate::csprngs::FixedRng::from([0u8; 16].as_ref());
+        let mut key = [0xffu8; 32];
+        assert_eq!(
+            ChaCha20Poly1305::generate_key(&mut rng, &mut key),
+            Err(Error::LimitExceeded)
+        );
+        assert_eq!(key, [0u8; 32]);
     }
 }

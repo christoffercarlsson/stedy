@@ -35,19 +35,16 @@ where
 pub trait EdwardsScalar:
     Sized
     + Clone
-    + From<Self::Bytes>
-    + From<Self::SecretBytes>
-    + From<Self::WideBytes>
+    + for<'a> From<&'a Self::Bytes>
     + for<'a> From<&'a Self::SecretBytes>
     + for<'a> From<&'a Self::WideBytes>
-    + Into<Self::Bytes>
     + Add<Self, Output = Self>
     + AddAssign
     + Mul<Self, Output = Self>
     + MulAssign
     + Neg<Output = Self>
 {
-    type Bytes: ByteArray;
+    type Bytes: ByteArray + for<'a> From<&'a Self>;
     type SecretBytes: ByteArray;
     type WideBytes: ByteArray;
     type Radix16: AsRef<[i8]>;
@@ -96,7 +93,7 @@ pub trait FieldElement:
     + Mul<Output = Self>
     + MulAssign
     + Neg<Output = Self>
-    + From<Self::Bytes>
+    + for<'a> From<&'a Self::Bytes>
     + Into<Self::Bytes>
 {
     const CAPACITY: usize;
@@ -151,7 +148,7 @@ pub trait FieldElement:
                 bytes.as_mut()[..size].copy_from_slice(&value.to_le_bytes()[..size]);
             }
         }
-        Self::from(bytes)
+        Self::from(&bytes)
     }
 }
 
@@ -225,9 +222,8 @@ where
 pub trait WeierstrassScalar:
     Sized
     + Clone
-    + From<Self::Bytes>
     + for<'a> From<&'a Self::Bytes>
-    + Into<Self::Bytes>
+    + for<'a> From<&'a Self::Bytes>
     + Add<Self, Output = Self>
     + AddAssign
     + Sub<Self, Output = Self>
@@ -239,7 +235,7 @@ pub trait WeierstrassScalar:
     const ORDER_BITS: usize;
     const ORDER: Self::Bytes;
 
-    type Bytes: ByteArray;
+    type Bytes: ByteArray + for<'a> From<&'a Self>;
     type Radix16: AsRef<[i8]>;
     type Naf5: AsRef<[i8]>;
 
@@ -328,7 +324,7 @@ where
 
     fn new(cipher: &mut C) -> Self;
 
-    fn tag(self, ciphertext: &[u8], aad: Option<&[u8]>) -> Self::Output;
+    fn tag(self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &mut Self::Output);
 
     fn verify(self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &Self::Output) -> bool;
 }

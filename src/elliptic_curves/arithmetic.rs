@@ -145,12 +145,12 @@ macro_rules! impl_field_arithmetic {
             }
         }
 
-        impl<A> From<[u8; $size]> for $field<A>
+        impl<A> From<&[u8; $size]> for $field<A>
         where
             A: $crate::traits::FieldArithmetic<Bytes = [u8; $size]>,
         {
-            fn from(bytes: [u8; $size]) -> Self {
-                Self::reduce(bytes)
+            fn from(bytes: &[u8; $size]) -> Self {
+                Self::reduce(*bytes)
             }
         }
 

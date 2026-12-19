@@ -169,21 +169,9 @@ impl From<&[u8; 32]> for Field25519 {
     }
 }
 
-impl From<[u8; 32]> for Field25519 {
-    fn from(value: [u8; 32]) -> Self {
-        Self::from(&value)
-    }
-}
-
 impl From<Field25519> for [u8; 32] {
     fn from(value: Field25519) -> Self {
         value.to_bytes()
-    }
-}
-
-impl From<&Field25519> for [u8; 32] {
-    fn from(value: &Field25519) -> Self {
-        Self::from(*value)
     }
 }
 

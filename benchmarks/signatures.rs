@@ -15,10 +15,6 @@ pub fn bench(c: &mut Criterion) {
         157, 97, 177, 157, 239, 253, 90, 96, 186, 132, 74, 244, 146, 236, 44, 196, 68, 73, 197,
         105, 123, 50, 105, 25, 112, 59, 172, 3, 28, 174, 127, 96,
     ];
-    let public_key = [
-        215, 90, 152, 1, 130, 177, 10, 183, 213, 75, 254, 211, 201, 100, 7, 58, 14, 225, 114, 243,
-        218, 166, 35, 37, 175, 2, 26, 104, 247, 7, 81, 26,
-    ];
     let message = [];
     let signature = [
         229, 86, 67, 0, 195, 96, 172, 114, 144, 134, 226, 204, 128, 110, 130, 138, 132, 135, 127,
@@ -26,15 +22,25 @@ pub fn bench(c: &mut Criterion) {
         172, 198, 30, 57, 112, 28, 249, 180, 107, 210, 91, 245, 240, 89, 91, 190, 36, 101, 81, 65,
         67, 142, 122, 16, 11,
     ];
-
-    let (private_key, _) = Ed25519::key_pair(&seed);
+    let mut private_key = [0u8; 64];
+    let mut public_key = [0u8; 32];
+    Ed25519::key_pair(&seed, &mut private_key, &mut public_key);
 
     c.bench_function("ed25519_key_pair", |b| {
-        b.iter(|| Ed25519::key_pair(black_box(&seed)));
+        b.iter(|| {
+            let mut private_key = [0u8; 64];
+            let mut public_key = [0u8; 32];
+            Ed25519::key_pair(black_box(&seed), &mut private_key, &mut public_key);
+            (private_key, public_key)
+        });
     });
 
     c.bench_function("ed25519_sign", |b| {
-        b.iter(|| Ed25519::sign(black_box(&private_key), black_box(&message)));
+        b.iter(|| {
+            let mut signature = [0u8; 64];
+            Ed25519::sign(black_box(&private_key), black_box(&message), &mut signature);
+            signature
+        });
     });
 
     c.bench_function("ed25519_verify", |b| {
@@ -51,14 +57,20 @@ pub fn bench(c: &mut Criterion) {
         b.iter(|| {
             let mut signer = Ed25519ph::new();
             signer.update(black_box(&message));
-            signer.sign(black_box(&private_key), &[])
+            let mut signature = [0u8; 64];
+            signer
+                .sign(black_box(&private_key), &[], &mut signature)
+                .map(|()| signature)
         });
     });
 
     c.bench_function("ed25519ph_verify", |b| {
         let mut signer = Ed25519ph::new();
         signer.update(&message);
-        let signature = signer.sign(&private_key, &[]).expect("empty context");
+        let mut signature = [0u8; 64];
+        signer
+            .sign(&private_key, &[], &mut signature)
+            .expect("empty context");
         b.iter(|| {
             let mut verifier = Ed25519ph::new();
             verifier.update(black_box(&message));
@@ -84,15 +96,29 @@ pub fn bench(c: &mut Criterion) {
         45, 185, 154, 197, 199, 205, 218, 133, 48, 161, 19, 160, 244, 219, 182, 17, 73, 240, 90,
         115, 99, 38, 140, 113, 217, 88, 8, 255, 46, 101, 38, 0,
     ];
-
-    let (ed448_private_key, _) = Ed448::key_pair(&ed448_seed);
+    let mut ed448_private_key = [0u8; 114];
+    let mut public_key = [0u8; 57];
+    Ed448::key_pair(&ed448_seed, &mut ed448_private_key, &mut public_key);
 
     c.bench_function("ed448_key_pair", |b| {
-        b.iter(|| Ed448::key_pair(black_box(&ed448_seed)));
+        b.iter(|| {
+            let mut private_key = [0u8; 114];
+            let mut public_key = [0u8; 57];
+            Ed448::key_pair(black_box(&ed448_seed), &mut private_key, &mut public_key);
+            (private_key, public_key)
+        });
     });
 
     c.bench_function("ed448_sign", |b| {
-        b.iter(|| Ed448::sign(black_box(&ed448_private_key), black_box(&message)));
+        b.iter(|| {
+            let mut signature = [0u8; 114];
+            Ed448::sign(
+                black_box(&ed448_private_key),
+                black_box(&message),
+                &mut signature,
+            );
+            signature
+        });
     });
 
     c.bench_function("ed448_verify", |b| {
@@ -109,14 +135,20 @@ pub fn bench(c: &mut Criterion) {
         b.iter(|| {
             let mut signer = Ed448ph::new();
             signer.update(black_box(&message));
-            signer.sign(black_box(&ed448_private_key), &[])
+            let mut signature = [0u8; 114];
+            signer
+                .sign(black_box(&ed448_private_key), &[], &mut signature)
+                .map(|()| signature)
         });
     });
 
     c.bench_function("ed448ph_verify", |b| {
         let mut signer = Ed448ph::new();
         signer.update(&message);
-        let signature = signer.sign(&ed448_private_key, &[]).expect("empty context");
+        let mut signature = [0u8; 114];
+        signer
+            .sign(&ed448_private_key, &[], &mut signature)
+            .expect("empty context");
         b.iter(|| {
             let mut verifier = Ed448ph::new();
             verifier.update(black_box(&message));
@@ -128,22 +160,32 @@ pub fn bench(c: &mut Criterion) {
 
     let mut rng = ChaCha20Rng::from(&[0u8; 96]);
     let seed = [90u8; 32];
-
-    let (private_key, public_key) = MlDsa44::key_pair(&seed);
-    let signature = MlDsa44::sign(&private_key, message, &mut rng).unwrap();
+    let mut private_key = [0u8; 2560];
+    let mut public_key = [0u8; 1312];
+    MlDsa44::key_pair(&seed, &mut private_key, &mut public_key);
+    let mut signature = [0u8; 2420];
+    MlDsa44::sign(&private_key, message, &mut rng, &mut signature).unwrap();
 
     c.bench_function("ml_dsa_44_key_pair", |b| {
-        b.iter(|| MlDsa44::key_pair(black_box(&seed)));
+        b.iter(|| {
+            let mut private_key = [0u8; 2560];
+            let mut public_key = [0u8; 1312];
+            MlDsa44::key_pair(black_box(&seed), &mut private_key, &mut public_key);
+            (private_key, public_key)
+        });
     });
 
     c.bench_function("ml_dsa_44_sign", |b| {
         b.iter(|| {
+            let mut computed = [0u8; 2420];
             MlDsa44::sign(
                 black_box(&private_key),
                 black_box(message),
                 black_box(&mut rng),
+                &mut computed,
             )
-            .unwrap()
+            .unwrap();
+            computed
         });
     });
 
@@ -156,22 +198,32 @@ pub fn bench(c: &mut Criterion) {
             )
         });
     });
-
-    let (private_key, public_key) = MlDsa65::key_pair(&seed);
-    let signature = MlDsa65::sign(&private_key, message, &mut rng).unwrap();
+    let mut private_key = [0u8; 4032];
+    let mut public_key = [0u8; 1952];
+    MlDsa65::key_pair(&seed, &mut private_key, &mut public_key);
+    let mut signature = [0u8; 3309];
+    MlDsa65::sign(&private_key, message, &mut rng, &mut signature).unwrap();
 
     c.bench_function("ml_dsa_65_key_pair", |b| {
-        b.iter(|| MlDsa65::key_pair(black_box(&seed)));
+        b.iter(|| {
+            let mut private_key = [0u8; 4032];
+            let mut public_key = [0u8; 1952];
+            MlDsa65::key_pair(black_box(&seed), &mut private_key, &mut public_key);
+            (private_key, public_key)
+        });
     });
 
     c.bench_function("ml_dsa_65_sign", |b| {
         b.iter(|| {
+            let mut computed = [0u8; 3309];
             MlDsa65::sign(
                 black_box(&private_key),
                 black_box(message),
                 black_box(&mut rng),
+                &mut computed,
             )
-            .unwrap()
+            .unwrap();
+            computed
         });
     });
 
@@ -184,22 +236,32 @@ pub fn bench(c: &mut Criterion) {
             )
         });
     });
-
-    let (private_key, public_key) = MlDsa87::key_pair(&seed);
-    let signature = MlDsa87::sign(&private_key, message, &mut rng).unwrap();
+    let mut private_key = [0u8; 4896];
+    let mut public_key = [0u8; 2592];
+    MlDsa87::key_pair(&seed, &mut private_key, &mut public_key);
+    let mut signature = [0u8; 4627];
+    MlDsa87::sign(&private_key, message, &mut rng, &mut signature).unwrap();
 
     c.bench_function("ml_dsa_87_key_pair", |b| {
-        b.iter(|| MlDsa87::key_pair(black_box(&seed)));
+        b.iter(|| {
+            let mut private_key = [0u8; 4896];
+            let mut public_key = [0u8; 2592];
+            MlDsa87::key_pair(black_box(&seed), &mut private_key, &mut public_key);
+            (private_key, public_key)
+        });
     });
 
     c.bench_function("ml_dsa_87_sign", |b| {
         b.iter(|| {
+            let mut computed = [0u8; 4627];
             MlDsa87::sign(
                 black_box(&private_key),
                 black_box(message),
                 black_box(&mut rng),
+                &mut computed,
             )
-            .unwrap()
+            .unwrap();
+            computed
         });
     });
 
@@ -229,11 +291,22 @@ pub fn bench(c: &mut Criterion) {
     ];
 
     c.bench_function("ecdsa_p256_public_key", |b| {
-        b.iter(|| P256::public_key(black_box(&p256_private_key)));
+        b.iter(|| {
+            let mut public_key = [0u8; 33];
+            P256::public_key(black_box(&p256_private_key), &mut public_key).map(|()| public_key)
+        });
     });
 
     c.bench_function("ecdsa_p256_sign", |b| {
-        b.iter(|| P256::sign(black_box(&p256_private_key), black_box(message)));
+        b.iter(|| {
+            let mut signature = [0u8; 64];
+            P256::sign(
+                black_box(&p256_private_key),
+                black_box(message),
+                &mut signature,
+            )
+            .map(|()| signature)
+        });
     });
 
     c.bench_function("ecdsa_p256_verify", |b| {
@@ -265,11 +338,22 @@ pub fn bench(c: &mut Criterion) {
     ];
 
     c.bench_function("ecdsa_p384_public_key", |b| {
-        b.iter(|| P384::public_key(black_box(&p384_private_key)));
+        b.iter(|| {
+            let mut public_key = [0u8; 49];
+            P384::public_key(black_box(&p384_private_key), &mut public_key).map(|()| public_key)
+        });
     });
 
     c.bench_function("ecdsa_p384_sign", |b| {
-        b.iter(|| P384::sign(black_box(&p384_private_key), black_box(message)));
+        b.iter(|| {
+            let mut signature = [0u8; 96];
+            P384::sign(
+                black_box(&p384_private_key),
+                black_box(message),
+                &mut signature,
+            )
+            .map(|()| signature)
+        });
     });
 
     c.bench_function("ecdsa_p384_verify", |b| {
@@ -305,11 +389,22 @@ pub fn bench(c: &mut Criterion) {
     ];
 
     c.bench_function("ecdsa_p521_public_key", |b| {
-        b.iter(|| P521::public_key(black_box(&p521_private_key)));
+        b.iter(|| {
+            let mut public_key = [0u8; 67];
+            P521::public_key(black_box(&p521_private_key), &mut public_key).map(|()| public_key)
+        });
     });
 
     c.bench_function("ecdsa_p521_sign", |b| {
-        b.iter(|| P521::sign(black_box(&p521_private_key), black_box(message)));
+        b.iter(|| {
+            let mut signature = [0u8; 132];
+            P521::sign(
+                black_box(&p521_private_key),
+                black_box(message),
+                &mut signature,
+            )
+            .map(|()| signature)
+        });
     });
 
     c.bench_function("ecdsa_p521_verify", |b| {
@@ -322,8 +417,15 @@ pub fn bench(c: &mut Criterion) {
         });
     });
     c.bench_function("signer_ed25519_sign", |b| {
-        let (private_key, _) = Ed25519::key_pair(&[7u8; 32]);
+        let mut private_key = [0u8; 64];
+        let mut public_key = [0u8; 32];
+        Ed25519::key_pair(&[7u8; 32], &mut private_key, &mut public_key);
         let signer = Signer::<Ed25519>::new(&private_key);
-        b.iter(|| signer.sign(black_box(message)));
+        b.iter(|| {
+            let mut signature = [0u8; 64];
+            signer
+                .sign(black_box(message), &mut signature)
+                .map(|()| signature)
+        });
     });
 }

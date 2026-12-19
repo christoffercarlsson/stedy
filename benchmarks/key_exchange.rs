@@ -4,6 +4,7 @@ use {
     stedy::key_exchange::{P256, P384, P521, X448, X25519},
 };
 
+#[allow(clippy::too_many_lines)]
 pub fn bench(c: &mut Criterion) {
     let p256_private_key = [
         1, 8, 15, 22, 29, 36, 43, 50, 57, 64, 71, 78, 85, 92, 99, 106, 113, 120, 127, 134, 141,
@@ -15,14 +16,19 @@ pub fn bench(c: &mut Criterion) {
     ];
 
     c.bench_function("ecdh_p256_public_key", |b| {
-        b.iter(|| P256::public_key(black_box(&p256_private_key)));
+        b.iter(|| {
+            let mut public_key = [0u8; 33];
+            P256::public_key(black_box(&p256_private_key), &mut public_key).map(|()| public_key)
+        });
     });
 
     c.bench_function("ecdh_p256_key_exchange", |b| {
         b.iter(|| {
+            let mut computed = [0u8; 32];
             P256::key_exchange(
                 black_box(&p256_private_key),
                 black_box(&p256_peer_public_key),
+                &mut computed,
             )
         });
     });
@@ -39,14 +45,19 @@ pub fn bench(c: &mut Criterion) {
     ];
 
     c.bench_function("ecdh_p384_public_key", |b| {
-        b.iter(|| P384::public_key(black_box(&p384_private_key)));
+        b.iter(|| {
+            let mut public_key = [0u8; 49];
+            P384::public_key(black_box(&p384_private_key), &mut public_key).map(|()| public_key)
+        });
     });
 
     c.bench_function("ecdh_p384_key_exchange", |b| {
         b.iter(|| {
+            let mut computed = [0u8; 48];
             P384::key_exchange(
                 black_box(&p384_private_key),
                 black_box(&p384_peer_public_key),
+                &mut computed,
             )
         });
     });
@@ -65,14 +76,19 @@ pub fn bench(c: &mut Criterion) {
     ];
 
     c.bench_function("ecdh_p521_public_key", |b| {
-        b.iter(|| P521::public_key(black_box(&p521_private_key)));
+        b.iter(|| {
+            let mut public_key = [0u8; 67];
+            P521::public_key(black_box(&p521_private_key), &mut public_key).map(|()| public_key)
+        });
     });
 
     c.bench_function("ecdh_p521_key_exchange", |b| {
         b.iter(|| {
+            let mut computed = [0u8; 66];
             P521::key_exchange(
                 black_box(&p521_private_key),
                 black_box(&p521_peer_public_key),
+                &mut computed,
             )
         });
     });
@@ -87,11 +103,22 @@ pub fn bench(c: &mut Criterion) {
     ];
 
     c.bench_function("x25519_public_key", |b| {
-        b.iter(|| X25519::public_key(black_box(&alice_private_key)));
+        b.iter(|| {
+            let mut public_key = [0u8; 32];
+            X25519::public_key(black_box(&alice_private_key), &mut public_key).map(|()| public_key)
+        });
     });
 
     c.bench_function("x25519_key_exchange", |b| {
-        b.iter(|| X25519::key_exchange(black_box(&alice_private_key), black_box(&bob_public_key)));
+        b.iter(|| {
+            let mut shared_secret = [0u8; 32];
+            X25519::key_exchange(
+                black_box(&alice_private_key),
+                black_box(&bob_public_key),
+                &mut shared_secret,
+            )
+            .map(|()| shared_secret)
+        });
     });
 
     let x448_private_key = [
@@ -106,14 +133,19 @@ pub fn bench(c: &mut Criterion) {
     ];
 
     c.bench_function("x448_public_key", |b| {
-        b.iter(|| X448::public_key(black_box(&x448_private_key)));
+        b.iter(|| {
+            let mut public_key = [0u8; 56];
+            X448::public_key(black_box(&x448_private_key), &mut public_key).map(|()| public_key)
+        });
     });
 
     c.bench_function("x448_key_exchange", |b| {
         b.iter(|| {
+            let mut computed = [0u8; 56];
             X448::key_exchange(
                 black_box(&x448_private_key),
                 black_box(&x448_peer_public_key),
+                &mut computed,
             )
         });
     });

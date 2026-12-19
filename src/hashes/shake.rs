@@ -225,10 +225,10 @@ where
 pub struct Shake256Digest<const N: usize>(Shake<136, KeccakF1600>);
 
 impl<const N: usize> Shake256Digest<N> {
-    pub fn digest(message: &[u8]) -> [u8; N] {
+    pub fn digest(message: &[u8], digest: &mut [u8; N]) {
         let mut hasher = Self::new();
         hasher.update(message);
-        hasher.finalize()
+        hasher.finalize_into(digest);
     }
 
     pub fn new() -> Self {
@@ -238,12 +238,6 @@ impl<const N: usize> Shake256Digest<N> {
 
     pub fn update(&mut self, message: &[u8]) {
         self.0.update(message);
-    }
-
-    pub fn finalize(self) -> [u8; N] {
-        let mut digest = [0u8; N];
-        self.finalize_into(&mut digest);
-        digest
     }
 
     pub fn finalize_into(self, digest: &mut [u8]) {
@@ -278,10 +272,10 @@ impl<const N: usize, P> Shake256DigestWith<N, P>
 where
     P: KeccakPermutation,
 {
-    pub fn digest(message: &[u8]) -> [u8; N] {
+    pub fn digest(message: &[u8], digest: &mut [u8; N]) {
         let mut hasher = Self::new();
         hasher.update(message);
-        hasher.finalize()
+        hasher.finalize_into(digest);
     }
 
     pub fn new() -> Self {
@@ -291,12 +285,6 @@ where
 
     pub fn update(&mut self, message: &[u8]) {
         self.0.update(message);
-    }
-
-    pub fn finalize(self) -> [u8; N] {
-        let mut digest = [0u8; N];
-        self.finalize_into(&mut digest);
-        digest
     }
 
     pub fn finalize_into(self, digest: &mut [u8]) {
@@ -331,16 +319,12 @@ impl<const N: usize> Hasher for Shake256Digest<N> {
         self.update(message);
     }
 
-    fn finalize(self) -> Self::Output {
-        self.finalize()
-    }
-
     fn finalize_into(self, output: &mut [u8]) {
         self.finalize_into(output);
     }
 
-    fn digest(message: &[u8]) -> Self::Output {
-        Self::digest(message)
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        Self::digest(message, digest);
     }
 }
 
@@ -364,16 +348,12 @@ where
         self.update(message);
     }
 
-    fn finalize(self) -> Self::Output {
-        self.finalize()
-    }
-
     fn finalize_into(self, output: &mut [u8]) {
         self.finalize_into(output);
     }
 
-    fn digest(message: &[u8]) -> Self::Output {
-        Self::digest(message)
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        Self::digest(message, digest);
     }
 }
 

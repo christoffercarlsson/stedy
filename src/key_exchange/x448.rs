@@ -16,20 +16,26 @@ use {
 pub struct X448;
 
 impl X448 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 56], [u8; 56]), Error> {
-        let mut private_key = [0u8; 56];
-        let public_key = Ecdh::<Curve448>::generate_key_pair(rng, &mut private_key)?;
-        Ok((private_key, public_key))
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 56],
+        public_key: &mut [u8; 56],
+    ) -> Result<(), Error> {
+        Ecdh::<Curve448>::generate_key_pair(rng, private_key, public_key)?;
+        Ok(())
     }
 
-    pub fn public_key(private_key: &[u8; 56]) -> Result<[u8; 56], Error> {
-        Ecdh::<Curve448>::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 56], public_key: &mut [u8; 56]) -> Result<(), Error> {
+        Ecdh::<Curve448>::public_key(private_key, public_key)
     }
 
-    pub fn key_exchange(private_key: &[u8; 56], public_key: &[u8; 56]) -> Result<[u8; 56], Error> {
-        let mut shared_secret = [0u8; 56];
-        Ecdh::<Curve448>::key_exchange(private_key, public_key, &mut shared_secret)?;
-        Ok(shared_secret)
+    pub fn key_exchange(
+        private_key: &[u8; 56],
+        public_key: &[u8; 56],
+        shared_secret: &mut [u8; 56],
+    ) -> Result<(), Error> {
+        Ecdh::<Curve448>::key_exchange(private_key, public_key, shared_secret)?;
+        Ok(())
     }
 }
 
@@ -42,19 +48,25 @@ impl KeyExchange for X448 {
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Result<Self::PublicKey, Error> {
-        Self::public_key(private_key)
+    fn public_key(
+        private_key: &Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::public_key(private_key, public_key)
     }
 
     fn key_exchange(
         private_key: &Self::PrivateKey,
         public_key: &Self::PublicKey,
-    ) -> Result<Self::SharedSecret, Error> {
-        Self::key_exchange(private_key, public_key)
+        shared_secret: &mut Self::SharedSecret,
+    ) -> Result<(), Error> {
+        Self::key_exchange(private_key, public_key, shared_secret)
     }
 }
 
@@ -66,25 +78,30 @@ impl<A> X448With<A>
 where
     A: FieldArithmetic<Bytes = [u8; 56]>,
 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 56], [u8; 56]), Error> {
-        let mut private_key = [0u8; 56];
-        let public_key =
-            Ecdh::<MontgomeryLadder<Field448With<A>>>::generate_key_pair(rng, &mut private_key)?;
-        Ok((private_key, public_key))
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 56],
+        public_key: &mut [u8; 56],
+    ) -> Result<(), Error> {
+        Ecdh::<MontgomeryLadder<Field448With<A>>>::generate_key_pair(rng, private_key, public_key)?;
+        Ok(())
     }
 
-    pub fn public_key(private_key: &[u8; 56]) -> Result<[u8; 56], Error> {
-        Ecdh::<MontgomeryLadder<Field448With<A>>>::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 56], public_key: &mut [u8; 56]) -> Result<(), Error> {
+        Ecdh::<MontgomeryLadder<Field448With<A>>>::public_key(private_key, public_key)
     }
 
-    pub fn key_exchange(private_key: &[u8; 56], public_key: &[u8; 56]) -> Result<[u8; 56], Error> {
-        let mut shared_secret = [0u8; 56];
+    pub fn key_exchange(
+        private_key: &[u8; 56],
+        public_key: &[u8; 56],
+        shared_secret: &mut [u8; 56],
+    ) -> Result<(), Error> {
         Ecdh::<MontgomeryLadder<Field448With<A>>>::key_exchange(
             private_key,
             public_key,
-            &mut shared_secret,
+            shared_secret,
         )?;
-        Ok(shared_secret)
+        Ok(())
     }
 }
 
@@ -101,19 +118,25 @@ where
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Result<Self::PublicKey, Error> {
-        Self::public_key(private_key)
+    fn public_key(
+        private_key: &Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::public_key(private_key, public_key)
     }
 
     fn key_exchange(
         private_key: &Self::PrivateKey,
         public_key: &Self::PublicKey,
-    ) -> Result<Self::SharedSecret, Error> {
-        Self::key_exchange(private_key, public_key)
+        shared_secret: &mut Self::SharedSecret,
+    ) -> Result<(), Error> {
+        Self::key_exchange(private_key, public_key, shared_secret)
     }
 }
 
@@ -129,7 +152,9 @@ mod tests {
     #[test]
     fn test_x448_generate_key_pair() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
-        let (private_key, public_key) = X448::generate_key_pair(&mut rng).unwrap();
+        let mut private_key = [0u8; 56];
+        let mut public_key = [0u8; 56];
+        X448::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
         assert_eq!(
             private_key.as_ref(),
             &[
@@ -169,13 +194,17 @@ mod tests {
         let shared_secret = hex!(
             "07fff4181ac6cc95ec1c16a94a0f74d12da232ce40a77552281d282bb60c0b56fd2464c335543936521c24403085d59a449a5037514a879d"
         );
-        let public_key = X448::public_key(&alice_private_key).unwrap();
+        let mut public_key = [0u8; 56];
+        X448::public_key(&alice_private_key, &mut public_key).unwrap();
         assert_eq!(public_key, alice_public_key);
-        let public_key = X448::public_key(&bob_private_key).unwrap();
+        let mut public_key = [0u8; 56];
+        X448::public_key(&bob_private_key, &mut public_key).unwrap();
         assert_eq!(public_key, bob_public_key);
-        let secret = X448::key_exchange(&alice_private_key, &bob_public_key).unwrap();
+        let mut secret = [0u8; 56];
+        X448::key_exchange(&alice_private_key, &bob_public_key, &mut secret).unwrap();
         assert_eq!(secret.as_ref(), shared_secret.as_ref());
-        let secret = X448::key_exchange(&bob_private_key, &alice_public_key).unwrap();
+        let mut secret = [0u8; 56];
+        X448::key_exchange(&bob_private_key, &alice_public_key, &mut secret).unwrap();
         assert_eq!(secret.as_ref(), shared_secret.as_ref());
     }
 
@@ -189,7 +218,8 @@ mod tests {
         let u = hex!(
             "06fce640fa3487bfda5f6cf2d5263f8aad88334cbd07437f020f08f9814dc031ddbdc38c19c6da2583fa5429db94ada18aa7a7fb4ef8a086"
         );
-        let result = X448::key_exchange(&k, &u).unwrap();
+        let mut result = [0u8; 56];
+        X448::key_exchange(&k, &u, &mut result).unwrap();
         assert_eq!(
             result.as_ref(),
             &hex!(
@@ -206,7 +236,8 @@ mod tests {
         let u = hex!(
             "0fbcc2f993cd56d3305b0b7d9e55d4c1a8fb5dbb52f8e9a1e9b6201b165d015894e56c4d3570bee52fe205e28a78b91cdfbde71ce8d157db"
         );
-        let result = X448::key_exchange(&k, &u).unwrap();
+        let mut result = [0u8; 56];
+        X448::key_exchange(&k, &u, &mut result).unwrap();
         assert_eq!(
             result.as_ref(),
             &hex!(

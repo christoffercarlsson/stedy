@@ -65,7 +65,7 @@ where
         let sign = slice[last] >> 7;
         let mut bytes = bytes.clone();
         bytes[last] &= 127;
-        let y = F::from(bytes.clone());
+        let y = F::from(&bytes);
         let encoded: F::Bytes = y.into();
         let canonical = Choice::eq_slice(encoded.as_ref(), bytes.as_ref());
         let y2 = y.square();

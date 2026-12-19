@@ -16,20 +16,26 @@ use {
 pub struct P521;
 
 impl P521 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 66], [u8; 67]), Error> {
-        let mut private_key = [0u8; 66];
-        let public_key = Ecdh::<P521Curve>::generate_key_pair(rng, &mut private_key)?;
-        Ok((private_key, public_key))
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 66],
+        public_key: &mut [u8; 67],
+    ) -> Result<(), Error> {
+        Ecdh::<P521Curve>::generate_key_pair(rng, private_key, public_key)?;
+        Ok(())
     }
 
-    pub fn public_key(private_key: &[u8; 66]) -> Result<[u8; 67], Error> {
-        Ecdh::<P521Curve>::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 66], public_key: &mut [u8; 67]) -> Result<(), Error> {
+        Ecdh::<P521Curve>::public_key(private_key, public_key)
     }
 
-    pub fn key_exchange(private_key: &[u8; 66], public_key: &[u8; 67]) -> Result<[u8; 66], Error> {
-        let mut shared_secret = [0u8; 66];
-        Ecdh::<P521Curve>::key_exchange(private_key, public_key, &mut shared_secret)?;
-        Ok(shared_secret)
+    pub fn key_exchange(
+        private_key: &[u8; 66],
+        public_key: &[u8; 67],
+        shared_secret: &mut [u8; 66],
+    ) -> Result<(), Error> {
+        Ecdh::<P521Curve>::key_exchange(private_key, public_key, shared_secret)?;
+        Ok(())
     }
 }
 
@@ -42,19 +48,25 @@ impl KeyExchange for P521 {
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Result<Self::PublicKey, Error> {
-        Self::public_key(private_key)
+    fn public_key(
+        private_key: &Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::public_key(private_key, public_key)
     }
 
     fn key_exchange(
         private_key: &Self::PrivateKey,
         public_key: &Self::PublicKey,
-    ) -> Result<Self::SharedSecret, Error> {
-        Self::key_exchange(private_key, public_key)
+        shared_secret: &mut Self::SharedSecret,
+    ) -> Result<(), Error> {
+        Self::key_exchange(private_key, public_key, shared_secret)
     }
 }
 
@@ -66,27 +78,34 @@ impl<A> P521With<A>
 where
     A: FieldArithmetic<Bytes = [u8; 66]>,
 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 66], [u8; 67]), Error> {
-        let mut private_key = [0u8; 66];
-        let public_key = Ecdh::<Weierstrass<FieldP521With<A>, ScalarP521>>::generate_key_pair(
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 66],
+        public_key: &mut [u8; 67],
+    ) -> Result<(), Error> {
+        Ecdh::<Weierstrass<FieldP521With<A>, ScalarP521>>::generate_key_pair(
             rng,
-            &mut private_key,
+            private_key,
+            public_key,
         )?;
-        Ok((private_key, public_key))
+        Ok(())
     }
 
-    pub fn public_key(private_key: &[u8; 66]) -> Result<[u8; 67], Error> {
-        Ecdh::<Weierstrass<FieldP521With<A>, ScalarP521>>::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 66], public_key: &mut [u8; 67]) -> Result<(), Error> {
+        Ecdh::<Weierstrass<FieldP521With<A>, ScalarP521>>::public_key(private_key, public_key)
     }
 
-    pub fn key_exchange(private_key: &[u8; 66], public_key: &[u8; 67]) -> Result<[u8; 66], Error> {
-        let mut shared_secret = [0u8; 66];
+    pub fn key_exchange(
+        private_key: &[u8; 66],
+        public_key: &[u8; 67],
+        shared_secret: &mut [u8; 66],
+    ) -> Result<(), Error> {
         Ecdh::<Weierstrass<FieldP521With<A>, ScalarP521>>::key_exchange(
             private_key,
             public_key,
-            &mut shared_secret,
+            shared_secret,
         )?;
-        Ok(shared_secret)
+        Ok(())
     }
 }
 
@@ -103,19 +122,25 @@ where
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Result<Self::PublicKey, Error> {
-        Self::public_key(private_key)
+    fn public_key(
+        private_key: &Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::public_key(private_key, public_key)
     }
 
     fn key_exchange(
         private_key: &Self::PrivateKey,
         public_key: &Self::PublicKey,
-    ) -> Result<Self::SharedSecret, Error> {
-        Self::key_exchange(private_key, public_key)
+        shared_secret: &mut Self::SharedSecret,
+    ) -> Result<(), Error> {
+        Self::key_exchange(private_key, public_key, shared_secret)
     }
 }
 
@@ -165,17 +190,20 @@ mod tests {
 
     #[test]
     fn test_ecdh_p521_public_key() {
-        assert_eq!(
-            P521::public_key(&ALICE_PRIVATE_KEY).unwrap(),
-            ALICE_PUBLIC_KEY
-        );
-        assert_eq!(P521::public_key(&BOB_PRIVATE_KEY).unwrap(), BOB_PUBLIC_KEY);
+        let mut computed = [0u8; 67];
+        P521::public_key(&ALICE_PRIVATE_KEY, &mut computed).unwrap();
+        assert_eq!(computed, ALICE_PUBLIC_KEY);
+        let mut computed = [0u8; 67];
+        P521::public_key(&BOB_PRIVATE_KEY, &mut computed).unwrap();
+        assert_eq!(computed, BOB_PUBLIC_KEY);
     }
 
     #[test]
     fn test_ecdh_p521_key_exchange() {
-        let alice = P521::key_exchange(&ALICE_PRIVATE_KEY, &BOB_PUBLIC_KEY).unwrap();
-        let bob = P521::key_exchange(&BOB_PRIVATE_KEY, &ALICE_PUBLIC_KEY).unwrap();
+        let mut alice = [0u8; 66];
+        P521::key_exchange(&ALICE_PRIVATE_KEY, &BOB_PUBLIC_KEY, &mut alice).unwrap();
+        let mut bob = [0u8; 66];
+        P521::key_exchange(&BOB_PRIVATE_KEY, &ALICE_PUBLIC_KEY, &mut bob).unwrap();
         assert_eq!(alice.as_ref(), &SHARED_SECRET);
         assert_eq!(bob.as_ref(), &SHARED_SECRET);
     }
@@ -183,23 +211,33 @@ mod tests {
     #[test]
     fn test_ecdh_p521_generate_key_pair() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
-        let (private_key, public_key) = P521::generate_key_pair(&mut rng).unwrap();
-        assert_eq!(P521::public_key(&private_key).unwrap(), public_key);
+        let mut private_key = [0u8; 66];
+        let mut public_key = [0u8; 67];
+        P521::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
+        let mut computed = [0u8; 67];
+        P521::public_key(&private_key, &mut computed).unwrap();
+        assert_eq!(computed, public_key);
     }
 
     #[test]
     fn test_ecdh_p521_rejects_zero_private_key() {
-        assert_eq!(P521::public_key(&[0u8; 66]), Err(Error::InvalidKey));
+        let mut computed = [0u8; 67];
+        assert_eq!(
+            P521::public_key(&[0u8; 66], &mut computed),
+            Err(Error::InvalidKey)
+        );
     }
 
     #[test]
     fn test_ecdh_p521_rejects_non_canonical_public_key() {
+        let mut computed = [0u8; 66];
         assert_eq!(
             P521::key_exchange(
                 &ALICE_PRIVATE_KEY,
                 &hex!(
                     "02020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
-                )
+                ),
+                &mut computed
             ),
             Err(Error::InvalidKey)
         );

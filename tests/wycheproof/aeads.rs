@@ -39,13 +39,16 @@ macro_rules! aead {
     ($aead:ty) => {
         (
             |key: &[u8], nonce: &[u8], aad: &[u8], message: &mut [u8]| {
+                let mut tag = [0u8; 16];
                 <$aead>::encrypt(
                     &key.try_into().ok()?,
                     &nonce.try_into().ok()?,
                     Some(aad),
                     message,
+                    &mut tag,
                 )
-                .ok()
+                .ok()?;
+                Some(tag)
             },
             |key: &[u8], nonce: &[u8], aad: &[u8], message: &mut [u8], tag: &[u8]| {
                 Some(

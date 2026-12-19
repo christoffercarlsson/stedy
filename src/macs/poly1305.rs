@@ -38,7 +38,7 @@ impl Poly1305 {
         }
     }
 
-    pub fn finalize(mut self) -> [u8; 16] {
+    pub fn finalize_into(mut self, code: &mut [u8; 16]) {
         let remaining = self.block.remaining();
         if !remaining.is_empty() {
             let n = Self::read_block(remaining);
@@ -46,11 +46,12 @@ impl Poly1305 {
         }
         self.a.canonical();
         self.a.add_truncating(self.s);
-        self.a.into()
+        *code = self.a.into();
     }
 
     pub fn verify(self, code: &[u8; 16]) -> Result<(), Error> {
-        let computed = self.finalize();
+        let mut computed = [0u8; 16];
+        self.finalize_into(&mut computed);
         if constant_time_eq(&computed, code) {
             Ok(())
         } else {
@@ -66,9 +67,9 @@ impl Authenticator<ChaCha20> for Poly1305 {
         Self::create_mac(cipher)
     }
 
-    fn tag(mut self, ciphertext: &[u8], aad: Option<&[u8]>) -> Self::Output {
+    fn tag(mut self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &mut Self::Output) {
         self.calculate_tag(ciphertext, aad);
-        self.finalize()
+        self.finalize_into(tag);
     }
 
     fn verify(mut self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &Self::Output) -> bool {
@@ -84,9 +85,9 @@ impl Authenticator<XChaCha20> for Poly1305 {
         Self::create_mac(cipher)
     }
 
-    fn tag(mut self, ciphertext: &[u8], aad: Option<&[u8]>) -> Self::Output {
+    fn tag(mut self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &mut Self::Output) {
         self.calculate_tag(ciphertext, aad);
-        self.finalize()
+        self.finalize_into(tag);
     }
 
     fn verify(mut self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &Self::Output) -> bool {
@@ -106,9 +107,9 @@ impl Authenticator<XSalsa20> for Poly1305 {
         Self::new(&key)
     }
 
-    fn tag(mut self, ciphertext: &[u8], _aad: Option<&[u8]>) -> Self::Output {
+    fn tag(mut self, ciphertext: &[u8], _aad: Option<&[u8]>, tag: &mut Self::Output) {
         self.update(ciphertext);
-        self.finalize()
+        self.finalize_into(tag);
     }
 
     fn verify(mut self, ciphertext: &[u8], _aad: Option<&[u8]>, tag: &Self::Output) -> bool {
@@ -183,7 +184,9 @@ mod tests {
         let tag = hex!("a8061dc1305136c6c22b8baf0c0127a9");
         let mut mac = Poly1305::new(&key);
         mac.update(&message);
-        assert_eq!(mac.finalize(), tag);
+        let mut computed = [0u8; 16];
+        mac.finalize_into(&mut computed);
+        assert_eq!(computed, tag);
     }
 
     // https://datatracker.ietf.org/doc/html/rfc8439#appendix-A.3
@@ -195,7 +198,9 @@ mod tests {
         let tag = hex!("03000000000000000000000000000000");
         let mut mac = Poly1305::new(&key);
         mac.update(&message);
-        assert_eq!(mac.finalize(), tag);
+        let mut computed = [0u8; 16];
+        mac.finalize_into(&mut computed);
+        assert_eq!(computed, tag);
     }
 
     #[test]
@@ -205,6 +210,8 @@ mod tests {
         let tag = hex!("faffff13fbffff13fbffff13fbffff13");
         let mut mac = Poly1305::new(&key);
         mac.update(&message);
-        assert_eq!(mac.finalize(), tag);
+        let mut computed = [0u8; 16];
+        mac.finalize_into(&mut computed);
+        assert_eq!(computed, tag);
     }
 }

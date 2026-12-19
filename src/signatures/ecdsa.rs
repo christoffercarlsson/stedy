@@ -5,6 +5,7 @@ use {
         constant_time::shift_right,
         csprngs::HmacDrbg,
         elliptic_curves::Weierstrass,
+        memory::wipe,
         traits::{
             ByteArray, CryptoRng, FieldElement, Hasher, WeierstrassParams, WeierstrassScalar,
         },
@@ -32,30 +33,34 @@ where
     pub fn generate_key_pair(
         rng: &mut impl CryptoRng,
         private_key: &mut S::Bytes,
-    ) -> Result<F::PointBytes, Error> {
+        public_key: &mut F::PointBytes,
+    ) -> Result<(), Error> {
         loop {
-            rng.fill(private_key.as_mut())?;
+            rng.fill(private_key.as_mut())
+                .inspect_err(|_| wipe(private_key.as_mut()))?;
             shift_right(private_key.as_mut(), Self::DISCARD_BITS);
-            if let Ok(public_key) = Self::public_key(private_key) {
-                return Ok(public_key);
+            if Self::public_key(private_key, public_key).is_ok() {
+                return Ok(());
             }
         }
     }
 
-    pub fn public_key(private_key: &S::Bytes) -> Result<F::PointBytes, Error> {
+    pub fn public_key(private_key: &S::Bytes, public_key: &mut F::PointBytes) -> Result<(), Error> {
         let d = S::from_canonical(private_key).ok_or(Error::InvalidKey)?;
-        Ok(Self::public_key_from_scalar(&d))
+        *public_key = Weierstrass::<F, S>::mul_base(&d).compress();
+        Ok(())
     }
 
-    pub fn sign(private_key: &S::Bytes, message: &[u8]) -> Result<B, Error> {
+    pub fn sign(private_key: &S::Bytes, message: &[u8], signature: &mut B) -> Result<(), Error> {
         let d = S::from_canonical(private_key).ok_or(Error::InvalidKey)?;
         let e = Self::message_representative(message);
-        let d_bytes = d.clone().into();
-        let mut drbg = HmacDrbg::<H>::instantiate(d_bytes.as_ref(), e.clone().into().as_ref());
+        let d_bytes = S::Bytes::from(&d);
+        let e_bytes = S::Bytes::from(&e);
+        let mut drbg = HmacDrbg::<H>::instantiate(d_bytes.as_ref(), e_bytes.as_ref());
         loop {
             let k = Self::next_scalar(&mut drbg).expect("a fresh DRBG never reaches its limit");
-            if let Some(signature) = Self::try_sign(&k, &d, &e) {
-                return Ok(signature);
+            if Self::try_sign(&k, &d, &e, signature) {
+                return Ok(());
             }
         }
     }
@@ -103,27 +108,22 @@ where
         }
     }
 
-    fn public_key_from_scalar(d: &S) -> F::PointBytes {
-        Weierstrass::<F, S>::mul_base(d).compress()
-    }
-
-    fn try_sign(k: &S, d: &S, e: &S) -> Option<B> {
+    fn try_sign(k: &S, d: &S, e: &S, signature: &mut B) -> bool {
         let point = Weierstrass::<F, S>::mul_base(k);
         let r = Self::affine_x_mod_order(&point);
         let s = k.clone().invert() * (e.clone() + r.clone() * d.clone());
-        let valid = !r.is_zero() & !s.is_zero();
+        let valid = (!r.is_zero() & !s.is_zero()).to_bool();
+        if valid {
+            Self::write_signature(&(&r).into(), &(&s).into(), signature);
+        }
         valid
-            .to_bool()
-            .then(|| Self::create_signature(&r.into(), &s.into()))
     }
 
-    fn create_signature(r_bytes: &S::Bytes, s_bytes: &S::Bytes) -> B {
-        let mut signature = B::new();
+    fn write_signature(r_bytes: &S::Bytes, s_bytes: &S::Bytes, signature: &mut B) {
         let (r, s) =
-            Self::signature_from_components_mut(&mut signature).expect("Signature size is correct");
+            Self::signature_from_components_mut(signature).expect("Signature size is correct");
         r.copy_from_slice(r_bytes.as_ref());
         s.copy_from_slice(s_bytes.as_ref());
-        signature
     }
 
     fn signature_from_components_mut(signature: &mut B) -> Option<(&mut [u8], &mut [u8])> {
@@ -141,15 +141,16 @@ where
     fn affine_x_mod_order(point: &Weierstrass<F, S>) -> S {
         let x = point.affine_x();
         let bytes = S::Bytes::from_slice(x.as_ref());
-        S::from(bytes)
+        S::from(&bytes)
     }
 
     fn message_representative(message: &[u8]) -> S {
         const { assert!(H::OUTPUT_SIZE >= 32, "ECDSA digests are at least 32 bytes") }
-        let digest = H::digest(message);
+        let mut digest = H::Output::new();
+        H::digest(message, &mut digest);
         let mut bytes = S::Bytes::new();
         Self::bits2octets(digest.as_ref(), &mut bytes);
-        S::from(bytes)
+        S::from(&bytes)
     }
 
     fn bits2octets(bits: &[u8], bytes: &mut S::Bytes) {

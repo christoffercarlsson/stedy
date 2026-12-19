@@ -2,6 +2,7 @@ use {
     crate::{
         Error,
         hashes::{Blake2b512, Blake2bVar},
+        memory::wipe,
         traits::Hasher,
     },
     core::ops::{BitXorAssign, Index, IndexMut},
@@ -22,14 +23,16 @@ impl Argon2 {
         associated_data: Option<&[u8]>,
         output: &mut [u8],
     ) -> Result<(), Error> {
-        params.validate(
-            password,
-            salt,
-            secret.unwrap_or_default(),
-            associated_data.unwrap_or_default(),
-            output.len(),
-        )?;
-        let mut memory = Argon2Memory::try_from(params)?;
+        params
+            .validate(
+                password,
+                salt,
+                secret.unwrap_or_default(),
+                associated_data.unwrap_or_default(),
+                output.len(),
+            )
+            .inspect_err(|_| wipe(output))?;
+        let mut memory = Argon2Memory::try_from(params).inspect_err(|_| wipe(output))?;
         Self::derive_with_memory(
             params,
             password,
@@ -39,6 +42,7 @@ impl Argon2 {
             &mut memory,
             output,
         )
+        .inspect_err(|_| wipe(output))
     }
 
     fn derive_with_memory(
@@ -304,7 +308,7 @@ impl Argon2Params {
             Argon2Block::compress(view.block(previous), view.block(reference), &mut block);
             let destination = view.block_mut(current);
             if pass == 0 {
-                *destination = block;
+                destination.0 = block.0;
             } else {
                 *destination ^= &block;
             }
@@ -400,7 +404,7 @@ impl Argon2Params {
     fn calculate_output(&self, memory: &[Argon2Block], output: &mut [u8]) {
         let lanes = self.lanes as usize;
         let lane_length = self.lane_length();
-        let mut c = memory[lane_length - 1];
+        let mut c = memory[lane_length - 1].clone();
         for lane in 1..lanes {
             c ^= &memory[lane * lane_length + lane_length - 1];
         }
@@ -420,7 +424,9 @@ impl Argon2Params {
         let (head, tail) = output.split_at_mut(32 * halves);
         for (i, chunk) in head.chunks_mut(32).enumerate() {
             if i > 0 {
-                v = Blake2b512::digest(v.as_ref());
+                let mut hasher = Blake2b512::default();
+                hasher.update(&v);
+                hasher.finalize_into(&mut v);
             }
             chunk.copy_from_slice(&v[..32]);
         }
@@ -439,7 +445,7 @@ impl Argon2Params {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 struct Argon2Block([u64; Self::WORDS]);
 
 impl Argon2Block {

@@ -1,5 +1,6 @@
 use crate::{
     Error,
+    memory::wipe,
     traits::{CryptoRng, Sealed},
 };
 
@@ -7,10 +8,10 @@ pub struct FixedRng<'a>(&'a [u8]);
 
 impl FixedRng<'_> {
     pub fn fill(&mut self, bytes: &mut [u8]) -> Result<(), Error> {
-        let (head, tail) = self
-            .0
-            .split_at_checked(bytes.len())
-            .ok_or(Error::LimitExceeded)?;
+        let Some((head, tail)) = self.0.split_at_checked(bytes.len()) else {
+            wipe(bytes);
+            return Err(Error::LimitExceeded);
+        };
         bytes.copy_from_slice(head);
         self.0 = tail;
         Ok(())
@@ -45,6 +46,7 @@ mod tests {
         rng.fill(&mut output).unwrap();
         assert_eq!(output, [3, 4]);
         assert_eq!(rng.fill(&mut output), Err(Error::LimitExceeded));
+        assert_eq!(output, [0, 0]);
         let mut output = [0u8; 1];
         rng.fill(&mut output).unwrap();
         assert_eq!(output, [5]);

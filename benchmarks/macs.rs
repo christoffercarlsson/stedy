@@ -17,7 +17,9 @@ pub fn bench(c: &mut Criterion) {
         b.iter(|| {
             let mut mac = Hmac::<Sha256>::new(black_box(&key));
             mac.update(black_box(&message));
-            mac.finalize()
+            let mut code = [0u8; 32];
+            mac.finalize_into(&mut code);
+            code
         });
     });
 
@@ -37,7 +39,9 @@ pub fn bench(c: &mut Criterion) {
         b.iter(|| {
             let mut mac = Hmac::<Sha512>::new(black_box(&key));
             mac.update(black_box(&message));
-            mac.finalize()
+            let mut code = [0u8; 64];
+            mac.finalize_into(&mut code);
+            code
         });
     });
 

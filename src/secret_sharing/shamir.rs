@@ -2,6 +2,7 @@ use {
     crate::{
         Error,
         constant_time::Choice,
+        memory::wipe,
         traits::{ByteArray, ByteOrder, CryptoRng, FieldElement},
     },
     core::{
@@ -64,6 +65,7 @@ where
         let columns = secret.len().div_ceil(Self::CHUNK_SIZE);
         let share_size = 4 + columns * Self::ELEMENT_SIZE;
         if N * share_size > output.len() {
+            wipe(output);
             return Err(Error::Misuse);
         }
         for (i, share) in output.chunks_mut(share_size).take(N).enumerate() {
@@ -71,7 +73,10 @@ where
             share[..4].copy_from_slice(&x.to_be_bytes());
         }
         for share in output.chunks_mut(share_size).take(K).skip(1) {
-            rng.fill(&mut share[4..])?;
+            if let Err(error) = rng.fill(&mut share[4..]) {
+                wipe(output);
+                return Err(error);
+            }
         }
         let mut chunk = F::Bytes::new();
         for i in 0..columns {
@@ -90,8 +95,13 @@ where
         shares: [&[u8]; K],
         secret: &'a mut [u8],
     ) -> Result<&'a [u8], Error> {
-        let size = Self::combine_secret(shares, secret)?;
-        Ok(&secret[..size])
+        match Self::combine_secret(shares, secret) {
+            Ok(size) => Ok(&secret[..size]),
+            Err(error) => {
+                wipe(secret);
+                Err(error)
+            }
+        }
     }
 
     fn encode_chunk(secret: &[u8], index: usize, bytes: &mut F::Bytes) {
@@ -128,13 +138,13 @@ where
     ) {
         let mut bytes = secret.clone();
         Self::reverse_if_big_endian(&mut bytes);
-        coefficients[0] = F::from(bytes.clone());
+        coefficients[0] = F::from(&bytes);
         let offset = 4 + index * Self::ELEMENT_SIZE;
         for (i, coefficient) in coefficients.iter_mut().enumerate().skip(1) {
             let begin = i * share_size + offset;
             let end = begin + Self::ELEMENT_SIZE;
             bytes.as_mut().copy_from_slice(&output[begin..end]);
-            *coefficient = F::from(bytes.clone());
+            *coefficient = F::from(&bytes);
         }
     }
 
@@ -206,7 +216,7 @@ where
                 let bytes = F::Bytes::try_from_slice(&share[begin..end])
                     .expect("Each secret column is one field element");
                 let x = F::from_u32(Self::index(share));
-                let y = F::from(bytes);
+                let y = F::from(&bytes);
                 (x, y)
             });
             Self::combine_column(pairs, &mut column);
@@ -338,8 +348,8 @@ impl MulAssign for Gf256 {
     }
 }
 
-impl From<[u8; 1]> for Gf256 {
-    fn from(value: [u8; 1]) -> Self {
+impl From<&[u8; 1]> for Gf256 {
+    fn from(value: &[u8; 1]) -> Self {
         Self(value[0])
     }
 }
@@ -479,5 +489,38 @@ mod tests {
         assert_eq!(result.len(), 62);
         assert_eq!(result[..32], secret);
         assert_eq!(result[32..], [0u8; 30]);
+    }
+
+    #[test]
+    fn test_shamir_wipes_secret_on_error() {
+        let mut buffer = [0xffu8; 32];
+        assert_eq!(
+            Shamir::combine([&[0, 0, 0, 1], &[0, 0, 0, 0]], &mut buffer),
+            Err(Error::Encoding)
+        );
+        assert_eq!(buffer, [0u8; 32]);
+    }
+
+    #[test]
+    fn test_shamir_wipes_shares_on_error() {
+        let mut rng = ChaCha20Rng::from(&[0u8; 96]);
+        let mut output = [0xffu8; 107];
+        assert!(matches!(
+            Shamir::split::<2, 3>(&mut rng, &[1u8; 32], &mut output),
+            Err(Error::Misuse)
+        ));
+        assert_eq!(output, [0u8; 107]);
+    }
+
+    #[cfg(feature = "hazmat")]
+    #[test]
+    fn test_shamir_wipes_shares_on_rng_error() {
+        let mut rng = crate::csprngs::FixedRng::from([0u8; 16].as_ref());
+        let mut output = [0xffu8; 108];
+        assert!(matches!(
+            Shamir::split::<2, 3>(&mut rng, &[1u8; 32], &mut output),
+            Err(Error::LimitExceeded)
+        ));
+        assert_eq!(output, [0u8; 108]);
     }
 }

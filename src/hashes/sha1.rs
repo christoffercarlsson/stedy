@@ -11,10 +11,10 @@ pub struct Sha1 {
 }
 
 impl Sha1 {
-    pub fn digest(message: &[u8]) -> [u8; 20] {
+    pub fn digest(message: &[u8], digest: &mut [u8; 20]) {
         let mut hasher = Self::new();
         hasher.update(message);
-        hasher.finalize()
+        hasher.finalize_into(digest);
     }
 
     pub fn new() -> Self {
@@ -41,12 +41,6 @@ impl Sha1 {
             dest.copy_from_slice(&src[..dest.len()]);
         }
     }
-
-    pub fn finalize(self) -> [u8; 20] {
-        let mut digest = [0u8; 20];
-        self.finalize_into(digest.as_mut());
-        digest
-    }
 }
 
 impl Default for Sha1 {
@@ -68,8 +62,8 @@ impl HashFunction for Sha1 {
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize(self) -> Self::Output {
-        <Self as Hasher>::finalize(self)
+    fn finalize_into(self, output: &mut [u8]) {
+        <Self as Hasher>::finalize_into(self, output);
     }
 }
 
@@ -89,16 +83,12 @@ impl Hasher for Sha1 {
         self.update(message);
     }
 
-    fn finalize(self) -> Self::Output {
-        self.finalize()
-    }
-
     fn finalize_into(self, output: &mut [u8]) {
         self.finalize_into(output);
     }
 
-    fn digest(message: &[u8]) -> Self::Output {
-        Self::digest(message)
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        Self::digest(message, digest);
     }
 }
 
@@ -188,25 +178,32 @@ mod tests {
 
     #[test]
     fn test_sha1_0bits() {
-        let digest = Sha1::digest(b"");
+        let mut digest = [0u8; 20];
+        Sha1::digest(b"", &mut digest);
         assert_eq!(digest, hex!("da39a3ee 5e6b4b0d 3255bfef 95601890 afd80709"));
     }
 
     #[test]
     fn test_sha1_24bits() {
-        let digest = Sha1::digest(b"abc");
+        let mut digest = [0u8; 20];
+        Sha1::digest(b"abc", &mut digest);
         assert_eq!(digest, hex!("a9993e36 4706816a ba3e2571 7850c26c 9cd0d89d"));
     }
 
     #[test]
     fn test_sha1_448bits() {
-        let digest = Sha1::digest(b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq");
+        let mut digest = [0u8; 20];
+        Sha1::digest(
+            b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq",
+            &mut digest,
+        );
         assert_eq!(digest, hex!("84983e44 1c3bd26e baae4aa1 f95129e5 e54670f1"));
     }
 
     #[test]
     fn test_sha1_896bits() {
-        let digest = Sha1::digest(b"abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu");
+        let mut digest = [0u8; 20];
+        Sha1::digest(b"abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu", &mut digest);
         assert_eq!(digest, hex!("a49b2446 a02c645b f419f995 b6709125 3a04a259"));
     }
 
@@ -216,7 +213,8 @@ mod tests {
         for _ in 0..1000000 {
             hasher.update(b"a");
         }
-        let digest = hasher.finalize();
+        let mut digest = [0u8; 20];
+        hasher.finalize_into(&mut digest);
         assert_eq!(digest, hex!("34aa973c d4c4daa4 f61eeb2b dbad2731 6534016f"));
     }
 }

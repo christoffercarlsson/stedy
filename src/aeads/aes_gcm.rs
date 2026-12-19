@@ -18,8 +18,9 @@ impl Aes128Gcm {
         nonce: &[u8; 12],
         aad: Option<&[u8]>,
         message: &mut [u8],
-    ) -> Result<[u8; 16], Error> {
-        Aes128GcmCore::encrypt(key, nonce, aad, message)
+        tag: &mut [u8; 16],
+    ) -> Result<(), Error> {
+        Aes128GcmCore::encrypt(key, nonce, aad, message, tag)
     }
 
     pub fn decrypt(
@@ -32,10 +33,9 @@ impl Aes128Gcm {
         Aes128GcmCore::decrypt(key, nonce, aad, message, tag)
     }
 
-    pub fn generate_key(rng: &mut impl CryptoRng) -> Result<[u8; 16], Error> {
-        let mut key = [0u8; 16];
-        Aes128GcmCore::generate_key(rng, &mut key)?;
-        Ok(key)
+    pub fn generate_key(rng: &mut impl CryptoRng, key: &mut [u8; 16]) -> Result<(), Error> {
+        Aes128GcmCore::generate_key(rng, key)?;
+        Ok(())
     }
 
     pub fn increment_nonce(nonce: &mut [u8; 12]) -> Result<(), Error> {
@@ -55,8 +55,9 @@ impl traits::Aead for Aes128Gcm {
         nonce: &Self::Nonce,
         aad: Option<&[u8]>,
         message: &mut [u8],
-    ) -> Result<Self::Tag, Error> {
-        Self::encrypt(key, nonce, aad, message)
+        tag: &mut Self::Tag,
+    ) -> Result<(), Error> {
+        Self::encrypt(key, nonce, aad, message, tag)
     }
 
     fn decrypt(
@@ -69,8 +70,8 @@ impl traits::Aead for Aes128Gcm {
         Self::decrypt(key, nonce, aad, message, tag)
     }
 
-    fn generate_key(rng: &mut impl CryptoRng) -> Result<Self::Key, Error> {
-        Self::generate_key(rng)
+    fn generate_key(rng: &mut impl CryptoRng, key: &mut Self::Key) -> Result<(), Error> {
+        Self::generate_key(rng, key)
     }
 
     fn increment_nonce(nonce: &mut Self::Nonce) -> Result<(), Error> {
@@ -90,8 +91,9 @@ impl Aes256Gcm {
         nonce: &[u8; 12],
         aad: Option<&[u8]>,
         message: &mut [u8],
-    ) -> Result<[u8; 16], Error> {
-        Aes256GcmCore::encrypt(key, nonce, aad, message)
+        tag: &mut [u8; 16],
+    ) -> Result<(), Error> {
+        Aes256GcmCore::encrypt(key, nonce, aad, message, tag)
     }
 
     pub fn decrypt(
@@ -104,10 +106,9 @@ impl Aes256Gcm {
         Aes256GcmCore::decrypt(key, nonce, aad, message, tag)
     }
 
-    pub fn generate_key(rng: &mut impl CryptoRng) -> Result<[u8; 32], Error> {
-        let mut key = [0u8; 32];
-        Aes256GcmCore::generate_key(rng, &mut key)?;
-        Ok(key)
+    pub fn generate_key(rng: &mut impl CryptoRng, key: &mut [u8; 32]) -> Result<(), Error> {
+        Aes256GcmCore::generate_key(rng, key)?;
+        Ok(())
     }
 
     pub fn increment_nonce(nonce: &mut [u8; 12]) -> Result<(), Error> {
@@ -127,8 +128,9 @@ impl traits::Aead for Aes256Gcm {
         nonce: &Self::Nonce,
         aad: Option<&[u8]>,
         message: &mut [u8],
-    ) -> Result<Self::Tag, Error> {
-        Self::encrypt(key, nonce, aad, message)
+        tag: &mut Self::Tag,
+    ) -> Result<(), Error> {
+        Self::encrypt(key, nonce, aad, message, tag)
     }
 
     fn decrypt(
@@ -141,8 +143,8 @@ impl traits::Aead for Aes256Gcm {
         Self::decrypt(key, nonce, aad, message, tag)
     }
 
-    fn generate_key(rng: &mut impl CryptoRng) -> Result<Self::Key, Error> {
-        Self::generate_key(rng)
+    fn generate_key(rng: &mut impl CryptoRng, key: &mut Self::Key) -> Result<(), Error> {
+        Self::generate_key(rng, key)
     }
 
     fn increment_nonce(nonce: &mut Self::Nonce) -> Result<(), Error> {
@@ -169,7 +171,8 @@ mod tests {
         let key = [0u8; 16];
         let nonce = [0u8; 12];
         let message: &mut [u8] = &mut [];
-        let tag = Aes128Gcm::encrypt(&key, &nonce, None, message).unwrap();
+        let mut tag = [0u8; 16];
+        Aes128Gcm::encrypt(&key, &nonce, None, message, &mut tag).unwrap();
         let decrypted = Aes128Gcm::decrypt(&key, &nonce, None, message, &tag);
         assert_eq!(decrypted, Ok(()));
         assert_eq!(tag, hex!("58e2fccefa7e3061367f1d57a4e7455a"));
@@ -181,7 +184,8 @@ mod tests {
         let key = [0u8; 16];
         let nonce = [0u8; 12];
         let mut message = plaintext;
-        let tag = Aes128Gcm::encrypt(&key, &nonce, None, &mut message).unwrap();
+        let mut tag = [0u8; 16];
+        Aes128Gcm::encrypt(&key, &nonce, None, &mut message, &mut tag).unwrap();
         assert_eq!(message, hex!("0388dace60b6a392f328c2b971b2fe78"));
         let decrypted = Aes128Gcm::decrypt(&key, &nonce, None, &mut message, &tag);
         assert_eq!(decrypted, Ok(()));
@@ -197,7 +201,8 @@ mod tests {
         let key = hex!("feffe9928665731c6d6a8f9467308308");
         let nonce = hex!("cafebabefacedbaddecaf888");
         let mut message = plaintext;
-        let tag = Aes128Gcm::encrypt(&key, &nonce, None, &mut message).unwrap();
+        let mut tag = [0u8; 16];
+        Aes128Gcm::encrypt(&key, &nonce, None, &mut message, &mut tag).unwrap();
         assert_eq!(
             message,
             hex!(
@@ -219,7 +224,8 @@ mod tests {
         let nonce = hex!("cafebabefacedbaddecaf888");
         let aad = hex!("feedfacedeadbeeffeedfacedeadbeefabaddad2");
         let mut message = plaintext;
-        let tag = Aes128Gcm::encrypt(&key, &nonce, Some(&aad), &mut message).unwrap();
+        let mut tag = [0u8; 16];
+        Aes128Gcm::encrypt(&key, &nonce, Some(&aad), &mut message, &mut tag).unwrap();
         assert_eq!(
             message,
             hex!(
@@ -237,7 +243,8 @@ mod tests {
         let key = [0u8; 32];
         let nonce = [0u8; 12];
         let message: &mut [u8] = &mut [];
-        let tag = Aes256Gcm::encrypt(&key, &nonce, None, message).unwrap();
+        let mut tag = [0u8; 16];
+        Aes256Gcm::encrypt(&key, &nonce, None, message, &mut tag).unwrap();
         let decrypted = Aes256Gcm::decrypt(&key, &nonce, None, message, &tag);
         assert_eq!(decrypted, Ok(()));
         assert_eq!(tag, hex!("530f8afbc74536b9a963b4f1c4cb738b"));
@@ -249,7 +256,8 @@ mod tests {
         let key = [0u8; 32];
         let nonce = [0u8; 12];
         let mut message = plaintext;
-        let tag = Aes256Gcm::encrypt(&key, &nonce, None, &mut message).unwrap();
+        let mut tag = [0u8; 16];
+        Aes256Gcm::encrypt(&key, &nonce, None, &mut message, &mut tag).unwrap();
         assert_eq!(message, hex!("cea7403d4d606b6e074ec5d3baf39d18"));
         let decrypted = Aes256Gcm::decrypt(&key, &nonce, None, &mut message, &tag);
         assert_eq!(decrypted, Ok(()));
@@ -265,7 +273,8 @@ mod tests {
         let key = hex!("feffe9928665731c6d6a8f9467308308feffe9928665731c6d6a8f9467308308");
         let nonce = hex!("cafebabefacedbaddecaf888");
         let mut message = plaintext;
-        let tag = Aes256Gcm::encrypt(&key, &nonce, None, &mut message).unwrap();
+        let mut tag = [0u8; 16];
+        Aes256Gcm::encrypt(&key, &nonce, None, &mut message, &mut tag).unwrap();
         assert_eq!(
             message,
             hex!(
@@ -287,7 +296,8 @@ mod tests {
         let nonce = hex!("cafebabefacedbaddecaf888");
         let aad = hex!("feedfacedeadbeeffeedfacedeadbeefabaddad2");
         let mut message = plaintext;
-        let tag = Aes256Gcm::encrypt(&key, &nonce, Some(&aad), &mut message).unwrap();
+        let mut tag = [0u8; 16];
+        Aes256Gcm::encrypt(&key, &nonce, Some(&aad), &mut message, &mut tag).unwrap();
         assert_eq!(
             message,
             hex!(
@@ -303,7 +313,8 @@ mod tests {
     #[test]
     fn test_aes128gcm_generate_key() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
-        let key = Aes128Gcm::generate_key(&mut rng).unwrap();
+        let mut key = [0u8; 16];
+        Aes128Gcm::generate_key(&mut rng, &mut key).unwrap();
         assert_eq!(
             key,
             [
@@ -315,7 +326,8 @@ mod tests {
     #[test]
     fn test_aes256gcm_generate_key() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
-        let key = Aes256Gcm::generate_key(&mut rng).unwrap();
+        let mut key = [0u8; 32];
+        Aes256Gcm::generate_key(&mut rng, &mut key).unwrap();
         assert_eq!(
             key,
             [

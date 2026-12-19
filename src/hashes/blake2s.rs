@@ -9,10 +9,10 @@ use crate::{
 pub struct Blake2s<const N: usize>(Blake2sCore);
 
 impl<const N: usize> Blake2s<N> {
-    pub fn digest(message: &[u8]) -> [u8; N] {
+    pub fn digest(message: &[u8], digest: &mut [u8; N]) {
         let mut hasher = Self::with_key(None);
         hasher.update(message);
-        hasher.finalize()
+        hasher.finalize_into(digest);
     }
 
     pub fn new(key: Option<&[u8]>) -> Result<Self, Error> {
@@ -31,14 +31,9 @@ impl<const N: usize> Blake2s<N> {
         self.0.finalize_into(&mut digest[..size]);
     }
 
-    pub fn finalize(self) -> [u8; N] {
-        let mut digest = [0u8; N];
-        self.finalize_into(digest.as_mut());
-        digest
-    }
-
     pub fn verify(self, code: &[u8; N]) -> Result<(), Error> {
-        let computed = self.finalize();
+        let mut computed = [0u8; N];
+        self.finalize_into(&mut computed);
         if constant_time_eq(code, &computed) {
             Ok(())
         } else {
@@ -72,8 +67,8 @@ impl<const N: usize> HashFunction for Blake2s<N> {
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize(self) -> Self::Output {
-        <Self as Hasher>::finalize(self)
+    fn finalize_into(self, output: &mut [u8]) {
+        <Self as Hasher>::finalize_into(self, output);
     }
 }
 
@@ -92,16 +87,12 @@ impl<const N: usize> Hasher for Blake2s<N> {
         self.update(message);
     }
 
-    fn finalize(self) -> Self::Output {
-        self.finalize()
-    }
-
     fn finalize_into(self, output: &mut [u8]) {
         self.finalize_into(output);
     }
 
-    fn digest(message: &[u8]) -> Self::Output {
-        Self::digest(message)
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        Self::digest(message, digest);
     }
 }
 
@@ -248,7 +239,8 @@ mod tests {
 
     #[test]
     fn test_blake2s256() {
-        let digest = Blake2s256::digest(b"abc");
+        let mut digest = [0u8; 32];
+        Blake2s256::digest(b"abc", &mut digest);
         assert_eq!(
             digest,
             hex!(

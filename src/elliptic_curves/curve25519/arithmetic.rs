@@ -91,7 +91,7 @@ where
     type PointBytes = [u8; 32];
 
     fn point_from_bytes(bytes: &Self::PointBytes) -> Self {
-        Self::from(*bytes)
+        Self::from(bytes)
     }
 
     fn point_to_bytes(point: &Self) -> Self::PointBytes {

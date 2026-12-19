@@ -1,6 +1,7 @@
 use crate::{
     Error,
     constant_time::increment,
+    memory::wipe,
     traits::{Authenticator, CryptoRng, SeekableStreamCipher},
 };
 
@@ -23,10 +24,12 @@ where
         nonce: &C::Nonce,
         aad: Option<&[u8]>,
         message: &mut [u8],
-    ) -> Result<M::Output, Error> {
+        tag: &mut M::Output,
+    ) -> Result<(), Error> {
         let mut aead = Self::new(key, nonce);
         aead.cipher.apply_keystream(message)?;
-        Ok(aead.mac.tag(message, aad))
+        aead.mac.tag(message, aad, tag);
+        Ok(())
     }
 
     pub fn decrypt(
@@ -44,7 +47,7 @@ where
     }
 
     pub fn generate_key(rng: &mut impl CryptoRng, key: &mut C::Key) -> Result<(), Error> {
-        rng.fill(key.as_mut())
+        rng.fill(key.as_mut()).inspect_err(|_| wipe(key.as_mut()))
     }
 
     pub fn increment_nonce(nonce: &mut C::Nonce) -> Result<(), Error> {

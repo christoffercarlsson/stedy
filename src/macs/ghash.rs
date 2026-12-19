@@ -31,14 +31,15 @@ where
         mac
     }
 
-    fn tag(mut self, ciphertext: &[u8], aad: Option<&[u8]>) -> Self::Output {
+    fn tag(mut self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &mut Self::Output) {
         self.calculate_tag(ciphertext, aad);
-        self.finalize()
+        self.finalize_into(tag);
     }
 
     fn verify(mut self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &Self::Output) -> bool {
         self.calculate_tag(ciphertext, aad);
-        let computed = self.finalize();
+        let mut computed = [0u8; 16];
+        self.finalize_into(&mut computed);
         constant_time_eq(&computed, tag)
     }
 }
@@ -82,12 +83,11 @@ impl GHash {
         }
     }
 
-    fn finalize(self) -> [u8; 16] {
-        let mut tag = self.y.reverse_bits().to_be_bytes();
+    fn finalize_into(self, tag: &mut [u8; 16]) {
+        *tag = self.y.reverse_bits().to_be_bytes();
         for (t, m) in tag.iter_mut().zip(self.mask.iter()) {
             *t ^= m;
         }
-        tag
     }
 
     fn element(block: &[u8; 16]) -> u128 {

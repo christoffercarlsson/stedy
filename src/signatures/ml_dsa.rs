@@ -9,6 +9,7 @@ use {
         constant_time::{Choice, Choices},
         hashes::{Shake128, Shake256},
         memory::constant_time_eq,
+        memory::wipe,
         traits::{
             ByteArray, CryptoRng, MlDsaArithmetic, MlDsaParams, Sealed, SignatureScheme, Xof,
             XofReader,
@@ -20,32 +21,38 @@ use {
 pub struct MlDsa44;
 
 impl MlDsa44 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 2560], [u8; 1312]), Error> {
-        let mut private_key = [0u8; 2560];
-        let public_key = MlDsa44Core::generate_key_pair(rng, &mut private_key)?;
-        Ok((private_key, public_key))
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 2560],
+        public_key: &mut [u8; 1312],
+    ) -> Result<(), Error> {
+        MlDsa44Core::generate_key_pair(rng, private_key, public_key)?;
+        Ok(())
     }
 
-    pub fn key_pair(seed: &[u8; 32]) -> ([u8; 2560], [u8; 1312]) {
-        let mut private_key = [0u8; 2560];
-        let public_key = MlDsa44Core::key_pair(seed, &mut private_key);
-        (private_key, public_key)
+    pub fn key_pair(seed: &[u8; 32], private_key: &mut [u8; 2560], public_key: &mut [u8; 1312]) {
+        MlDsa44Core::key_pair(seed, private_key, public_key);
     }
 
-    pub fn public_key(private_key: &[u8; 2560]) -> [u8; 1312] {
-        MlDsa44Core::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 2560], public_key: &mut [u8; 1312]) {
+        MlDsa44Core::public_key(private_key, public_key);
     }
 
     pub fn sign(
         private_key: &[u8; 2560],
         message: &[u8],
         rng: &mut impl CryptoRng,
-    ) -> Result<[u8; 2420], Error> {
-        MlDsa44Core::sign(private_key, message, rng)
+        signature: &mut [u8; 2420],
+    ) -> Result<(), Error> {
+        MlDsa44Core::sign(private_key, message, rng, signature)
     }
 
-    pub fn sign_deterministic(private_key: &[u8; 2560], message: &[u8]) -> [u8; 2420] {
-        MlDsa44Core::sign_deterministic(private_key, message)
+    pub fn sign_deterministic(
+        private_key: &[u8; 2560],
+        message: &[u8],
+        signature: &mut [u8; 2420],
+    ) {
+        MlDsa44Core::sign_deterministic(private_key, message, signature);
     }
 
     pub fn sign_with_context(
@@ -53,16 +60,18 @@ impl MlDsa44 {
         message: &[u8],
         context: &[u8],
         rng: &mut impl CryptoRng,
-    ) -> Result<[u8; 2420], Error> {
-        MlDsa44Core::sign_with_context(private_key, message, context, rng)
+        signature: &mut [u8; 2420],
+    ) -> Result<(), Error> {
+        MlDsa44Core::sign_with_context(private_key, message, context, rng, signature)
     }
 
     pub fn sign_deterministic_with_context(
         private_key: &[u8; 2560],
         message: &[u8],
         context: &[u8],
-    ) -> Result<[u8; 2420], Error> {
-        MlDsa44Core::sign_deterministic_with_context(private_key, message, context)
+        signature: &mut [u8; 2420],
+    ) -> Result<(), Error> {
+        MlDsa44Core::sign_deterministic_with_context(private_key, message, context, signature)
     }
 
     #[cfg(feature = "hazmat")]
@@ -70,13 +79,18 @@ impl MlDsa44 {
         private_key: &[u8; 2560],
         mu: &[u8; 64],
         rng: &mut impl CryptoRng,
-    ) -> Result<[u8; 2420], Error> {
-        MlDsa44Core::sign_external_mu(private_key, mu, rng)
+        signature: &mut [u8; 2420],
+    ) -> Result<(), Error> {
+        MlDsa44Core::sign_external_mu(private_key, mu, rng, signature)
     }
 
     #[cfg(feature = "hazmat")]
-    pub fn sign_external_mu_deterministic(private_key: &[u8; 2560], mu: &[u8; 64]) -> [u8; 2420] {
-        MlDsa44Core::sign_external_mu_deterministic(private_key, mu)
+    pub fn sign_external_mu_deterministic(
+        private_key: &[u8; 2560],
+        mu: &[u8; 64],
+        signature: &mut [u8; 2420],
+    ) {
+        MlDsa44Core::sign_external_mu_deterministic(private_key, mu, signature);
     }
 
     pub fn verify(
@@ -106,16 +120,27 @@ impl SignatureScheme for MlDsa44 {
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Result<Self::PublicKey, Error> {
-        Ok(Self::public_key(private_key))
+    fn public_key(
+        private_key: &Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::public_key(private_key, public_key);
+        Ok(())
     }
 
-    fn sign(private_key: &Self::PrivateKey, message: &[u8]) -> Result<Self::Signature, Error> {
-        Ok(Self::sign_deterministic(private_key, message))
+    fn sign(
+        private_key: &Self::PrivateKey,
+        message: &[u8],
+        signature: &mut Self::Signature,
+    ) -> Result<(), Error> {
+        Self::sign_deterministic(private_key, message, signature);
+        Ok(())
     }
 
     fn verify(
@@ -130,32 +155,38 @@ impl SignatureScheme for MlDsa44 {
 pub struct MlDsa65;
 
 impl MlDsa65 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 4032], [u8; 1952]), Error> {
-        let mut private_key = [0u8; 4032];
-        let public_key = MlDsa65Core::generate_key_pair(rng, &mut private_key)?;
-        Ok((private_key, public_key))
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 4032],
+        public_key: &mut [u8; 1952],
+    ) -> Result<(), Error> {
+        MlDsa65Core::generate_key_pair(rng, private_key, public_key)?;
+        Ok(())
     }
 
-    pub fn key_pair(seed: &[u8; 32]) -> ([u8; 4032], [u8; 1952]) {
-        let mut private_key = [0u8; 4032];
-        let public_key = MlDsa65Core::key_pair(seed, &mut private_key);
-        (private_key, public_key)
+    pub fn key_pair(seed: &[u8; 32], private_key: &mut [u8; 4032], public_key: &mut [u8; 1952]) {
+        MlDsa65Core::key_pair(seed, private_key, public_key);
     }
 
-    pub fn public_key(private_key: &[u8; 4032]) -> [u8; 1952] {
-        MlDsa65Core::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 4032], public_key: &mut [u8; 1952]) {
+        MlDsa65Core::public_key(private_key, public_key);
     }
 
     pub fn sign(
         private_key: &[u8; 4032],
         message: &[u8],
         rng: &mut impl CryptoRng,
-    ) -> Result<[u8; 3309], Error> {
-        MlDsa65Core::sign(private_key, message, rng)
+        signature: &mut [u8; 3309],
+    ) -> Result<(), Error> {
+        MlDsa65Core::sign(private_key, message, rng, signature)
     }
 
-    pub fn sign_deterministic(private_key: &[u8; 4032], message: &[u8]) -> [u8; 3309] {
-        MlDsa65Core::sign_deterministic(private_key, message)
+    pub fn sign_deterministic(
+        private_key: &[u8; 4032],
+        message: &[u8],
+        signature: &mut [u8; 3309],
+    ) {
+        MlDsa65Core::sign_deterministic(private_key, message, signature);
     }
 
     pub fn sign_with_context(
@@ -163,16 +194,18 @@ impl MlDsa65 {
         message: &[u8],
         context: &[u8],
         rng: &mut impl CryptoRng,
-    ) -> Result<[u8; 3309], Error> {
-        MlDsa65Core::sign_with_context(private_key, message, context, rng)
+        signature: &mut [u8; 3309],
+    ) -> Result<(), Error> {
+        MlDsa65Core::sign_with_context(private_key, message, context, rng, signature)
     }
 
     pub fn sign_deterministic_with_context(
         private_key: &[u8; 4032],
         message: &[u8],
         context: &[u8],
-    ) -> Result<[u8; 3309], Error> {
-        MlDsa65Core::sign_deterministic_with_context(private_key, message, context)
+        signature: &mut [u8; 3309],
+    ) -> Result<(), Error> {
+        MlDsa65Core::sign_deterministic_with_context(private_key, message, context, signature)
     }
 
     #[cfg(feature = "hazmat")]
@@ -180,13 +213,18 @@ impl MlDsa65 {
         private_key: &[u8; 4032],
         mu: &[u8; 64],
         rng: &mut impl CryptoRng,
-    ) -> Result<[u8; 3309], Error> {
-        MlDsa65Core::sign_external_mu(private_key, mu, rng)
+        signature: &mut [u8; 3309],
+    ) -> Result<(), Error> {
+        MlDsa65Core::sign_external_mu(private_key, mu, rng, signature)
     }
 
     #[cfg(feature = "hazmat")]
-    pub fn sign_external_mu_deterministic(private_key: &[u8; 4032], mu: &[u8; 64]) -> [u8; 3309] {
-        MlDsa65Core::sign_external_mu_deterministic(private_key, mu)
+    pub fn sign_external_mu_deterministic(
+        private_key: &[u8; 4032],
+        mu: &[u8; 64],
+        signature: &mut [u8; 3309],
+    ) {
+        MlDsa65Core::sign_external_mu_deterministic(private_key, mu, signature);
     }
 
     pub fn verify(
@@ -216,16 +254,27 @@ impl SignatureScheme for MlDsa65 {
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Result<Self::PublicKey, Error> {
-        Ok(Self::public_key(private_key))
+    fn public_key(
+        private_key: &Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::public_key(private_key, public_key);
+        Ok(())
     }
 
-    fn sign(private_key: &Self::PrivateKey, message: &[u8]) -> Result<Self::Signature, Error> {
-        Ok(Self::sign_deterministic(private_key, message))
+    fn sign(
+        private_key: &Self::PrivateKey,
+        message: &[u8],
+        signature: &mut Self::Signature,
+    ) -> Result<(), Error> {
+        Self::sign_deterministic(private_key, message, signature);
+        Ok(())
     }
 
     fn verify(
@@ -240,32 +289,38 @@ impl SignatureScheme for MlDsa65 {
 pub struct MlDsa87;
 
 impl MlDsa87 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 4896], [u8; 2592]), Error> {
-        let mut private_key = [0u8; 4896];
-        let public_key = MlDsa87Core::generate_key_pair(rng, &mut private_key)?;
-        Ok((private_key, public_key))
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 4896],
+        public_key: &mut [u8; 2592],
+    ) -> Result<(), Error> {
+        MlDsa87Core::generate_key_pair(rng, private_key, public_key)?;
+        Ok(())
     }
 
-    pub fn key_pair(seed: &[u8; 32]) -> ([u8; 4896], [u8; 2592]) {
-        let mut private_key = [0u8; 4896];
-        let public_key = MlDsa87Core::key_pair(seed, &mut private_key);
-        (private_key, public_key)
+    pub fn key_pair(seed: &[u8; 32], private_key: &mut [u8; 4896], public_key: &mut [u8; 2592]) {
+        MlDsa87Core::key_pair(seed, private_key, public_key);
     }
 
-    pub fn public_key(private_key: &[u8; 4896]) -> [u8; 2592] {
-        MlDsa87Core::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 4896], public_key: &mut [u8; 2592]) {
+        MlDsa87Core::public_key(private_key, public_key);
     }
 
     pub fn sign(
         private_key: &[u8; 4896],
         message: &[u8],
         rng: &mut impl CryptoRng,
-    ) -> Result<[u8; 4627], Error> {
-        MlDsa87Core::sign(private_key, message, rng)
+        signature: &mut [u8; 4627],
+    ) -> Result<(), Error> {
+        MlDsa87Core::sign(private_key, message, rng, signature)
     }
 
-    pub fn sign_deterministic(private_key: &[u8; 4896], message: &[u8]) -> [u8; 4627] {
-        MlDsa87Core::sign_deterministic(private_key, message)
+    pub fn sign_deterministic(
+        private_key: &[u8; 4896],
+        message: &[u8],
+        signature: &mut [u8; 4627],
+    ) {
+        MlDsa87Core::sign_deterministic(private_key, message, signature);
     }
 
     pub fn sign_with_context(
@@ -273,16 +328,18 @@ impl MlDsa87 {
         message: &[u8],
         context: &[u8],
         rng: &mut impl CryptoRng,
-    ) -> Result<[u8; 4627], Error> {
-        MlDsa87Core::sign_with_context(private_key, message, context, rng)
+        signature: &mut [u8; 4627],
+    ) -> Result<(), Error> {
+        MlDsa87Core::sign_with_context(private_key, message, context, rng, signature)
     }
 
     pub fn sign_deterministic_with_context(
         private_key: &[u8; 4896],
         message: &[u8],
         context: &[u8],
-    ) -> Result<[u8; 4627], Error> {
-        MlDsa87Core::sign_deterministic_with_context(private_key, message, context)
+        signature: &mut [u8; 4627],
+    ) -> Result<(), Error> {
+        MlDsa87Core::sign_deterministic_with_context(private_key, message, context, signature)
     }
 
     #[cfg(feature = "hazmat")]
@@ -290,13 +347,18 @@ impl MlDsa87 {
         private_key: &[u8; 4896],
         mu: &[u8; 64],
         rng: &mut impl CryptoRng,
-    ) -> Result<[u8; 4627], Error> {
-        MlDsa87Core::sign_external_mu(private_key, mu, rng)
+        signature: &mut [u8; 4627],
+    ) -> Result<(), Error> {
+        MlDsa87Core::sign_external_mu(private_key, mu, rng, signature)
     }
 
     #[cfg(feature = "hazmat")]
-    pub fn sign_external_mu_deterministic(private_key: &[u8; 4896], mu: &[u8; 64]) -> [u8; 4627] {
-        MlDsa87Core::sign_external_mu_deterministic(private_key, mu)
+    pub fn sign_external_mu_deterministic(
+        private_key: &[u8; 4896],
+        mu: &[u8; 64],
+        signature: &mut [u8; 4627],
+    ) {
+        MlDsa87Core::sign_external_mu_deterministic(private_key, mu, signature);
     }
 
     pub fn verify(
@@ -326,16 +388,27 @@ impl SignatureScheme for MlDsa87 {
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Result<Self::PublicKey, Error> {
-        Ok(Self::public_key(private_key))
+    fn public_key(
+        private_key: &Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::public_key(private_key, public_key);
+        Ok(())
     }
 
-    fn sign(private_key: &Self::PrivateKey, message: &[u8]) -> Result<Self::Signature, Error> {
-        Ok(Self::sign_deterministic(private_key, message))
+    fn sign(
+        private_key: &Self::PrivateKey,
+        message: &[u8],
+        signature: &mut Self::Signature,
+    ) -> Result<(), Error> {
+        Self::sign_deterministic(private_key, message, signature);
+        Ok(())
     }
 
     fn verify(
@@ -355,32 +428,38 @@ impl<P> MlDsa44With<P>
 where
     P: KeccakPermutation,
 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 2560], [u8; 1312]), Error> {
-        let mut private_key = [0u8; 2560];
-        let public_key = MlDsa44WithCore::<P>::generate_key_pair(rng, &mut private_key)?;
-        Ok((private_key, public_key))
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 2560],
+        public_key: &mut [u8; 1312],
+    ) -> Result<(), Error> {
+        MlDsa44WithCore::<P>::generate_key_pair(rng, private_key, public_key)?;
+        Ok(())
     }
 
-    pub fn key_pair(seed: &[u8; 32]) -> ([u8; 2560], [u8; 1312]) {
-        let mut private_key = [0u8; 2560];
-        let public_key = MlDsa44WithCore::<P>::key_pair(seed, &mut private_key);
-        (private_key, public_key)
+    pub fn key_pair(seed: &[u8; 32], private_key: &mut [u8; 2560], public_key: &mut [u8; 1312]) {
+        MlDsa44WithCore::<P>::key_pair(seed, private_key, public_key);
     }
 
-    pub fn public_key(private_key: &[u8; 2560]) -> [u8; 1312] {
-        MlDsa44WithCore::<P>::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 2560], public_key: &mut [u8; 1312]) {
+        MlDsa44WithCore::<P>::public_key(private_key, public_key);
     }
 
     pub fn sign(
         private_key: &[u8; 2560],
         message: &[u8],
         rng: &mut impl CryptoRng,
-    ) -> Result<[u8; 2420], Error> {
-        MlDsa44WithCore::<P>::sign(private_key, message, rng)
+        signature: &mut [u8; 2420],
+    ) -> Result<(), Error> {
+        MlDsa44WithCore::<P>::sign(private_key, message, rng, signature)
     }
 
-    pub fn sign_deterministic(private_key: &[u8; 2560], message: &[u8]) -> [u8; 2420] {
-        MlDsa44WithCore::<P>::sign_deterministic(private_key, message)
+    pub fn sign_deterministic(
+        private_key: &[u8; 2560],
+        message: &[u8],
+        signature: &mut [u8; 2420],
+    ) {
+        MlDsa44WithCore::<P>::sign_deterministic(private_key, message, signature);
     }
 
     pub fn sign_with_context(
@@ -388,16 +467,23 @@ where
         message: &[u8],
         context: &[u8],
         rng: &mut impl CryptoRng,
-    ) -> Result<[u8; 2420], Error> {
-        MlDsa44WithCore::<P>::sign_with_context(private_key, message, context, rng)
+        signature: &mut [u8; 2420],
+    ) -> Result<(), Error> {
+        MlDsa44WithCore::<P>::sign_with_context(private_key, message, context, rng, signature)
     }
 
     pub fn sign_deterministic_with_context(
         private_key: &[u8; 2560],
         message: &[u8],
         context: &[u8],
-    ) -> Result<[u8; 2420], Error> {
-        MlDsa44WithCore::<P>::sign_deterministic_with_context(private_key, message, context)
+        signature: &mut [u8; 2420],
+    ) -> Result<(), Error> {
+        MlDsa44WithCore::<P>::sign_deterministic_with_context(
+            private_key,
+            message,
+            context,
+            signature,
+        )
     }
 
     #[cfg(feature = "hazmat")]
@@ -405,13 +491,18 @@ where
         private_key: &[u8; 2560],
         mu: &[u8; 64],
         rng: &mut impl CryptoRng,
-    ) -> Result<[u8; 2420], Error> {
-        MlDsa44WithCore::<P>::sign_external_mu(private_key, mu, rng)
+        signature: &mut [u8; 2420],
+    ) -> Result<(), Error> {
+        MlDsa44WithCore::<P>::sign_external_mu(private_key, mu, rng, signature)
     }
 
     #[cfg(feature = "hazmat")]
-    pub fn sign_external_mu_deterministic(private_key: &[u8; 2560], mu: &[u8; 64]) -> [u8; 2420] {
-        MlDsa44WithCore::<P>::sign_external_mu_deterministic(private_key, mu)
+    pub fn sign_external_mu_deterministic(
+        private_key: &[u8; 2560],
+        mu: &[u8; 64],
+        signature: &mut [u8; 2420],
+    ) {
+        MlDsa44WithCore::<P>::sign_external_mu_deterministic(private_key, mu, signature);
     }
 
     pub fn verify(
@@ -445,16 +536,27 @@ where
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Result<Self::PublicKey, Error> {
-        Ok(Self::public_key(private_key))
+    fn public_key(
+        private_key: &Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::public_key(private_key, public_key);
+        Ok(())
     }
 
-    fn sign(private_key: &Self::PrivateKey, message: &[u8]) -> Result<Self::Signature, Error> {
-        Ok(Self::sign_deterministic(private_key, message))
+    fn sign(
+        private_key: &Self::PrivateKey,
+        message: &[u8],
+        signature: &mut Self::Signature,
+    ) -> Result<(), Error> {
+        Self::sign_deterministic(private_key, message, signature);
+        Ok(())
     }
 
     fn verify(
@@ -474,32 +576,38 @@ impl<P> MlDsa65With<P>
 where
     P: KeccakPermutation,
 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 4032], [u8; 1952]), Error> {
-        let mut private_key = [0u8; 4032];
-        let public_key = MlDsa65WithCore::<P>::generate_key_pair(rng, &mut private_key)?;
-        Ok((private_key, public_key))
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 4032],
+        public_key: &mut [u8; 1952],
+    ) -> Result<(), Error> {
+        MlDsa65WithCore::<P>::generate_key_pair(rng, private_key, public_key)?;
+        Ok(())
     }
 
-    pub fn key_pair(seed: &[u8; 32]) -> ([u8; 4032], [u8; 1952]) {
-        let mut private_key = [0u8; 4032];
-        let public_key = MlDsa65WithCore::<P>::key_pair(seed, &mut private_key);
-        (private_key, public_key)
+    pub fn key_pair(seed: &[u8; 32], private_key: &mut [u8; 4032], public_key: &mut [u8; 1952]) {
+        MlDsa65WithCore::<P>::key_pair(seed, private_key, public_key);
     }
 
-    pub fn public_key(private_key: &[u8; 4032]) -> [u8; 1952] {
-        MlDsa65WithCore::<P>::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 4032], public_key: &mut [u8; 1952]) {
+        MlDsa65WithCore::<P>::public_key(private_key, public_key);
     }
 
     pub fn sign(
         private_key: &[u8; 4032],
         message: &[u8],
         rng: &mut impl CryptoRng,
-    ) -> Result<[u8; 3309], Error> {
-        MlDsa65WithCore::<P>::sign(private_key, message, rng)
+        signature: &mut [u8; 3309],
+    ) -> Result<(), Error> {
+        MlDsa65WithCore::<P>::sign(private_key, message, rng, signature)
     }
 
-    pub fn sign_deterministic(private_key: &[u8; 4032], message: &[u8]) -> [u8; 3309] {
-        MlDsa65WithCore::<P>::sign_deterministic(private_key, message)
+    pub fn sign_deterministic(
+        private_key: &[u8; 4032],
+        message: &[u8],
+        signature: &mut [u8; 3309],
+    ) {
+        MlDsa65WithCore::<P>::sign_deterministic(private_key, message, signature);
     }
 
     pub fn sign_with_context(
@@ -507,16 +615,23 @@ where
         message: &[u8],
         context: &[u8],
         rng: &mut impl CryptoRng,
-    ) -> Result<[u8; 3309], Error> {
-        MlDsa65WithCore::<P>::sign_with_context(private_key, message, context, rng)
+        signature: &mut [u8; 3309],
+    ) -> Result<(), Error> {
+        MlDsa65WithCore::<P>::sign_with_context(private_key, message, context, rng, signature)
     }
 
     pub fn sign_deterministic_with_context(
         private_key: &[u8; 4032],
         message: &[u8],
         context: &[u8],
-    ) -> Result<[u8; 3309], Error> {
-        MlDsa65WithCore::<P>::sign_deterministic_with_context(private_key, message, context)
+        signature: &mut [u8; 3309],
+    ) -> Result<(), Error> {
+        MlDsa65WithCore::<P>::sign_deterministic_with_context(
+            private_key,
+            message,
+            context,
+            signature,
+        )
     }
 
     #[cfg(feature = "hazmat")]
@@ -524,13 +639,18 @@ where
         private_key: &[u8; 4032],
         mu: &[u8; 64],
         rng: &mut impl CryptoRng,
-    ) -> Result<[u8; 3309], Error> {
-        MlDsa65WithCore::<P>::sign_external_mu(private_key, mu, rng)
+        signature: &mut [u8; 3309],
+    ) -> Result<(), Error> {
+        MlDsa65WithCore::<P>::sign_external_mu(private_key, mu, rng, signature)
     }
 
     #[cfg(feature = "hazmat")]
-    pub fn sign_external_mu_deterministic(private_key: &[u8; 4032], mu: &[u8; 64]) -> [u8; 3309] {
-        MlDsa65WithCore::<P>::sign_external_mu_deterministic(private_key, mu)
+    pub fn sign_external_mu_deterministic(
+        private_key: &[u8; 4032],
+        mu: &[u8; 64],
+        signature: &mut [u8; 3309],
+    ) {
+        MlDsa65WithCore::<P>::sign_external_mu_deterministic(private_key, mu, signature);
     }
 
     pub fn verify(
@@ -564,16 +684,27 @@ where
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Result<Self::PublicKey, Error> {
-        Ok(Self::public_key(private_key))
+    fn public_key(
+        private_key: &Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::public_key(private_key, public_key);
+        Ok(())
     }
 
-    fn sign(private_key: &Self::PrivateKey, message: &[u8]) -> Result<Self::Signature, Error> {
-        Ok(Self::sign_deterministic(private_key, message))
+    fn sign(
+        private_key: &Self::PrivateKey,
+        message: &[u8],
+        signature: &mut Self::Signature,
+    ) -> Result<(), Error> {
+        Self::sign_deterministic(private_key, message, signature);
+        Ok(())
     }
 
     fn verify(
@@ -593,32 +724,38 @@ impl<P> MlDsa87With<P>
 where
     P: KeccakPermutation,
 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 4896], [u8; 2592]), Error> {
-        let mut private_key = [0u8; 4896];
-        let public_key = MlDsa87WithCore::<P>::generate_key_pair(rng, &mut private_key)?;
-        Ok((private_key, public_key))
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 4896],
+        public_key: &mut [u8; 2592],
+    ) -> Result<(), Error> {
+        MlDsa87WithCore::<P>::generate_key_pair(rng, private_key, public_key)?;
+        Ok(())
     }
 
-    pub fn key_pair(seed: &[u8; 32]) -> ([u8; 4896], [u8; 2592]) {
-        let mut private_key = [0u8; 4896];
-        let public_key = MlDsa87WithCore::<P>::key_pair(seed, &mut private_key);
-        (private_key, public_key)
+    pub fn key_pair(seed: &[u8; 32], private_key: &mut [u8; 4896], public_key: &mut [u8; 2592]) {
+        MlDsa87WithCore::<P>::key_pair(seed, private_key, public_key);
     }
 
-    pub fn public_key(private_key: &[u8; 4896]) -> [u8; 2592] {
-        MlDsa87WithCore::<P>::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 4896], public_key: &mut [u8; 2592]) {
+        MlDsa87WithCore::<P>::public_key(private_key, public_key);
     }
 
     pub fn sign(
         private_key: &[u8; 4896],
         message: &[u8],
         rng: &mut impl CryptoRng,
-    ) -> Result<[u8; 4627], Error> {
-        MlDsa87WithCore::<P>::sign(private_key, message, rng)
+        signature: &mut [u8; 4627],
+    ) -> Result<(), Error> {
+        MlDsa87WithCore::<P>::sign(private_key, message, rng, signature)
     }
 
-    pub fn sign_deterministic(private_key: &[u8; 4896], message: &[u8]) -> [u8; 4627] {
-        MlDsa87WithCore::<P>::sign_deterministic(private_key, message)
+    pub fn sign_deterministic(
+        private_key: &[u8; 4896],
+        message: &[u8],
+        signature: &mut [u8; 4627],
+    ) {
+        MlDsa87WithCore::<P>::sign_deterministic(private_key, message, signature);
     }
 
     pub fn sign_with_context(
@@ -626,16 +763,23 @@ where
         message: &[u8],
         context: &[u8],
         rng: &mut impl CryptoRng,
-    ) -> Result<[u8; 4627], Error> {
-        MlDsa87WithCore::<P>::sign_with_context(private_key, message, context, rng)
+        signature: &mut [u8; 4627],
+    ) -> Result<(), Error> {
+        MlDsa87WithCore::<P>::sign_with_context(private_key, message, context, rng, signature)
     }
 
     pub fn sign_deterministic_with_context(
         private_key: &[u8; 4896],
         message: &[u8],
         context: &[u8],
-    ) -> Result<[u8; 4627], Error> {
-        MlDsa87WithCore::<P>::sign_deterministic_with_context(private_key, message, context)
+        signature: &mut [u8; 4627],
+    ) -> Result<(), Error> {
+        MlDsa87WithCore::<P>::sign_deterministic_with_context(
+            private_key,
+            message,
+            context,
+            signature,
+        )
     }
 
     #[cfg(feature = "hazmat")]
@@ -643,13 +787,18 @@ where
         private_key: &[u8; 4896],
         mu: &[u8; 64],
         rng: &mut impl CryptoRng,
-    ) -> Result<[u8; 4627], Error> {
-        MlDsa87WithCore::<P>::sign_external_mu(private_key, mu, rng)
+        signature: &mut [u8; 4627],
+    ) -> Result<(), Error> {
+        MlDsa87WithCore::<P>::sign_external_mu(private_key, mu, rng, signature)
     }
 
     #[cfg(feature = "hazmat")]
-    pub fn sign_external_mu_deterministic(private_key: &[u8; 4896], mu: &[u8; 64]) -> [u8; 4627] {
-        MlDsa87WithCore::<P>::sign_external_mu_deterministic(private_key, mu)
+    pub fn sign_external_mu_deterministic(
+        private_key: &[u8; 4896],
+        mu: &[u8; 64],
+        signature: &mut [u8; 4627],
+    ) {
+        MlDsa87WithCore::<P>::sign_external_mu_deterministic(private_key, mu, signature);
     }
 
     pub fn verify(
@@ -683,16 +832,27 @@ where
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Result<Self::PublicKey, Error> {
-        Ok(Self::public_key(private_key))
+    fn public_key(
+        private_key: &Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::public_key(private_key, public_key);
+        Ok(())
     }
 
-    fn sign(private_key: &Self::PrivateKey, message: &[u8]) -> Result<Self::Signature, Error> {
-        Ok(Self::sign_deterministic(private_key, message))
+    fn sign(
+        private_key: &Self::PrivateKey,
+        message: &[u8],
+        signature: &mut Self::Signature,
+    ) -> Result<(), Error> {
+        Self::sign_deterministic(private_key, message, signature);
+        Ok(())
     }
 
     fn verify(
@@ -939,19 +1099,24 @@ where
     pub fn generate_key_pair(
         rng: &mut impl CryptoRng,
         private_key: &mut P::PrivateKey,
-    ) -> Result<P::PublicKey, Error> {
+        public_key: &mut P::PublicKey,
+    ) -> Result<(), Error> {
         let mut seed = P::Seed::new();
-        rng.fill(seed.as_mut())?;
-        Ok(Self::key_pair(&seed, private_key))
+        rng.fill(seed.as_mut())
+            .inspect_err(|_| wipe(private_key.as_mut()))?;
+        Self::key_pair(&seed, private_key, public_key);
+        Ok(())
     }
 
-    pub fn key_pair(seed: &P::Seed, private_key: &mut P::PrivateKey) -> P::PublicKey {
-        let mut pk = P::PublicKey::new();
-        Self::key_gen_internal(seed.as_ref(), pk.as_mut(), private_key.as_mut());
-        pk
+    pub fn key_pair(
+        seed: &P::Seed,
+        private_key: &mut P::PrivateKey,
+        public_key: &mut P::PublicKey,
+    ) {
+        Self::key_gen_internal(seed.as_ref(), public_key.as_mut(), private_key.as_mut());
     }
 
-    pub fn public_key(private_key: &P::PrivateKey) -> P::PublicKey {
+    pub fn public_key(private_key: &P::PrivateKey, public_key: &mut P::PublicKey) {
         let [rho, _, _, s1_bytes, s2_bytes, _] = Self::sk_parts(private_key.as_ref());
         let mut s1 = [[0i32; 256]; L];
         let mut s2 = [[0i32; 256]; K];
@@ -960,37 +1125,37 @@ where
         let mut t = [[0i32; 256]; K];
         Self::compute_t(rho, &mut s1, &s2, &mut t);
         let mut t1 = [0i32; 256];
-        let mut pk = P::PublicKey::new();
-        Self::pk_encode(rho, &mut t, &mut t1, pk.as_mut());
-        pk
+        Self::pk_encode(rho, &mut t, &mut t1, public_key.as_mut());
     }
 
     pub fn sign(
         private_key: &P::PrivateKey,
         message: &[u8],
         rng: &mut impl CryptoRng,
-    ) -> Result<P::Signature, Error> {
+        signature: &mut P::Signature,
+    ) -> Result<(), Error> {
         let mut rnd = [0u8; 32];
         rng.fill(rnd.as_mut())?;
-        let mut signature = P::Signature::new();
         Self::sign_internal(
             private_key.as_ref(),
             &[&[0, 0], message],
             &rnd,
             signature.as_mut(),
         );
-        Ok(signature)
+        Ok(())
     }
 
-    pub fn sign_deterministic(private_key: &P::PrivateKey, message: &[u8]) -> P::Signature {
-        let mut signature = P::Signature::new();
+    pub fn sign_deterministic(
+        private_key: &P::PrivateKey,
+        message: &[u8],
+        signature: &mut P::Signature,
+    ) {
         Self::sign_internal(
             private_key.as_ref(),
             &[&[0, 0], message],
             &[0; 32],
             signature.as_mut(),
         );
-        signature
     }
 
     pub fn sign_with_context(
@@ -998,34 +1163,34 @@ where
         message: &[u8],
         context: &[u8],
         rng: &mut impl CryptoRng,
-    ) -> Result<P::Signature, Error> {
+        signature: &mut P::Signature,
+    ) -> Result<(), Error> {
         let domain = Self::domain(context).ok_or(Error::Misuse)?;
         let mut rnd = [0u8; 32];
         rng.fill(rnd.as_mut())?;
-        let mut signature = P::Signature::new();
         Self::sign_internal(
             private_key.as_ref(),
             &[&domain, context, message],
             &rnd,
             signature.as_mut(),
         );
-        Ok(signature)
+        Ok(())
     }
 
     pub fn sign_deterministic_with_context(
         private_key: &P::PrivateKey,
         message: &[u8],
         context: &[u8],
-    ) -> Result<P::Signature, Error> {
+        signature: &mut P::Signature,
+    ) -> Result<(), Error> {
         let domain = Self::domain(context).ok_or(Error::Misuse)?;
-        let mut signature = P::Signature::new();
         Self::sign_internal(
             private_key.as_ref(),
             &[&domain, context, message],
             &[0; 32],
             signature.as_mut(),
         );
-        Ok(signature)
+        Ok(())
     }
 
     #[cfg(feature = "hazmat")]
@@ -1033,22 +1198,21 @@ where
         private_key: &P::PrivateKey,
         mu: &[u8; 64],
         rng: &mut impl CryptoRng,
-    ) -> Result<P::Signature, Error> {
+        signature: &mut P::Signature,
+    ) -> Result<(), Error> {
         let mut rnd = [0u8; 32];
         rng.fill(rnd.as_mut())?;
-        let mut signature = P::Signature::new();
         Self::sign_internal_mu(private_key.as_ref(), mu, &rnd, signature.as_mut());
-        Ok(signature)
+        Ok(())
     }
 
     #[cfg(feature = "hazmat")]
     pub fn sign_external_mu_deterministic(
         private_key: &P::PrivateKey,
         mu: &[u8; 64],
-    ) -> P::Signature {
-        let mut signature = P::Signature::new();
+        signature: &mut P::Signature,
+    ) {
         Self::sign_internal_mu(private_key.as_ref(), mu, &[0; 32], signature.as_mut());
-        signature
     }
 
     pub fn verify(
@@ -1842,25 +2006,39 @@ mod tests {
     #[test]
     fn test_ml_dsa_44() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
-        let (private_key, public_key) = MlDsa44::generate_key_pair(&mut rng).unwrap();
+        let mut private_key = [0u8; 2560];
+        let mut public_key = [0u8; 1312];
+        MlDsa44::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
+        let mut computed = [0u8; 32];
+        Sha3_256::digest(private_key.as_ref(), &mut computed);
         assert_eq!(
-            Sha3_256::digest(private_key.as_ref()),
+            computed,
             hex!("2a53271a0792dc8527cd6a26a500e833647f57d5ce32bdc6b0465b2c911a1094")
         );
+        let mut computed = [0u8; 32];
+        Sha3_256::digest(&public_key, &mut computed);
         assert_eq!(
-            Sha3_256::digest(&public_key),
+            computed,
             hex!("7531823c328891e2037e3fde929cef597506b3d684f18a9a4446320c5c5245c9")
         );
-        assert_eq!(MlDsa44::public_key(&private_key), public_key);
-        let signature = MlDsa44::sign(&private_key, MESSAGE, &mut rng).unwrap();
+        let mut computed = [0u8; 1312];
+        MlDsa44::public_key(&private_key, &mut computed);
+        assert_eq!(computed, public_key);
+        let mut signature = [0u8; 2420];
+        MlDsa44::sign(&private_key, MESSAGE, &mut rng, &mut signature).unwrap();
+        let mut computed = [0u8; 32];
+        Sha3_256::digest(&signature, &mut computed);
         assert_eq!(
-            Sha3_256::digest(&signature),
+            computed,
             hex!("995e53f29740661474116d474be77d0905b3ce0754e169ea75d78d4bcfb8f293")
         );
         MlDsa44::verify(MESSAGE, &public_key, &signature).unwrap();
-        let signature = MlDsa44::sign_deterministic(&private_key, MESSAGE);
+        let mut signature = [0u8; 2420];
+        MlDsa44::sign_deterministic(&private_key, MESSAGE, &mut signature);
+        let mut computed = [0u8; 32];
+        Sha3_256::digest(&signature, &mut computed);
         assert_eq!(
-            Sha3_256::digest(&signature),
+            computed,
             hex!("84ac426c24b8f9ef126efd628b77c1fb02136ccf0f5ebcd29a708a6062b247e4")
         );
         MlDsa44::verify(MESSAGE, &public_key, &signature).unwrap();
@@ -1869,9 +2047,12 @@ mod tests {
     #[test]
     fn test_ml_dsa_44_context() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
-        let (private_key, public_key) = MlDsa44::generate_key_pair(&mut rng).unwrap();
+        let mut private_key = [0u8; 2560];
+        let mut public_key = [0u8; 1312];
+        MlDsa44::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
         let context = b"context";
-        let signature = MlDsa44::sign_with_context(&private_key, MESSAGE, context, &mut rng)
+        let mut signature = [0u8; 2420];
+        MlDsa44::sign_with_context(&private_key, MESSAGE, context, &mut rng, &mut signature)
             .expect("Context fits");
         MlDsa44::verify_with_context(MESSAGE, context, &public_key, &signature).unwrap();
         assert_eq!(
@@ -1882,34 +2063,44 @@ mod tests {
             MlDsa44::verify(MESSAGE, &public_key, &signature),
             Err(Error::Verification)
         );
-        let signature = MlDsa44::sign_deterministic_with_context(&private_key, MESSAGE, context)
+        let mut signature = [0u8; 2420];
+        MlDsa44::sign_deterministic_with_context(&private_key, MESSAGE, context, &mut signature)
             .expect("Context fits");
+        let mut computed = [0u8; 32];
+        Sha3_256::digest(&signature, &mut computed);
         assert_eq!(
-            Sha3_256::digest(&signature),
+            computed,
             hex!("814e5a2a005de3e4a3598148a2545c2f804452f5e67b67ede27e6ec67304f6a8")
         );
         MlDsa44::verify_with_context(MESSAGE, context, &public_key, &signature).unwrap();
-        let signature = MlDsa44::sign_deterministic_with_context(&private_key, MESSAGE, b"");
-        assert_eq!(
-            signature,
-            Ok(MlDsa44::sign_deterministic(&private_key, MESSAGE))
-        );
+        let mut signature = [0u8; 2420];
+        MlDsa44::sign_deterministic_with_context(&private_key, MESSAGE, b"", &mut signature)
+            .unwrap();
+        let mut computed = [0u8; 2420];
+        MlDsa44::sign_deterministic(&private_key, MESSAGE, &mut computed);
+        assert_eq!(signature, computed);
         let context = [0u8; 256];
+        let mut computed = [0u8; 2420];
         assert_eq!(
-            MlDsa44::sign_deterministic_with_context(&private_key, MESSAGE, &context).unwrap_err(),
-            Error::Misuse
-        );
-        assert_eq!(
-            MlDsa44::sign_with_context(&private_key, MESSAGE, &context, &mut rng).unwrap_err(),
-            Error::Misuse
-        );
-        assert_eq!(
-            MlDsa44::verify_with_context(
+            MlDsa44::sign_deterministic_with_context(
+                &private_key,
                 MESSAGE,
                 &context,
-                &public_key,
-                &MlDsa44::sign_deterministic(&private_key, MESSAGE)
-            ),
+                &mut computed
+            )
+            .unwrap_err(),
+            Error::Misuse
+        );
+        let mut computed = [0u8; 2420];
+        assert_eq!(
+            MlDsa44::sign_with_context(&private_key, MESSAGE, &context, &mut rng, &mut computed)
+                .unwrap_err(),
+            Error::Misuse
+        );
+        let mut computed = [0u8; 2420];
+        MlDsa44::sign_deterministic(&private_key, MESSAGE, &mut computed);
+        assert_eq!(
+            MlDsa44::verify_with_context(MESSAGE, &context, &public_key, &computed),
             Err(Error::Misuse)
         );
     }
@@ -1917,25 +2108,39 @@ mod tests {
     #[test]
     fn test_ml_dsa_65() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
-        let (private_key, public_key) = MlDsa65::generate_key_pair(&mut rng).unwrap();
+        let mut private_key = [0u8; 4032];
+        let mut public_key = [0u8; 1952];
+        MlDsa65::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
+        let mut computed = [0u8; 32];
+        Sha3_256::digest(private_key.as_ref(), &mut computed);
         assert_eq!(
-            Sha3_256::digest(private_key.as_ref()),
+            computed,
             hex!("31007b09c799569f7ea3c16605104066ac33ae02ad8551ca6b595e1ead1f1ac5")
         );
+        let mut computed = [0u8; 32];
+        Sha3_256::digest(&public_key, &mut computed);
         assert_eq!(
-            Sha3_256::digest(&public_key),
+            computed,
             hex!("55c5ce17bbbe51aa3aa81b6f60c28417068c0f73658074f28e41408138694460")
         );
-        assert_eq!(MlDsa65::public_key(&private_key), public_key);
-        let signature = MlDsa65::sign(&private_key, MESSAGE, &mut rng).unwrap();
+        let mut computed = [0u8; 1952];
+        MlDsa65::public_key(&private_key, &mut computed);
+        assert_eq!(computed, public_key);
+        let mut signature = [0u8; 3309];
+        MlDsa65::sign(&private_key, MESSAGE, &mut rng, &mut signature).unwrap();
+        let mut computed = [0u8; 32];
+        Sha3_256::digest(&signature, &mut computed);
         assert_eq!(
-            Sha3_256::digest(&signature),
+            computed,
             hex!("c8736e1a0d56dda61f01bd19f001d3bfb4f7bb75f3be8b772ae26f3c7afb4c77")
         );
         MlDsa65::verify(MESSAGE, &public_key, &signature).unwrap();
-        let signature = MlDsa65::sign_deterministic(&private_key, MESSAGE);
+        let mut signature = [0u8; 3309];
+        MlDsa65::sign_deterministic(&private_key, MESSAGE, &mut signature);
+        let mut computed = [0u8; 32];
+        Sha3_256::digest(&signature, &mut computed);
         assert_eq!(
-            Sha3_256::digest(&signature),
+            computed,
             hex!("fb3a183cba57f2938296207636635956b6032dbb39fb5d604037a6916810b982")
         );
         MlDsa65::verify(MESSAGE, &public_key, &signature).unwrap();
@@ -1944,25 +2149,39 @@ mod tests {
     #[test]
     fn test_ml_dsa_87() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
-        let (private_key, public_key) = MlDsa87::generate_key_pair(&mut rng).unwrap();
+        let mut private_key = [0u8; 4896];
+        let mut public_key = [0u8; 2592];
+        MlDsa87::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
+        let mut computed = [0u8; 32];
+        Sha3_256::digest(private_key.as_ref(), &mut computed);
         assert_eq!(
-            Sha3_256::digest(private_key.as_ref()),
+            computed,
             hex!("7a158d508c2e1668ac322f8b58313903a8c0f7fabcc4c07e3b0950e76c805e5c")
         );
+        let mut computed = [0u8; 32];
+        Sha3_256::digest(&public_key, &mut computed);
         assert_eq!(
-            Sha3_256::digest(&public_key),
+            computed,
             hex!("e71e245b70ccccfa98ced0540566f3c574f1dc734047cb25fe5286259e1d21ea")
         );
-        assert_eq!(MlDsa87::public_key(&private_key), public_key);
-        let signature = MlDsa87::sign(&private_key, MESSAGE, &mut rng).unwrap();
+        let mut computed = [0u8; 2592];
+        MlDsa87::public_key(&private_key, &mut computed);
+        assert_eq!(computed, public_key);
+        let mut signature = [0u8; 4627];
+        MlDsa87::sign(&private_key, MESSAGE, &mut rng, &mut signature).unwrap();
+        let mut computed = [0u8; 32];
+        Sha3_256::digest(&signature, &mut computed);
         assert_eq!(
-            Sha3_256::digest(&signature),
+            computed,
             hex!("9f3affeb86985691f26dfa033ea032c57d18f0a8430806bf915ce17e7d0c2ac1")
         );
         MlDsa87::verify(MESSAGE, &public_key, &signature).unwrap();
-        let signature = MlDsa87::sign_deterministic(&private_key, MESSAGE);
+        let mut signature = [0u8; 4627];
+        MlDsa87::sign_deterministic(&private_key, MESSAGE, &mut signature);
+        let mut computed = [0u8; 32];
+        Sha3_256::digest(&signature, &mut computed);
         assert_eq!(
-            Sha3_256::digest(&signature),
+            computed,
             hex!("6ff3d4afec58ff4338f6d9255eefa299835cf27145f1cdf039dd4b649fcf2c3a")
         );
         MlDsa87::verify(MESSAGE, &public_key, &signature).unwrap();

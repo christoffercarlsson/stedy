@@ -19,7 +19,8 @@ pub trait Aead: Sealed {
         nonce: &Self::Nonce,
         aad: Option<&[u8]>,
         message: &mut [u8],
-    ) -> Result<Self::Tag, Error>;
+        tag: &mut Self::Tag,
+    ) -> Result<(), Error>;
 
     fn decrypt(
         key: &Self::Key,
@@ -29,7 +30,7 @@ pub trait Aead: Sealed {
         tag: &Self::Tag,
     ) -> Result<(), Error>;
 
-    fn generate_key(rng: &mut impl CryptoRng) -> Result<Self::Key, Error>;
+    fn generate_key(rng: &mut impl CryptoRng, key: &mut Self::Key) -> Result<(), Error>;
 
     fn increment_nonce(nonce: &mut Self::Nonce) -> Result<(), Error>;
 }
@@ -96,7 +97,7 @@ pub trait HashFunction: Clone + Sealed {
 
     fn update(&mut self, message: &[u8]);
 
-    fn finalize(self) -> Self::Output;
+    fn finalize_into(self, output: &mut [u8]);
 }
 
 pub trait Hasher: Sized {
@@ -110,11 +111,9 @@ pub trait Hasher: Sized {
 
     fn update(&mut self, message: &[u8]);
 
-    fn finalize(self) -> Self::Output;
-
     fn finalize_into(self, output: &mut [u8]);
 
-    fn digest(message: &[u8]) -> Self::Output;
+    fn digest(message: &[u8], output: &mut Self::Output);
 }
 
 pub trait Kdf: Sealed {
@@ -143,21 +142,30 @@ pub trait Kem: Sealed {
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error>;
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error>;
 
-    fn key_pair(seed: &Self::Seed) -> (Self::PrivateKey, Self::PublicKey);
+    fn key_pair(
+        seed: &Self::Seed,
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    );
 
-    fn public_key(private_key: &Self::PrivateKey) -> Self::PublicKey;
+    fn public_key(private_key: &Self::PrivateKey, public_key: &mut Self::PublicKey);
 
     fn encapsulate(
         public_key: &Self::PublicKey,
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::SharedSecret, Self::Ciphertext), Error>;
+        shared_secret: &mut Self::SharedSecret,
+        ciphertext: &mut Self::Ciphertext,
+    ) -> Result<(), Error>;
 
     fn decapsulate(
         private_key: &Self::PrivateKey,
         ciphertext: &Self::Ciphertext,
-    ) -> Result<Self::SharedSecret, Error>;
+        shared_secret: &mut Self::SharedSecret,
+    ) -> Result<(), Error>;
 }
 
 pub trait KeyExchange: Sealed {
@@ -169,14 +177,20 @@ pub trait KeyExchange: Sealed {
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error>;
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error>;
 
-    fn public_key(private_key: &Self::PrivateKey) -> Result<Self::PublicKey, Error>;
+    fn public_key(
+        private_key: &Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error>;
 
     fn key_exchange(
         private_key: &Self::PrivateKey,
         public_key: &Self::PublicKey,
-    ) -> Result<Self::SharedSecret, Error>;
+        shared_secret: &mut Self::SharedSecret,
+    ) -> Result<(), Error>;
 }
 
 pub trait Mac: Clone + Sealed {
@@ -188,7 +202,7 @@ pub trait Mac: Clone + Sealed {
 
     fn update(&mut self, message: &[u8]);
 
-    fn finalize(self) -> Self::Code;
+    fn finalize_into(self, code: &mut [u8]);
 
     fn verify(self, code: &Self::Code) -> Result<(), Error>;
 }
@@ -202,11 +216,20 @@ pub trait SignatureScheme: Sealed {
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error>;
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error>;
 
-    fn public_key(private_key: &Self::PrivateKey) -> Result<Self::PublicKey, Error>;
+    fn public_key(
+        private_key: &Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error>;
 
-    fn sign(private_key: &Self::PrivateKey, message: &[u8]) -> Result<Self::Signature, Error>;
+    fn sign(
+        private_key: &Self::PrivateKey,
+        message: &[u8],
+        signature: &mut Self::Signature,
+    ) -> Result<(), Error>;
 
     fn verify(
         message: &[u8],

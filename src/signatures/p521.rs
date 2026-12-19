@@ -17,21 +17,29 @@ use {
 pub struct P521;
 
 impl P521 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 66], [u8; 67]), Error> {
-        let mut private_key = [0u8; 66];
-        let public_key = Ecdsa::<FieldP521, Sha512, ScalarP521, [u8; 132]>::generate_key_pair(
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 66],
+        public_key: &mut [u8; 67],
+    ) -> Result<(), Error> {
+        Ecdsa::<FieldP521, Sha512, ScalarP521, [u8; 132]>::generate_key_pair(
             rng,
-            &mut private_key,
+            private_key,
+            public_key,
         )?;
-        Ok((private_key, public_key))
+        Ok(())
     }
 
-    pub fn public_key(private_key: &[u8; 66]) -> Result<[u8; 67], Error> {
-        Ecdsa::<FieldP521, Sha512, ScalarP521, [u8; 132]>::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 66], public_key: &mut [u8; 67]) -> Result<(), Error> {
+        Ecdsa::<FieldP521, Sha512, ScalarP521, [u8; 132]>::public_key(private_key, public_key)
     }
 
-    pub fn sign(private_key: &[u8; 66], message: &[u8]) -> Result<[u8; 132], Error> {
-        Ecdsa::<FieldP521, Sha512, ScalarP521, [u8; 132]>::sign(private_key, message)
+    pub fn sign(
+        private_key: &[u8; 66],
+        message: &[u8],
+        signature: &mut [u8; 132],
+    ) -> Result<(), Error> {
+        Ecdsa::<FieldP521, Sha512, ScalarP521, [u8; 132]>::sign(private_key, message, signature)
     }
 
     pub fn verify(
@@ -52,16 +60,25 @@ impl SignatureScheme for P521 {
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Result<Self::PublicKey, Error> {
-        Self::public_key(private_key)
+    fn public_key(
+        private_key: &Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::public_key(private_key, public_key)
     }
 
-    fn sign(private_key: &Self::PrivateKey, message: &[u8]) -> Result<Self::Signature, Error> {
-        Self::sign(private_key, message)
+    fn sign(
+        private_key: &Self::PrivateKey,
+        message: &[u8],
+        signature: &mut Self::Signature,
+    ) -> Result<(), Error> {
+        Self::sign(private_key, message, signature)
     }
 
     fn verify(
@@ -82,21 +99,29 @@ where
     A: FieldArithmetic<Bytes = [u8; 66]>,
     H: Hasher,
 {
-    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 66], [u8; 67]), Error> {
-        let mut private_key = [0u8; 66];
-        let public_key = Ecdsa::<FieldP521With<A>, H, ScalarP521, [u8; 132]>::generate_key_pair(
+    pub fn generate_key_pair(
+        rng: &mut impl CryptoRng,
+        private_key: &mut [u8; 66],
+        public_key: &mut [u8; 67],
+    ) -> Result<(), Error> {
+        Ecdsa::<FieldP521With<A>, H, ScalarP521, [u8; 132]>::generate_key_pair(
             rng,
-            &mut private_key,
+            private_key,
+            public_key,
         )?;
-        Ok((private_key, public_key))
+        Ok(())
     }
 
-    pub fn public_key(private_key: &[u8; 66]) -> Result<[u8; 67], Error> {
-        Ecdsa::<FieldP521With<A>, H, ScalarP521, [u8; 132]>::public_key(private_key)
+    pub fn public_key(private_key: &[u8; 66], public_key: &mut [u8; 67]) -> Result<(), Error> {
+        Ecdsa::<FieldP521With<A>, H, ScalarP521, [u8; 132]>::public_key(private_key, public_key)
     }
 
-    pub fn sign(private_key: &[u8; 66], message: &[u8]) -> Result<[u8; 132], Error> {
-        Ecdsa::<FieldP521With<A>, H, ScalarP521, [u8; 132]>::sign(private_key, message)
+    pub fn sign(
+        private_key: &[u8; 66],
+        message: &[u8],
+        signature: &mut [u8; 132],
+    ) -> Result<(), Error> {
+        Ecdsa::<FieldP521With<A>, H, ScalarP521, [u8; 132]>::sign(private_key, message, signature)
     }
 
     pub fn verify(
@@ -121,16 +146,25 @@ where
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
-    ) -> Result<(Self::PrivateKey, Self::PublicKey), Error> {
-        Self::generate_key_pair(rng)
+        private_key: &mut Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::generate_key_pair(rng, private_key, public_key)
     }
 
-    fn public_key(private_key: &Self::PrivateKey) -> Result<Self::PublicKey, Error> {
-        Self::public_key(private_key)
+    fn public_key(
+        private_key: &Self::PrivateKey,
+        public_key: &mut Self::PublicKey,
+    ) -> Result<(), Error> {
+        Self::public_key(private_key, public_key)
     }
 
-    fn sign(private_key: &Self::PrivateKey, message: &[u8]) -> Result<Self::Signature, Error> {
-        Self::sign(private_key, message)
+    fn sign(
+        private_key: &Self::PrivateKey,
+        message: &[u8],
+        signature: &mut Self::Signature,
+    ) -> Result<(), Error> {
+        Self::sign(private_key, message, signature)
     }
 
     fn verify(
@@ -187,14 +221,24 @@ mod tests {
 
     #[test]
     fn test_ecdsa_p521_public_key() {
-        assert_eq!(P521::public_key(&PRIVATE_KEY), Ok(PUBLIC_KEY));
-        assert_eq!(P521::public_key(&[0u8; 66]), Err(Error::InvalidKey));
+        let mut computed = [0u8; 67];
+        P521::public_key(&PRIVATE_KEY, &mut computed).unwrap();
+        assert_eq!(computed, PUBLIC_KEY);
+        let mut computed = [0u8; 67];
+        assert_eq!(
+            P521::public_key(&[0u8; 66], &mut computed),
+            Err(Error::InvalidKey)
+        );
     }
 
     #[test]
     fn test_ecdsa_p521_sign() {
-        assert_eq!(P521::sign(&PRIVATE_KEY, b"sample"), Ok(SIGNATURE_SAMPLE));
-        assert_eq!(P521::sign(&PRIVATE_KEY, b"test"), Ok(SIGNATURE_TEST));
+        let mut computed = [0u8; 132];
+        P521::sign(&PRIVATE_KEY, b"sample", &mut computed).unwrap();
+        assert_eq!(computed, SIGNATURE_SAMPLE);
+        let mut computed = [0u8; 132];
+        P521::sign(&PRIVATE_KEY, b"test", &mut computed).unwrap();
+        assert_eq!(computed, SIGNATURE_TEST);
     }
 
     #[test]
@@ -206,8 +250,11 @@ mod tests {
     #[test]
     fn test_ecdsa_p521_round_trip() {
         let mut rng = ChaCha20Rng::from(&[7u8; 96]);
-        let (private_key, public_key) = P521::generate_key_pair(&mut rng).unwrap();
-        let signature = P521::sign(&private_key, b"round trip message").unwrap();
+        let mut private_key = [0u8; 66];
+        let mut public_key = [0u8; 67];
+        P521::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
+        let mut signature = [0u8; 132];
+        P521::sign(&private_key, b"round trip message", &mut signature).unwrap();
         P521::verify(b"round trip message", &public_key, &signature).unwrap();
         assert_eq!(
             P521::verify(b"another message", &public_key, &signature),

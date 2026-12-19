@@ -2,6 +2,7 @@ use {
     crate::{
         Error,
         macs::Hmac,
+        memory::wipe,
         traits::{ByteArray, CryptoRng, Hasher, Sealed},
     },
     core::array::TryFromSliceError,
@@ -40,6 +41,7 @@ where
 
     pub fn fill(&mut self, bytes: &mut [u8]) -> Result<(), Error> {
         if self.reseed_counter > Self::RESEED_INTERVAL {
+            wipe(bytes);
             return Err(Error::LimitExceeded);
         }
         for chunk in bytes.chunks_mut(H::OUTPUT_SIZE) {

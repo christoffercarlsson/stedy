@@ -31,12 +31,6 @@ impl From<&[u8; 96]> for ChaCha20Rng {
     }
 }
 
-impl From<[u8; 96]> for ChaCha20Rng {
-    fn from(seed: [u8; 96]) -> Self {
-        Self(StreamCipherRng::from(seed))
-    }
-}
-
 impl TryFrom<&[u8]> for ChaCha20Rng {
     type Error = TryFromSliceError;
 

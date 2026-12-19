@@ -1,6 +1,7 @@
 use {
     crate::{
         Error,
+        memory::wipe,
         traits::{CryptoRng, EllipticCurve},
     },
     core::marker::PhantomData,
@@ -20,22 +21,37 @@ where
     pub(crate) fn generate_key_pair(
         rng: &mut impl CryptoRng,
         private_key: &mut C::ScalarBytes,
-    ) -> Result<C::PointBytes, Error> {
+        public_key: &mut C::PointBytes,
+    ) -> Result<(), Error> {
         loop {
-            rng.fill(private_key.as_mut())?;
-            if let Ok(public_key) = Self::public_key(private_key) {
-                return Ok(public_key);
+            rng.fill(private_key.as_mut())
+                .inspect_err(|_| wipe(private_key.as_mut()))?;
+            if Self::public_key(private_key, public_key).is_ok() {
+                return Ok(());
             }
         }
     }
 
-    pub(crate) fn public_key(private_key: &C::ScalarBytes) -> Result<C::PointBytes, Error> {
+    pub(crate) fn public_key(
+        private_key: &C::ScalarBytes,
+        public_key: &mut C::PointBytes,
+    ) -> Result<(), Error> {
         let scalar = C::scalar_from_bytes(private_key)?;
         let point = C::scalar_mult_base(&scalar);
-        Ok(C::point_to_bytes(&point))
+        *public_key = C::point_to_bytes(&point);
+        Ok(())
     }
 
     pub(crate) fn key_exchange(
+        private_key: &C::ScalarBytes,
+        public_key: &C::PointBytes,
+        shared_secret: &mut C::SharedSecretBytes,
+    ) -> Result<(), Error> {
+        Self::scalar_mult(private_key, public_key, shared_secret)
+            .inspect_err(|_| wipe(shared_secret.as_mut()))
+    }
+
+    fn scalar_mult(
         private_key: &C::ScalarBytes,
         public_key: &C::PointBytes,
         shared_secret: &mut C::SharedSecretBytes,

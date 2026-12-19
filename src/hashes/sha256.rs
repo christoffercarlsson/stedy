@@ -11,10 +11,10 @@ pub struct Sha256 {
 }
 
 impl Sha256 {
-    pub fn digest(message: &[u8]) -> [u8; 32] {
+    pub fn digest(message: &[u8], digest: &mut [u8; 32]) {
         let mut hasher = Self::new();
         hasher.update(message);
-        hasher.finalize()
+        hasher.finalize_into(digest);
     }
 
     pub fn new() -> Self {
@@ -44,12 +44,6 @@ impl Sha256 {
             dest.copy_from_slice(&src[..dest.len()]);
         }
     }
-
-    pub fn finalize(self) -> [u8; 32] {
-        let mut digest = [0u8; 32];
-        self.finalize_into(digest.as_mut());
-        digest
-    }
 }
 
 impl Default for Sha256 {
@@ -71,8 +65,8 @@ impl HashFunction for Sha256 {
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize(self) -> Self::Output {
-        <Self as Hasher>::finalize(self)
+    fn finalize_into(self, output: &mut [u8]) {
+        <Self as Hasher>::finalize_into(self, output);
     }
 }
 
@@ -92,16 +86,12 @@ impl Hasher for Sha256 {
         self.update(message);
     }
 
-    fn finalize(self) -> Self::Output {
-        self.finalize()
-    }
-
     fn finalize_into(self, output: &mut [u8]) {
         self.finalize_into(output);
     }
 
-    fn digest(message: &[u8]) -> Self::Output {
-        Self::digest(message)
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        Self::digest(message, digest);
     }
 }
 
@@ -225,7 +215,8 @@ mod tests {
 
     #[test]
     fn test_sha256_0bits() {
-        let digest = Sha256::digest(b"");
+        let mut digest = [0u8; 32];
+        Sha256::digest(b"", &mut digest);
         assert_eq!(
             digest,
             hex!("e3b0c442 98fc1c14 9afbf4c8 996fb924 27ae41e4 649b934c a495991b 7852b855")
@@ -234,7 +225,8 @@ mod tests {
 
     #[test]
     fn test_sha256_24bits() {
-        let digest = Sha256::digest(b"abc");
+        let mut digest = [0u8; 32];
+        Sha256::digest(b"abc", &mut digest);
         assert_eq!(
             digest,
             hex!("ba7816bf 8f01cfea 414140de 5dae2223 b00361a3 96177a9c b410ff61 f20015ad")
@@ -243,7 +235,11 @@ mod tests {
 
     #[test]
     fn test_sha256_448bits() {
-        let digest = Sha256::digest(b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq");
+        let mut digest = [0u8; 32];
+        Sha256::digest(
+            b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq",
+            &mut digest,
+        );
         assert_eq!(
             digest,
             hex!("248d6a61 d20638b8 e5c02693 0c3e6039 a33ce459 64ff2167 f6ecedd4 19db06c1")
@@ -252,7 +248,8 @@ mod tests {
 
     #[test]
     fn test_sha256_896bits() {
-        let digest = Sha256::digest(b"abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu");
+        let mut digest = [0u8; 32];
+        Sha256::digest(b"abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu", &mut digest);
         assert_eq!(
             digest,
             hex!("cf5b16a7 78af8380 036ce59e 7b049237 0b249b11 e8f07a51 afac4503 7afee9d1")
@@ -265,7 +262,8 @@ mod tests {
         for _ in 0..1000000 {
             hasher.update(b"a");
         }
-        let digest = hasher.finalize();
+        let mut digest = [0u8; 32];
+        hasher.finalize_into(&mut digest);
         assert_eq!(
             digest,
             hex!("cdc76e5c 9914fb92 81a1c7e2 84d73e67 f1809a48 a497200e 046d39cc c7112cd0")

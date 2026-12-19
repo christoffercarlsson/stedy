@@ -15,8 +15,8 @@ pub fn encrypt_blocks<const ROUNDS: usize, const N: usize>(
     data: &mut [[u8; 16]; N],
 ) {
     unsafe {
-        let keys = round_keys.map(load);
-        let mut states = blocks.map(load);
+        let keys = round_keys.map(|key| load(&key));
+        let mut states = blocks.map(|block| load(&block));
         for key in &keys[..ROUNDS - 1] {
             for state in &mut states {
                 *state = vaesmcq_u8(vaeseq_u8(*state, *key));
@@ -24,7 +24,7 @@ pub fn encrypt_blocks<const ROUNDS: usize, const N: usize>(
         }
         for (state, block) in states.iter().zip(data.iter_mut()) {
             let state = veorq_u8(vaeseq_u8(*state, keys[ROUNDS - 1]), keys[ROUNDS]);
-            *block = store(veorq_u8(state, load(*block)));
+            *block = store(veorq_u8(state, load(block)));
         }
     }
 }
@@ -73,8 +73,8 @@ fn join(value: uint64x2_t) -> u128 {
     unsafe { vreinterpretq_p128_u64(value) }
 }
 
-fn load(block: [u8; 16]) -> uint8x16_t {
-    unsafe { vreinterpretq_u8_p128(u128::from_le_bytes(block)) }
+fn load(block: &[u8; 16]) -> uint8x16_t {
+    unsafe { vreinterpretq_u8_p128(u128::from_le_bytes(*block)) }
 }
 
 fn store(state: uint8x16_t) -> [u8; 16] {

@@ -15,12 +15,12 @@ where
         Self { private_key }
     }
 
-    pub fn public_key(&self) -> Result<T::PublicKey, Error> {
-        T::public_key(self.private_key)
+    pub fn public_key(&self, public_key: &mut T::PublicKey) -> Result<(), Error> {
+        T::public_key(self.private_key, public_key)
     }
 
-    pub fn sign(&self, message: &[u8]) -> Result<T::Signature, Error> {
-        T::sign(self.private_key, message)
+    pub fn sign(&self, message: &[u8], signature: &mut T::Signature) -> Result<(), Error> {
+        T::sign(self.private_key, message, signature)
     }
 
     pub fn verify(
@@ -39,6 +39,7 @@ mod tests {
         crate::{
             csprngs::ChaCha20Rng,
             signatures::{Ed25519, MlDsa44, P256},
+            traits::ByteArray,
         },
     };
 
@@ -59,11 +60,16 @@ mod tests {
 
     fn test_signer<T: SignatureScheme>() {
         let mut rng = ChaCha20Rng::from(&[7u8; 96]);
-        let (private_key, public_key) = T::generate_key_pair(&mut rng).unwrap();
+        let mut private_key = T::PrivateKey::new();
+        let mut public_key = T::PublicKey::new();
+        T::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
         let signer = Signer::<T>::new(&private_key);
         let message = b"message";
-        assert_eq!(signer.public_key().unwrap().as_ref(), public_key.as_ref());
-        let signature = signer.sign(message).unwrap();
+        let mut computed = T::PublicKey::new();
+        signer.public_key(&mut computed).unwrap();
+        assert_eq!(computed.as_ref(), public_key.as_ref());
+        let mut signature = T::Signature::new();
+        signer.sign(message, &mut signature).unwrap();
         Signer::<T>::verify(message, &public_key, &signature).unwrap();
     }
 }
