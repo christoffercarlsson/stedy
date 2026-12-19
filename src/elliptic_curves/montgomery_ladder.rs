@@ -2,7 +2,6 @@ use {
     crate::{
         Error,
         constant_time::Choice,
-        memory::Secret,
         traits::{ByteArray, EllipticCurve, FieldElement, MontgomeryParams},
     },
     core::marker::PhantomData,
@@ -16,7 +15,7 @@ where
 }
 
 #[derive(Clone)]
-pub struct MontgomeryScalar<F>(Secret<F::PointBytes>)
+pub struct MontgomeryScalar<F>(F::PointBytes)
 where
     F: FieldElement + MontgomeryParams<F>;
 
@@ -50,8 +49,8 @@ where
             );
         }
         let mut scalar = scalar.0.clone();
-        Self::clamp(scalar.get_mut());
-        let scalar = scalar.get();
+        Self::clamp(&mut scalar);
+        let scalar = &scalar;
         let x1 = *point;
         let mut x2 = F::ONE;
         let mut z2 = F::ZERO;
@@ -109,7 +108,7 @@ where
     }
 
     fn scalar_from_bytes(bytes: &Self::ScalarBytes) -> Result<Self::Scalar, Error> {
-        Ok(MontgomeryScalar(Secret::from(bytes.clone())))
+        Ok(MontgomeryScalar(bytes.clone()))
     }
 
     fn scalar_mult_base(scalar: &Self::Scalar) -> Self::Point {

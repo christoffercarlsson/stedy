@@ -1,7 +1,7 @@
 use crate::{
     Error,
+    memory::Block,
     memory::constant_time_eq,
-    memory::{Block, Secret},
     traits::{HashFunction, Hasher, Sealed},
 };
 
@@ -38,8 +38,8 @@ impl<const N: usize> Blake2s<N> {
     }
 
     pub fn verify(self, code: &[u8; N]) -> Result<(), Error> {
-        let computed = Secret::from(self.finalize());
-        if constant_time_eq(code, computed.get()) {
+        let computed = self.finalize();
+        if constant_time_eq(code, &computed) {
             Ok(())
         } else {
             Err(Error::Verification)
@@ -127,7 +127,7 @@ impl<const N: usize> Blake2s<N> {
 
 #[derive(Clone)]
 struct Blake2sCore {
-    h: Secret<[u32; 8]>,
+    h: [u32; 8],
     t: u64,
     block: Block<64>,
 }
@@ -155,22 +155,22 @@ impl Blake2sCore {
     fn new(key: Option<&[u8]>, output_size: usize) -> Self {
         let key = key.unwrap_or_default();
         let mut state = Self {
-            h: Secret::from(Self::IV),
+            h: Self::IV,
             t: 0,
             block: Block::<64>::new(),
         };
         state.h[0] ^= 0x01010000 ^ ((key.len() as u32) << 8) ^ (output_size as u32);
         if !key.is_empty() {
-            let mut block = Secret::from([0u8; 64]);
+            let mut block = [0u8; 64];
             block[..key.len()].copy_from_slice(key);
-            state.update(block.get());
+            state.update(&block);
         }
         state
     }
 
     fn update(&mut self, message: &[u8]) {
         if let Some((head, tail)) = self.block.blocks_except_last(message) {
-            self.process_block(head.get());
+            self.process_block(&head);
             for block in tail {
                 self.process_block(block);
             }
@@ -179,10 +179,10 @@ impl Blake2sCore {
 
     fn finalize_into(mut self, digest: &mut [u8]) {
         let remaining = self.block.remaining();
-        let mut block = Secret::from([0u8; 64]);
+        let mut block = [0u8; 64];
         block[..remaining.len()].copy_from_slice(remaining);
         self.accumulate(remaining.len());
-        self.compress(block.get(), 1);
+        self.compress(&block, 1);
         for (i, dest) in digest.chunks_mut(4).take(8).enumerate() {
             let src = self.h[i].to_le_bytes();
             dest.copy_from_slice(&src[..dest.len()]);
@@ -199,27 +199,27 @@ impl Blake2sCore {
     }
 
     fn compress(&mut self, block: &[u8], is_final: u32) {
-        let mut m = Secret::from([0u32; 16]);
+        let mut m = [0u32; 16];
         let (chunks, _) = block.as_chunks::<4>();
         for (i, chunk) in chunks.iter().take(16).enumerate() {
             m[i] = u32::from_le_bytes(*chunk);
         }
-        let mut v = Secret::from([0u32; 16]);
-        v[0..8].copy_from_slice(self.h.get());
+        let mut v = [0u32; 16];
+        v[0..8].copy_from_slice(&self.h);
         v[8..16].copy_from_slice(&Self::IV);
         v[12] ^= self.t as u32;
         v[13] ^= (self.t >> 32) as u32;
         v[14] ^= is_final.wrapping_neg();
         for i in 0..10 {
             let s = &Self::SIGMA[i % 10];
-            Self::g(v.get_mut(), 0, 4, 8, 12, m[s[0]], m[s[1]]);
-            Self::g(v.get_mut(), 1, 5, 9, 13, m[s[2]], m[s[3]]);
-            Self::g(v.get_mut(), 2, 6, 10, 14, m[s[4]], m[s[5]]);
-            Self::g(v.get_mut(), 3, 7, 11, 15, m[s[6]], m[s[7]]);
-            Self::g(v.get_mut(), 0, 5, 10, 15, m[s[8]], m[s[9]]);
-            Self::g(v.get_mut(), 1, 6, 11, 12, m[s[10]], m[s[11]]);
-            Self::g(v.get_mut(), 2, 7, 8, 13, m[s[12]], m[s[13]]);
-            Self::g(v.get_mut(), 3, 4, 9, 14, m[s[14]], m[s[15]]);
+            Self::g(&mut v, 0, 4, 8, 12, m[s[0]], m[s[1]]);
+            Self::g(&mut v, 1, 5, 9, 13, m[s[2]], m[s[3]]);
+            Self::g(&mut v, 2, 6, 10, 14, m[s[4]], m[s[5]]);
+            Self::g(&mut v, 3, 7, 11, 15, m[s[6]], m[s[7]]);
+            Self::g(&mut v, 0, 5, 10, 15, m[s[8]], m[s[9]]);
+            Self::g(&mut v, 1, 6, 11, 12, m[s[10]], m[s[11]]);
+            Self::g(&mut v, 2, 7, 8, 13, m[s[12]], m[s[13]]);
+            Self::g(&mut v, 3, 4, 9, 14, m[s[14]], m[s[15]]);
         }
         for i in 0..8 {
             self.h[i] ^= v[i] ^ v[i + 8];

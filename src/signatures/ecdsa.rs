@@ -5,7 +5,6 @@ use {
         constant_time::shift_right,
         csprngs::HmacDrbg,
         elliptic_curves::Weierstrass,
-        memory::Secret,
         traits::{
             ByteArray, CryptoRng, FieldElement, Hasher, WeierstrassParams, WeierstrassScalar,
         },
@@ -51,9 +50,8 @@ where
     pub fn sign(private_key: &S::Bytes, message: &[u8]) -> Result<B, Error> {
         let d = S::from_canonical(private_key).ok_or(Error::InvalidKey)?;
         let e = Self::message_representative(message);
-        let d_bytes = Secret::from(d.clone().into());
-        let mut drbg =
-            HmacDrbg::<H>::instantiate(d_bytes.get().as_ref(), e.clone().into().as_ref());
+        let d_bytes = d.clone().into();
+        let mut drbg = HmacDrbg::<H>::instantiate(d_bytes.as_ref(), e.clone().into().as_ref());
         loop {
             let k = Self::next_scalar(&mut drbg).expect("a fresh DRBG never reaches its limit");
             if let Some(signature) = Self::try_sign(&k, &d, &e) {
@@ -95,11 +93,11 @@ where
 
     fn next_scalar(rng: &mut impl CryptoRng) -> Result<S, Error> {
         loop {
-            let mut bytes = Secret::from(S::Bytes::new());
-            rng.fill(bytes.get_mut().as_mut())?;
-            let mut candidate = Secret::from(S::Bytes::new());
-            Self::bits2octets(bytes.get().as_ref(), candidate.get_mut());
-            if let Some(scalar) = S::from_canonical(candidate.get()) {
+            let mut bytes = S::Bytes::new();
+            rng.fill(bytes.as_mut())?;
+            let mut candidate = S::Bytes::new();
+            Self::bits2octets(bytes.as_ref(), &mut candidate);
+            if let Some(scalar) = S::from_canonical(&candidate) {
                 return Ok(scalar);
             }
         }

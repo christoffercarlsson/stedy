@@ -1,7 +1,6 @@
 use {
     crate::{
         Error,
-        memory::Secret,
         traits::{CryptoRng, EllipticCurve},
     },
     core::marker::PhantomData,
@@ -43,8 +42,8 @@ where
     ) -> Result<(), Error> {
         let scalar = C::scalar_from_bytes(private_key)?;
         let point = C::point_from_bytes(public_key)?;
-        let product = Secret::from(C::scalar_mult(&scalar, &point)?);
-        *shared_secret = C::shared_secret_bytes(product.get());
+        let product = C::scalar_mult(&scalar, &point)?;
+        *shared_secret = C::shared_secret_bytes(&product);
         Ok(())
     }
 }

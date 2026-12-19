@@ -1,7 +1,6 @@
 use {
     crate::{
         constant_time::Choice,
-        memory::{Secret, wipe},
         traits::{MontgomeryFormParams, WeierstrassScalar},
     },
     core::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign},
@@ -45,7 +44,7 @@ impl MontgomeryFormParams<6> for ScalarP384Params {
 }
 
 #[derive(Clone)]
-pub struct ScalarP384(Secret<ScalarP384Inner>);
+pub struct ScalarP384(ScalarP384Inner);
 
 const HALF_MOD_N: [u8; 48] = [
     127, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
@@ -72,7 +71,7 @@ impl ScalarP384Inner {
 
     #[cfg(target_pointer_width = "64")]
     fn invert(self) -> Self {
-        let mut table = Secret::from([Self::ONE; 16]);
+        let mut table = [Self::ONE; 16];
         table[1] = self;
         for i in 2..16 {
             table[i] = table[i - 1].mul(self);
@@ -100,13 +99,13 @@ impl Add for ScalarP384 {
     type Output = Self;
 
     fn add(self, rhs: Self) -> Self::Output {
-        Self(Secret::from((*self.0.get()).add(*rhs.0.get())))
+        Self((self.0).add(rhs.0))
     }
 }
 
 impl AddAssign for ScalarP384 {
     fn add_assign(&mut self, rhs: Self) {
-        *self = Self(Secret::from((*self.0.get()).add(*rhs.0.get())));
+        *self = Self((self.0).add(rhs.0));
     }
 }
 
@@ -114,13 +113,13 @@ impl Sub for ScalarP384 {
     type Output = Self;
 
     fn sub(self, rhs: Self) -> Self::Output {
-        Self(Secret::from((*self.0.get()).sub(*rhs.0.get())))
+        Self((self.0).sub(rhs.0))
     }
 }
 
 impl SubAssign for ScalarP384 {
     fn sub_assign(&mut self, rhs: Self) {
-        *self = Self(Secret::from((*self.0.get()).sub(*rhs.0.get())));
+        *self = Self((self.0).sub(rhs.0));
     }
 }
 
@@ -128,7 +127,7 @@ impl Neg for ScalarP384 {
     type Output = Self;
 
     fn neg(self) -> Self::Output {
-        Self(Secret::from((*self.0.get()).neg()))
+        Self((self.0).neg())
     }
 }
 
@@ -136,19 +135,19 @@ impl Mul for ScalarP384 {
     type Output = Self;
 
     fn mul(self, rhs: Self) -> Self::Output {
-        Self(Secret::from((*self.0.get()).mul(*rhs.0.get())))
+        Self((self.0).mul(rhs.0))
     }
 }
 
 impl MulAssign for ScalarP384 {
     fn mul_assign(&mut self, rhs: Self) {
-        *self = Self(Secret::from((*self.0.get()).mul(*rhs.0.get())));
+        *self = Self((self.0).mul(rhs.0));
     }
 }
 
 impl From<&[u8; 48]> for ScalarP384 {
     fn from(value: &[u8; 48]) -> Self {
-        Self(Secret::from(ScalarP384Inner::from_be_bytes(value)))
+        Self(ScalarP384Inner::from_be_bytes(value))
     }
 }
 
@@ -160,13 +159,13 @@ impl From<[u8; 48]> for ScalarP384 {
 
 impl From<ScalarP384> for [u8; 48] {
     fn from(value: ScalarP384) -> Self {
-        value.0.get().to_be_bytes()
+        value.0.to_be_bytes()
     }
 }
 
 impl From<&ScalarP384> for [u8; 48] {
     fn from(value: &ScalarP384) -> Self {
-        value.0.get().to_be_bytes()
+        value.0.to_be_bytes()
     }
 }
 
@@ -179,33 +178,32 @@ impl WeierstrassScalar for ScalarP384 {
     type Naf5 = [i8; 385];
 
     fn is_zero(&self) -> Choice {
-        self.0.get().is_zero()
+        self.0.is_zero()
     }
 
     fn ct_eq(&self, other: &Self) -> Choice {
-        self.0.get().ct_eq(other.0.get())
+        self.0.ct_eq(&other.0)
     }
 
     #[cfg(target_pointer_width = "64")]
     fn invert(self) -> Self {
-        Self(Secret::from(self.0.get().invert()))
+        Self(self.0.invert())
     }
 
     #[cfg(target_pointer_width = "32")]
     fn invert(self) -> Self {
-        Self(Secret::from(self.0.get().invert_binary()))
+        Self(self.0.invert_binary())
     }
 
     fn as_signed_bits(&self) -> Self::Bytes {
         (self.clone() * Self::from(HALF_MOD_N) + Self::from(HALF_ONES))
             .0
-            .get()
             .to_le_bytes()
     }
 
     fn as_radix_16(&self) -> Self::Radix16 {
-        let mut s = self.0.get().to_le_bytes();
-        let mut t = Secret::from([0i8; 97]);
+        let s = self.0.to_le_bytes();
+        let mut t = [0i8; 97];
         for i in 0..48 {
             t[2 * i] = (s[i] & 15) as i8;
             t[2 * i + 1] = ((s[i] >> 4) & 15) as i8;
@@ -215,13 +213,12 @@ impl WeierstrassScalar for ScalarP384 {
             t[i] -= carry << 4;
             t[i + 1] += carry;
         }
-        wipe(&mut s);
-        *t.get()
+        t
     }
 
     fn non_adjacent_form_5(&self) -> Self::Naf5 {
         let mut words = [0u64; 7];
-        words[..6].copy_from_slice(&self.0.get().to_le_words());
+        words[..6].copy_from_slice(&self.0.to_le_words());
         let mut naf = [0i8; 385];
         let mut pos = 0usize;
         let mut carry = 0u64;

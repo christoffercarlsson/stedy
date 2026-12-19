@@ -1,11 +1,11 @@
 use crate::{
-    memory::{Block, Secret},
+    memory::Block,
     traits::{HashFunction, Hasher, Sealed},
 };
 
 #[derive(Clone)]
 pub struct Sha384 {
-    h: Secret<[u64; 8]>,
+    h: [u64; 8],
     block: Block<128>,
     total_size: u64,
 }
@@ -19,7 +19,7 @@ impl Sha384 {
 
     pub fn new() -> Self {
         Self {
-            h: Secret::from([
+            h: [
                 0xcbbb9d5dc1059ed8,
                 0x629a292a367cd507,
                 0x9159015a3070dd17,
@@ -28,7 +28,7 @@ impl Sha384 {
                 0x8eb44a8768581511,
                 0xdb0c2e0d64f98fa7,
                 0x47b5481dbefa4fa4,
-            ]),
+            ],
             block: Block::<128>::new(),
             total_size: 0,
         }
@@ -36,7 +36,7 @@ impl Sha384 {
 
     pub fn update(&mut self, message: &[u8]) {
         if let Some((head, tail)) = self.block.blocks(message) {
-            self.process_block(head.get());
+            self.process_block(&head);
             for block in tail {
                 self.process_block(block);
             }
@@ -196,9 +196,9 @@ impl Sha384 {
     ];
 
     fn process_block(&mut self, block: &[u8]) {
-        let mut words = Secret::from([0u64; 80]);
-        Self::schedule(block, words.get_mut());
-        self.compress(words.get());
+        let mut words = [0u64; 80];
+        Self::schedule(block, &mut words);
+        self.compress(&words);
         self.total_size += block.len() as u64;
     }
 

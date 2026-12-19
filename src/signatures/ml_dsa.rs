@@ -8,9 +8,9 @@ use {
         Error,
         constant_time::{Choice, Choices},
         hashes::{Shake128, Shake256},
-        memory::{Secret, SecretBytes, constant_time_eq},
+        memory::constant_time_eq,
         traits::{
-            ByteArray, CryptoRng, MlDsaArithmetic, MlDsaParams, Sealed, SignatureScheme, Wipe, Xof,
+            ByteArray, CryptoRng, MlDsaArithmetic, MlDsaParams, Sealed, SignatureScheme, Xof,
             XofReader,
         },
     },
@@ -20,17 +20,15 @@ use {
 pub struct MlDsa44;
 
 impl MlDsa44 {
-    pub fn generate_key_pair(
-        rng: &mut impl CryptoRng,
-    ) -> Result<(SecretBytes<2560>, [u8; 1312]), Error> {
-        let mut private_key = SecretBytes::new();
-        let public_key = MlDsa44Core::generate_key_pair(rng, private_key.get_mut())?;
+    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 2560], [u8; 1312]), Error> {
+        let mut private_key = [0u8; 2560];
+        let public_key = MlDsa44Core::generate_key_pair(rng, &mut private_key)?;
         Ok((private_key, public_key))
     }
 
-    pub fn key_pair(seed: &[u8; 32]) -> (SecretBytes<2560>, [u8; 1312]) {
-        let mut private_key = SecretBytes::new();
-        let public_key = MlDsa44Core::key_pair(seed, private_key.get_mut());
+    pub fn key_pair(seed: &[u8; 32]) -> ([u8; 2560], [u8; 1312]) {
+        let mut private_key = [0u8; 2560];
+        let public_key = MlDsa44Core::key_pair(seed, &mut private_key);
         (private_key, public_key)
     }
 
@@ -102,7 +100,7 @@ impl MlDsa44 {
 impl SignatureScheme for MlDsa44 {
     const ID: u16 = 0x0605;
 
-    type PrivateKey = SecretBytes<2560>;
+    type PrivateKey = [u8; 2560];
     type PublicKey = [u8; 1312];
     type Signature = [u8; 2420];
 
@@ -132,17 +130,15 @@ impl SignatureScheme for MlDsa44 {
 pub struct MlDsa65;
 
 impl MlDsa65 {
-    pub fn generate_key_pair(
-        rng: &mut impl CryptoRng,
-    ) -> Result<(SecretBytes<4032>, [u8; 1952]), Error> {
-        let mut private_key = SecretBytes::new();
-        let public_key = MlDsa65Core::generate_key_pair(rng, private_key.get_mut())?;
+    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 4032], [u8; 1952]), Error> {
+        let mut private_key = [0u8; 4032];
+        let public_key = MlDsa65Core::generate_key_pair(rng, &mut private_key)?;
         Ok((private_key, public_key))
     }
 
-    pub fn key_pair(seed: &[u8; 32]) -> (SecretBytes<4032>, [u8; 1952]) {
-        let mut private_key = SecretBytes::new();
-        let public_key = MlDsa65Core::key_pair(seed, private_key.get_mut());
+    pub fn key_pair(seed: &[u8; 32]) -> ([u8; 4032], [u8; 1952]) {
+        let mut private_key = [0u8; 4032];
+        let public_key = MlDsa65Core::key_pair(seed, &mut private_key);
         (private_key, public_key)
     }
 
@@ -214,7 +210,7 @@ impl MlDsa65 {
 impl SignatureScheme for MlDsa65 {
     const ID: u16 = 0x0606;
 
-    type PrivateKey = SecretBytes<4032>;
+    type PrivateKey = [u8; 4032];
     type PublicKey = [u8; 1952];
     type Signature = [u8; 3309];
 
@@ -244,17 +240,15 @@ impl SignatureScheme for MlDsa65 {
 pub struct MlDsa87;
 
 impl MlDsa87 {
-    pub fn generate_key_pair(
-        rng: &mut impl CryptoRng,
-    ) -> Result<(SecretBytes<4896>, [u8; 2592]), Error> {
-        let mut private_key = SecretBytes::new();
-        let public_key = MlDsa87Core::generate_key_pair(rng, private_key.get_mut())?;
+    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 4896], [u8; 2592]), Error> {
+        let mut private_key = [0u8; 4896];
+        let public_key = MlDsa87Core::generate_key_pair(rng, &mut private_key)?;
         Ok((private_key, public_key))
     }
 
-    pub fn key_pair(seed: &[u8; 32]) -> (SecretBytes<4896>, [u8; 2592]) {
-        let mut private_key = SecretBytes::new();
-        let public_key = MlDsa87Core::key_pair(seed, private_key.get_mut());
+    pub fn key_pair(seed: &[u8; 32]) -> ([u8; 4896], [u8; 2592]) {
+        let mut private_key = [0u8; 4896];
+        let public_key = MlDsa87Core::key_pair(seed, &mut private_key);
         (private_key, public_key)
     }
 
@@ -326,7 +320,7 @@ impl MlDsa87 {
 impl SignatureScheme for MlDsa87 {
     const ID: u16 = 0x0607;
 
-    type PrivateKey = SecretBytes<4896>;
+    type PrivateKey = [u8; 4896];
     type PublicKey = [u8; 2592];
     type Signature = [u8; 4627];
 
@@ -361,17 +355,15 @@ impl<P> MlDsa44With<P>
 where
     P: KeccakPermutation,
 {
-    pub fn generate_key_pair(
-        rng: &mut impl CryptoRng,
-    ) -> Result<(SecretBytes<2560>, [u8; 1312]), Error> {
-        let mut private_key = SecretBytes::new();
-        let public_key = MlDsa44WithCore::<P>::generate_key_pair(rng, private_key.get_mut())?;
+    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 2560], [u8; 1312]), Error> {
+        let mut private_key = [0u8; 2560];
+        let public_key = MlDsa44WithCore::<P>::generate_key_pair(rng, &mut private_key)?;
         Ok((private_key, public_key))
     }
 
-    pub fn key_pair(seed: &[u8; 32]) -> (SecretBytes<2560>, [u8; 1312]) {
-        let mut private_key = SecretBytes::new();
-        let public_key = MlDsa44WithCore::<P>::key_pair(seed, private_key.get_mut());
+    pub fn key_pair(seed: &[u8; 32]) -> ([u8; 2560], [u8; 1312]) {
+        let mut private_key = [0u8; 2560];
+        let public_key = MlDsa44WithCore::<P>::key_pair(seed, &mut private_key);
         (private_key, public_key)
     }
 
@@ -447,7 +439,7 @@ where
 {
     const ID: u16 = 0x0605;
 
-    type PrivateKey = SecretBytes<2560>;
+    type PrivateKey = [u8; 2560];
     type PublicKey = [u8; 1312];
     type Signature = [u8; 2420];
 
@@ -482,17 +474,15 @@ impl<P> MlDsa65With<P>
 where
     P: KeccakPermutation,
 {
-    pub fn generate_key_pair(
-        rng: &mut impl CryptoRng,
-    ) -> Result<(SecretBytes<4032>, [u8; 1952]), Error> {
-        let mut private_key = SecretBytes::new();
-        let public_key = MlDsa65WithCore::<P>::generate_key_pair(rng, private_key.get_mut())?;
+    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 4032], [u8; 1952]), Error> {
+        let mut private_key = [0u8; 4032];
+        let public_key = MlDsa65WithCore::<P>::generate_key_pair(rng, &mut private_key)?;
         Ok((private_key, public_key))
     }
 
-    pub fn key_pair(seed: &[u8; 32]) -> (SecretBytes<4032>, [u8; 1952]) {
-        let mut private_key = SecretBytes::new();
-        let public_key = MlDsa65WithCore::<P>::key_pair(seed, private_key.get_mut());
+    pub fn key_pair(seed: &[u8; 32]) -> ([u8; 4032], [u8; 1952]) {
+        let mut private_key = [0u8; 4032];
+        let public_key = MlDsa65WithCore::<P>::key_pair(seed, &mut private_key);
         (private_key, public_key)
     }
 
@@ -568,7 +558,7 @@ where
 {
     const ID: u16 = 0x0606;
 
-    type PrivateKey = SecretBytes<4032>;
+    type PrivateKey = [u8; 4032];
     type PublicKey = [u8; 1952];
     type Signature = [u8; 3309];
 
@@ -603,17 +593,15 @@ impl<P> MlDsa87With<P>
 where
     P: KeccakPermutation,
 {
-    pub fn generate_key_pair(
-        rng: &mut impl CryptoRng,
-    ) -> Result<(SecretBytes<4896>, [u8; 2592]), Error> {
-        let mut private_key = SecretBytes::new();
-        let public_key = MlDsa87WithCore::<P>::generate_key_pair(rng, private_key.get_mut())?;
+    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 4896], [u8; 2592]), Error> {
+        let mut private_key = [0u8; 4896];
+        let public_key = MlDsa87WithCore::<P>::generate_key_pair(rng, &mut private_key)?;
         Ok((private_key, public_key))
     }
 
-    pub fn key_pair(seed: &[u8; 32]) -> (SecretBytes<4896>, [u8; 2592]) {
-        let mut private_key = SecretBytes::new();
-        let public_key = MlDsa87WithCore::<P>::key_pair(seed, private_key.get_mut());
+    pub fn key_pair(seed: &[u8; 32]) -> ([u8; 4896], [u8; 2592]) {
+        let mut private_key = [0u8; 4896];
+        let public_key = MlDsa87WithCore::<P>::key_pair(seed, &mut private_key);
         (private_key, public_key)
     }
 
@@ -689,7 +677,7 @@ where
 {
     const ID: u16 = 0x0607;
 
-    type PrivateKey = SecretBytes<4896>;
+    type PrivateKey = [u8; 4896];
     type PublicKey = [u8; 2592];
     type Signature = [u8; 4627];
 
@@ -952,9 +940,9 @@ where
         rng: &mut impl CryptoRng,
         private_key: &mut P::PrivateKey,
     ) -> Result<P::PublicKey, Error> {
-        let mut seed = Secret::from(P::Seed::new());
-        rng.fill(seed.get_mut().as_mut())?;
-        Ok(Self::key_pair(seed.get(), private_key))
+        let mut seed = P::Seed::new();
+        rng.fill(seed.as_mut())?;
+        Ok(Self::key_pair(&seed, private_key))
     }
 
     pub fn key_pair(seed: &P::Seed, private_key: &mut P::PrivateKey) -> P::PublicKey {
@@ -965,15 +953,15 @@ where
 
     pub fn public_key(private_key: &P::PrivateKey) -> P::PublicKey {
         let [rho, _, _, s1_bytes, s2_bytes, _] = Self::sk_parts(private_key.as_ref());
-        let mut s1 = Secret::from([[0i32; 256]; L]);
-        let mut s2 = Secret::from([[0i32; 256]; K]);
-        Self::unpack_s(s1_bytes, s1.get_mut());
-        Self::unpack_s(s2_bytes, s2.get_mut());
-        let mut t = Secret::from([[0i32; 256]; K]);
-        Self::compute_t(rho, s1.get_mut(), s2.get(), t.get_mut());
+        let mut s1 = [[0i32; 256]; L];
+        let mut s2 = [[0i32; 256]; K];
+        Self::unpack_s(s1_bytes, &mut s1);
+        Self::unpack_s(s2_bytes, &mut s2);
+        let mut t = [[0i32; 256]; K];
+        Self::compute_t(rho, &mut s1, &s2, &mut t);
         let mut t1 = [0i32; 256];
         let mut pk = P::PublicKey::new();
-        Self::pk_encode(rho, t.get_mut(), &mut t1, pk.as_mut());
+        Self::pk_encode(rho, &mut t, &mut t1, pk.as_mut());
         pk
     }
 
@@ -982,13 +970,13 @@ where
         message: &[u8],
         rng: &mut impl CryptoRng,
     ) -> Result<P::Signature, Error> {
-        let mut rnd = Secret::from([0u8; 32]);
+        let mut rnd = [0u8; 32];
         rng.fill(rnd.as_mut())?;
         let mut signature = P::Signature::new();
         Self::sign_internal(
             private_key.as_ref(),
             &[&[0, 0], message],
-            rnd.get(),
+            &rnd,
             signature.as_mut(),
         );
         Ok(signature)
@@ -1012,13 +1000,13 @@ where
         rng: &mut impl CryptoRng,
     ) -> Result<P::Signature, Error> {
         let domain = Self::domain(context).ok_or(Error::Misuse)?;
-        let mut rnd = Secret::from([0u8; 32]);
+        let mut rnd = [0u8; 32];
         rng.fill(rnd.as_mut())?;
         let mut signature = P::Signature::new();
         Self::sign_internal(
             private_key.as_ref(),
             &[&domain, context, message],
-            rnd.get(),
+            &rnd,
             signature.as_mut(),
         );
         Ok(signature)
@@ -1046,10 +1034,10 @@ where
         mu: &[u8; 64],
         rng: &mut impl CryptoRng,
     ) -> Result<P::Signature, Error> {
-        let mut rnd = Secret::from([0u8; 32]);
+        let mut rnd = [0u8; 32];
         rng.fill(rnd.as_mut())?;
         let mut signature = P::Signature::new();
-        Self::sign_internal_mu(private_key.as_ref(), mu, rnd.get(), signature.as_mut());
+        Self::sign_internal_mu(private_key.as_ref(), mu, &rnd, signature.as_mut());
         Ok(signature)
     }
 
@@ -1103,27 +1091,27 @@ where
 
     // Algorithm 6
     fn key_gen_internal(xi: &[u8], pk: &mut [u8], sk: &mut [u8]) {
-        let mut seeds = Secret::from([0u8; 128]);
+        let mut seeds = [0u8; 128];
         let mut xof = H::new();
         xof.update(xi);
         xof.update(&[K as u8, L as u8]);
         xof.finalize_into(seeds.as_mut());
-        let (rho, rest) = seeds.get().split_at(32);
+        let (rho, rest) = seeds.split_at(32);
         let (rho_prime, k) = rest.split_at(64);
-        let mut s1 = Secret::from([[0i32; 256]; L]);
-        let mut s2 = Secret::from([[0i32; 256]; K]);
-        Self::expand_s(rho_prime, s1.get_mut(), s2.get_mut());
+        let mut s1 = [[0i32; 256]; L];
+        let mut s2 = [[0i32; 256]; K];
+        Self::expand_s(rho_prime, &mut s1, &mut s2);
         let [rho_bytes, k_bytes, tr_bytes, s1_bytes, s2_bytes, t0_bytes] = Self::sk_parts_mut(sk);
         rho_bytes.copy_from_slice(rho);
         k_bytes.copy_from_slice(k);
-        Self::pack_s(s1.get(), s1_bytes);
-        Self::pack_s(s2.get(), s2_bytes);
-        let mut t = Secret::from([[0i32; 256]; K]);
-        Self::compute_t(rho, s1.get_mut(), s2.get(), t.get_mut());
+        Self::pack_s(&s1, s1_bytes);
+        Self::pack_s(&s2, s2_bytes);
+        let mut t = [[0i32; 256]; K];
+        Self::compute_t(rho, &mut s1, &s2, &mut t);
         let mut t1 = [0i32; 256];
-        Self::pk_encode(rho, t.get_mut(), &mut t1, pk);
+        Self::pk_encode(rho, &mut t, &mut t1, pk);
         H::digest(pk, tr_bytes);
-        Self::pack_t0(t.get(), t0_bytes);
+        Self::pack_t0(&t, t0_bytes);
     }
 
     fn compute_t(
@@ -1159,13 +1147,13 @@ where
     #[allow(clippy::too_many_lines)]
     fn sign_internal_mu(sk: &[u8], mu: &[u8; 64], rnd: &[u8], signature: &mut [u8]) {
         let [rho, k, _, s1_bytes, s2_bytes, t0_bytes] = Self::sk_parts(sk);
-        let mut product = Secret::from([0i32; 256]);
-        let mut operand = Secret::from([0i32; 256]);
-        let mut s1_hat = Secret::from([[0u8; 768]; L]);
-        let mut s2_hat = Secret::from([[0u8; 768]; K]);
-        Self::unpack_s_ntt(s1_bytes, product.get_mut(), s1_hat.get_mut());
-        Self::unpack_s_ntt(s2_bytes, product.get_mut(), s2_hat.get_mut());
-        let mut rho_double_prime = Secret::from([0u8; 64]);
+        let mut product = [0i32; 256];
+        let mut operand = [0i32; 256];
+        let mut s1_hat = [[0u8; 768]; L];
+        let mut s2_hat = [[0u8; 768]; K];
+        Self::unpack_s_ntt(s1_bytes, &mut product, &mut s1_hat);
+        Self::unpack_s_ntt(s2_bytes, &mut product, &mut s2_hat);
+        let mut rho_double_prime = [0u8; 64];
         let mut xof = H::new();
         xof.update(k);
         xof.update(rnd);
@@ -1174,58 +1162,58 @@ where
         let mut a_hat = [[[0u8; 768]; L]; K];
         Self::expand_a(rho, &mut a_hat);
         let mut kappa = 0;
-        let mut z = Secret::from([[0i32; 256]; L]);
-        let mut w = Secret::from([[0i32; 256]; K]);
-        let mut w1_bytes = Secret::from([0u8; 192]);
+        let mut z = [[0i32; 256]; L];
+        let mut w = [[0i32; 256]; K];
+        let mut w1_bytes = [0u8; 192];
         let w1_size = Self::packed_size(Self::W1_BOUND);
-        let mut c_tilde = Secret::from([0u8; 64]);
-        let mut c_hat = Secret::from([0i32; 256]);
-        let mut h = Secret::from([[0u8; 32]; K]);
-        let mut negated_ct0 = Secret::from([0i32; 256]);
-        let mut r = Secret::from([0i32; 256]);
-        let mut hints = Secret::from([0u8; 256]);
+        let mut c_tilde = [0u8; 64];
+        let mut c_hat = [0i32; 256];
+        let mut h = [[0u8; 32]; K];
+        let mut negated_ct0 = [0i32; 256];
+        let mut r = [0i32; 256];
+        let mut hints = [0u8; 256];
         let t0_size = Self::packed_size((1 << Self::D) - 1);
         loop {
-            Self::expand_mask(rho_double_prime.get(), kappa, z.get_mut());
+            Self::expand_mask(&rho_double_prime, kappa, &mut z);
             kappa += L as u16;
-            for y in z.get_mut() {
+            for y in &mut z {
                 A::reduce_poly(y);
                 A::ntt(y);
             }
-            Self::matrix_vector_ntt(&a_hat, z.get(), w.get_mut());
+            Self::matrix_vector_ntt(&a_hat, &z, &mut w);
             let mut xof = H::new();
             xof.update(mu);
-            for w in w.get_mut() {
+            for w in &mut w {
                 A::inverse_ntt(w);
-                let w1 = product.get_mut();
+                let w1 = &mut product;
                 Self::high_bits(w, w1);
                 Self::simple_bit_pack(w1, Self::W1_BOUND, &mut w1_bytes[..w1_size]);
                 xof.update(&w1_bytes[..w1_size]);
             }
             xof.finalize_into(&mut c_tilde[..P::LAMBDA / 4]);
-            Self::sample_in_ball(&c_tilde[..P::LAMBDA / 4], c_hat.get_mut());
-            A::reduce_poly(c_hat.get_mut());
-            A::ntt(c_hat.get_mut());
-            for (z, s1) in z.get_mut().iter_mut().zip(s1_hat.get()) {
-                Self::unpack_poly(s1, operand.get_mut());
-                A::multiply_ntt(c_hat.get(), operand.get(), product.get_mut());
-                Self::add_ntt(z, product.get());
+            Self::sample_in_ball(&c_tilde[..P::LAMBDA / 4], &mut c_hat);
+            A::reduce_poly(&mut c_hat);
+            A::ntt(&mut c_hat);
+            for (z, s1) in z.iter_mut().zip(&s1_hat) {
+                Self::unpack_poly(s1, &mut operand);
+                A::multiply_ntt(&c_hat, &operand, &mut product);
+                Self::add_ntt(z, &product);
                 A::inverse_ntt(z);
             }
-            if Self::norm_exceeds(z.get(), P::GAMMA1 - P::BETA) {
+            if Self::norm_exceeds(&z, P::GAMMA1 - P::BETA) {
                 continue;
             }
-            for (w, s2) in w.get_mut().iter_mut().zip(s2_hat.get()) {
-                Self::unpack_poly(s2, operand.get_mut());
-                A::multiply_ntt(c_hat.get(), operand.get(), product.get_mut());
-                A::inverse_ntt(product.get_mut());
-                for (w, &cs2) in w.iter_mut().zip(product.get()) {
+            for (w, s2) in w.iter_mut().zip(&s2_hat) {
+                Self::unpack_poly(s2, &mut operand);
+                A::multiply_ntt(&c_hat, &operand, &mut product);
+                A::inverse_ntt(&mut product);
+                for (w, &cs2) in w.iter_mut().zip(&product) {
                     *w -= cs2;
                 }
             }
             let mut r0_bound = Choice::FALSE;
-            for w in w.get() {
-                let r0 = operand.get_mut();
+            for w in &w {
+                let r0 = &mut operand;
                 Self::low_bits(w, r0);
                 A::reduce_poly(r0);
                 r0_bound |= Self::norm_exceeds_poly(r0, P::GAMMA2 - P::BETA);
@@ -1235,18 +1223,13 @@ where
             }
             let mut ones = 0;
             let mut ct0_bound = Choice::FALSE;
-            for ((h, t0), w) in h
-                .get_mut()
-                .iter_mut()
-                .zip(t0_bytes.chunks_exact(t0_size))
-                .zip(w.get())
-            {
-                let t0_hat = operand.get_mut();
+            for ((h, t0), w) in h.iter_mut().zip(t0_bytes.chunks_exact(t0_size)).zip(&w) {
+                let t0_hat = &mut operand;
                 Self::bit_unpack(t0, (1 << (Self::D - 1)) - 1, 1 << (Self::D - 1), t0_hat);
                 A::reduce_poly(t0_hat);
                 A::ntt(t0_hat);
-                let ct0 = product.get_mut();
-                A::multiply_ntt(c_hat.get(), t0_hat, ct0);
+                let ct0 = &mut product;
+                A::multiply_ntt(&c_hat, t0_hat, ct0);
                 A::inverse_ntt(ct0);
                 *h = [0; 32];
                 negated_ct0.copy_from_slice(ct0);
@@ -1255,8 +1238,8 @@ where
                     *r += *z;
                     *z = -*z;
                 }
-                hints.wipe();
-                Self::make_hint(negated_ct0.get(), r.get()).assign_with(hints.get_mut(), |_| 1);
+                hints.fill(0);
+                Self::make_hint(&negated_ct0, &r).assign_with(&mut hints, |_| 1);
                 for (j, &hint) in hints.iter().enumerate() {
                     h[j / 8] |= hint << (j % 8);
                     ones += usize::from(hint);
@@ -1267,10 +1250,10 @@ where
                 break;
             }
         }
-        for z in z.get_mut() {
+        for z in &mut z {
             Self::centered(z);
         }
-        Self::sig_encode(&c_tilde[..P::LAMBDA / 4], z.get(), h.get(), signature);
+        Self::sig_encode(&c_tilde[..P::LAMBDA / 4], &z, &h, signature);
     }
 
     // Algorithm 8
@@ -1568,14 +1551,14 @@ where
         let mut xof = H::new();
         xof.update(rho);
         let mut reader = xof.finalize_xof();
-        let mut s = Secret::from([0u8; 8]);
-        reader.read(s.get_mut());
-        let h = u64::from_le_bytes(*s.get());
-        let mut j = Secret::from([0u8; 1]);
+        let mut s = [0u8; 8];
+        reader.read(&mut s);
+        let h = u64::from_le_bytes(s);
+        let mut j = [0u8; 1];
         for i in 256 - P::TAU..256 {
-            reader.read(j.get_mut());
+            reader.read(&mut j);
             while usize::from(j[0]) > i {
-                reader.read(j.get_mut());
+                reader.read(&mut j);
             }
             let sign = 1 - 2 * ((h >> (i + P::TAU - 256)) & 1) as i32;
             let mut swapped = 0;
@@ -1617,10 +1600,9 @@ where
         let mut reader = xof.finalize_xof();
         let mut j = 0;
         while j < 256 {
-            let mut block = Secret::from([0u8; 136]);
+            let mut block = [0u8; 136];
             reader.read(block.as_mut());
             let coefficients = block
-                .get()
                 .iter()
                 .flat_map(|&z| {
                     [
@@ -1662,7 +1644,7 @@ where
     // Algorithm 34
     fn expand_mask(rho: &[u8], mu: u16, y: &mut [[i32; 256]; L]) {
         let c = 1 + Self::bitlen(P::GAMMA1 - 1);
-        let mut v = Secret::from([0u8; 640]);
+        let mut v = [0u8; 640];
         for (r, y) in y.iter_mut().enumerate() {
             let mut xof = H::new();
             xof.update(rho);
@@ -1714,14 +1696,14 @@ where
 
     // Algorithm 39
     fn make_hint(z: &[i32; 256], r: &[i32; 256]) -> Choices<256> {
-        let mut r_plus_z = Secret::from(*r);
+        let mut r_plus_z = *r;
         for (r_plus_z, z) in r_plus_z.iter_mut().zip(z) {
             *r_plus_z += z;
         }
-        let mut high = Secret::from([0i32; 256]);
-        let mut high_plus_z = Secret::from([0i32; 256]);
-        Self::high_bits(r, high.get_mut());
-        Self::high_bits(r_plus_z.get(), high_plus_z.get_mut());
+        let mut high = [0i32; 256];
+        let mut high_plus_z = [0i32; 256];
+        Self::high_bits(r, &mut high);
+        Self::high_bits(&r_plus_z, &mut high_plus_z);
         !Choices::eq(|i| high[i], |i| high_plus_z[i])
     }
 

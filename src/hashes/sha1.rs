@@ -1,11 +1,11 @@
 use crate::{
-    memory::{Block, Secret},
+    memory::Block,
     traits::{HashFunction, Hasher, Sealed},
 };
 
 #[derive(Clone)]
 pub struct Sha1 {
-    h: Secret<[u32; 5]>,
+    h: [u32; 5],
     block: Block<64>,
     total_size: u64,
 }
@@ -19,7 +19,7 @@ impl Sha1 {
 
     pub fn new() -> Self {
         Self {
-            h: Secret::from([0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0]),
+            h: [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0],
             block: Block::<64>::new(),
             total_size: 0,
         }
@@ -27,7 +27,7 @@ impl Sha1 {
 
     pub fn update(&mut self, message: &[u8]) {
         if let Some((head, tail)) = self.block.blocks(message) {
-            self.process_block(head.get());
+            self.process_block(&head);
             for block in tail {
                 self.process_block(block);
             }
@@ -104,9 +104,9 @@ impl Hasher for Sha1 {
 
 impl Sha1 {
     fn process_block(&mut self, block: &[u8]) {
-        let mut words = Secret::from([0u32; 80]);
-        Self::schedule(block, words.get_mut());
-        self.compress(words.get());
+        let mut words = [0u32; 80];
+        Self::schedule(block, &mut words);
+        self.compress(&words);
         self.total_size += block.len() as u64;
     }
 

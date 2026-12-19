@@ -10,10 +10,7 @@ use {
         hashes::{KeccakF1600, Sha3_256With, Sha3_512With, Shake128With, Shake256With},
         kems::{MlKem, MlKem768Params, MlKemNtt},
         key_exchange::Ecdh,
-        memory::{Secret, SecretBytes},
-        traits::{
-            self, ByteArray, CryptoRng, EllipticCurve, KeccakPermutation, MlKemArithmetic, Sealed,
-        },
+        traits::{self, CryptoRng, EllipticCurve, KeccakPermutation, MlKemArithmetic, Sealed},
     },
     core::marker::PhantomData,
 };
@@ -21,17 +18,15 @@ use {
 pub struct XWing;
 
 impl XWing {
-    pub fn generate_key_pair(
-        rng: &mut impl CryptoRng,
-    ) -> Result<(SecretBytes<32>, [u8; 1216]), Error> {
-        let mut private_key = SecretBytes::new();
-        let public_key = XWingCore::generate_key_pair(rng, private_key.get_mut())?;
+    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 32], [u8; 1216]), Error> {
+        let mut private_key = [0u8; 32];
+        let public_key = XWingCore::generate_key_pair(rng, &mut private_key)?;
         Ok((private_key, public_key))
     }
 
-    pub fn key_pair(seed: &[u8; 32]) -> (SecretBytes<32>, [u8; 1216]) {
-        let mut private_key = SecretBytes::new();
-        let public_key = XWingCore::key_pair(seed, private_key.get_mut());
+    pub fn key_pair(seed: &[u8; 32]) -> ([u8; 32], [u8; 1216]) {
+        let mut private_key = [0u8; 32];
+        let public_key = XWingCore::key_pair(seed, &mut private_key);
         (private_key, public_key)
     }
 
@@ -42,15 +37,15 @@ impl XWing {
     pub fn encapsulate(
         public_key: &[u8; 1216],
         rng: &mut impl CryptoRng,
-    ) -> Result<(SecretBytes<32>, [u8; 1120]), Error> {
-        let mut shared_secret = SecretBytes::new();
-        let ciphertext = XWingCore::encapsulate(public_key, rng, shared_secret.get_mut())?;
+    ) -> Result<([u8; 32], [u8; 1120]), Error> {
+        let mut shared_secret = [0u8; 32];
+        let ciphertext = XWingCore::encapsulate(public_key, rng, &mut shared_secret)?;
         Ok((shared_secret, ciphertext))
     }
 
-    pub fn decapsulate(private_key: &[u8; 32], ciphertext: &[u8; 1120]) -> SecretBytes<32> {
-        let mut shared_secret = SecretBytes::new();
-        XWingCore::decapsulate(private_key, ciphertext, shared_secret.get_mut());
+    pub fn decapsulate(private_key: &[u8; 32], ciphertext: &[u8; 1120]) -> [u8; 32] {
+        let mut shared_secret = [0u8; 32];
+        XWingCore::decapsulate(private_key, ciphertext, &mut shared_secret);
         shared_secret
     }
 }
@@ -58,11 +53,11 @@ impl XWing {
 impl traits::Kem for XWing {
     const ID: u16 = 0x0304;
 
-    type Seed = SecretBytes<32>;
-    type PrivateKey = SecretBytes<32>;
+    type Seed = [u8; 32];
+    type PrivateKey = [u8; 32];
     type PublicKey = [u8; 1216];
     type Ciphertext = [u8; 1120];
-    type SharedSecret = SecretBytes<32>;
+    type SharedSecret = [u8; 32];
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
@@ -102,17 +97,15 @@ where
     B: FieldArithmetic<Bytes = [u8; 32]>,
     P: KeccakPermutation,
 {
-    pub fn generate_key_pair(
-        rng: &mut impl CryptoRng,
-    ) -> Result<(SecretBytes<32>, [u8; 1216]), Error> {
-        let mut private_key = SecretBytes::new();
-        let public_key = XWingWithCore::<B, P>::generate_key_pair(rng, private_key.get_mut())?;
+    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 32], [u8; 1216]), Error> {
+        let mut private_key = [0u8; 32];
+        let public_key = XWingWithCore::<B, P>::generate_key_pair(rng, &mut private_key)?;
         Ok((private_key, public_key))
     }
 
-    pub fn key_pair(seed: &[u8; 32]) -> (SecretBytes<32>, [u8; 1216]) {
-        let mut private_key = SecretBytes::new();
-        let public_key = XWingWithCore::<B, P>::key_pair(seed, private_key.get_mut());
+    pub fn key_pair(seed: &[u8; 32]) -> ([u8; 32], [u8; 1216]) {
+        let mut private_key = [0u8; 32];
+        let public_key = XWingWithCore::<B, P>::key_pair(seed, &mut private_key);
         (private_key, public_key)
     }
 
@@ -123,16 +116,15 @@ where
     pub fn encapsulate(
         public_key: &[u8; 1216],
         rng: &mut impl CryptoRng,
-    ) -> Result<(SecretBytes<32>, [u8; 1120]), Error> {
-        let mut shared_secret = SecretBytes::new();
-        let ciphertext =
-            XWingWithCore::<B, P>::encapsulate(public_key, rng, shared_secret.get_mut())?;
+    ) -> Result<([u8; 32], [u8; 1120]), Error> {
+        let mut shared_secret = [0u8; 32];
+        let ciphertext = XWingWithCore::<B, P>::encapsulate(public_key, rng, &mut shared_secret)?;
         Ok((shared_secret, ciphertext))
     }
 
-    pub fn decapsulate(private_key: &[u8; 32], ciphertext: &[u8; 1120]) -> SecretBytes<32> {
-        let mut shared_secret = SecretBytes::new();
-        XWingWithCore::<B, P>::decapsulate(private_key, ciphertext, shared_secret.get_mut());
+    pub fn decapsulate(private_key: &[u8; 32], ciphertext: &[u8; 1120]) -> [u8; 32] {
+        let mut shared_secret = [0u8; 32];
+        XWingWithCore::<B, P>::decapsulate(private_key, ciphertext, &mut shared_secret);
         shared_secret
     }
 }
@@ -145,11 +137,11 @@ where
 {
     const ID: u16 = 0x0304;
 
-    type Seed = SecretBytes<32>;
-    type PrivateKey = SecretBytes<32>;
+    type Seed = [u8; 32];
+    type PrivateKey = [u8; 32];
     type PublicKey = [u8; 1216];
     type Ciphertext = [u8; 1120];
-    type SharedSecret = SecretBytes<32>;
+    type SharedSecret = [u8; 32];
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
@@ -228,9 +220,9 @@ where
         rng: &mut impl CryptoRng,
         shared_secret: &mut [u8; 32],
     ) -> Result<[u8; 1120], Error> {
-        let mut eseed = Secret::from([0u8; 64]);
-        rng.fill(eseed.get_mut())?;
-        Self::encapsulate_derand(public_key, eseed.get(), shared_secret)
+        let mut eseed = [0u8; 64];
+        rng.fill(&mut eseed)?;
+        Self::encapsulate_derand(public_key, &eseed, shared_secret)
     }
 
     pub(crate) fn decapsulate(
@@ -244,11 +236,11 @@ where
             .try_into()
             .expect("X25519 ciphertext is 32 bytes");
         let ml_kem_shared_secret =
-            Kem::<A, P>::decaps_internal(ml_kem_private_key.get(), ml_kem_ciphertext);
-        let x25519_shared_secret = Self::x25519(x25519_private_key.get(), x25519_ciphertext);
+            Kem::<A, P>::decaps_internal(&ml_kem_private_key, ml_kem_ciphertext);
+        let x25519_shared_secret = Self::x25519(&x25519_private_key, x25519_ciphertext);
         Self::combine(
-            ml_kem_shared_secret.get(),
-            x25519_shared_secret.get(),
+            &ml_kem_shared_secret,
+            &x25519_shared_secret,
             x25519_ciphertext,
             &public_key[1184..],
             shared_secret,
@@ -269,17 +261,17 @@ where
         }
         let (m, x25519_ephemeral_key) = eseed.split_at(32);
         let x25519_ephemeral_key = {
-            let mut key = Secret::from([0u8; 32]);
+            let mut key = [0u8; 32];
             key.copy_from_slice(x25519_ephemeral_key);
             key
         };
-        let x25519_ciphertext = Self::x25519_public_key(x25519_ephemeral_key.get());
-        let x25519_shared_secret = Self::x25519(x25519_ephemeral_key.get(), &x25519_public_key);
+        let x25519_ciphertext = Self::x25519_public_key(&x25519_ephemeral_key);
+        let x25519_shared_secret = Self::x25519(&x25519_ephemeral_key, &x25519_public_key);
         let (ml_kem_shared_secret, ml_kem_ciphertext) =
             Kem::<A, P>::encaps_internal(ml_kem_public_key, m);
         Self::combine(
-            ml_kem_shared_secret.get(),
-            x25519_shared_secret.get(),
+            &ml_kem_shared_secret,
+            &x25519_shared_secret,
             &x25519_ciphertext,
             &x25519_public_key,
             shared_secret,
@@ -290,19 +282,19 @@ where
         Ok(ciphertext)
     }
 
-    fn expand(seed: &[u8; 32]) -> (Secret<[u8; 2400]>, Secret<[u8; 32]>, [u8; 1216]) {
-        let mut expanded = Secret::from([0u8; 96]);
-        Shake256With::<P>::digest(seed, expanded.get_mut());
-        let (ml_kem_seed, x25519_private_key) = expanded.get().split_at(64);
+    fn expand(seed: &[u8; 32]) -> ([u8; 2400], [u8; 32], [u8; 1216]) {
+        let mut expanded = [0u8; 96];
+        Shake256With::<P>::digest(seed, &mut expanded);
+        let (ml_kem_seed, x25519_private_key) = expanded.split_at(64);
         let ml_kem_seed = ml_kem_seed.try_into().expect("ML-KEM seed is 64 bytes");
         let x25519_private_key = {
-            let mut key = Secret::from([0u8; 32]);
+            let mut key = [0u8; 32];
             key.copy_from_slice(x25519_private_key);
             key
         };
-        let mut ml_kem_private_key = Secret::from([0u8; 2400]);
-        let ml_kem_public_key = Kem::<A, P>::key_pair(ml_kem_seed, ml_kem_private_key.get_mut());
-        let x25519_public_key = Self::x25519_public_key(x25519_private_key.get());
+        let mut ml_kem_private_key = [0u8; 2400];
+        let ml_kem_public_key = Kem::<A, P>::key_pair(ml_kem_seed, &mut ml_kem_private_key);
+        let x25519_public_key = Self::x25519_public_key(&x25519_private_key);
         let mut public_key = [0u8; 1216];
         public_key[..1184].copy_from_slice(&ml_kem_public_key);
         public_key[1184..].copy_from_slice(&x25519_public_key);
@@ -313,10 +305,10 @@ where
         Ecdh::<C>::public_key(private_key).expect("every X25519 private key has a public key")
     }
 
-    fn x25519(private_key: &[u8; 32], public_key: &[u8; 32]) -> Secret<[u8; 32]> {
-        let mut shared_secret = Secret::from([0u8; 32]);
-        if Ecdh::<C>::key_exchange(private_key, public_key, shared_secret.get_mut()).is_err() {
-            *shared_secret.get_mut() = [0u8; 32];
+    fn x25519(private_key: &[u8; 32], public_key: &[u8; 32]) -> [u8; 32] {
+        let mut shared_secret = [0u8; 32];
+        if Ecdh::<C>::key_exchange(private_key, public_key, &mut shared_secret).is_err() {
+            shared_secret = [0u8; 32];
         }
         shared_secret
     }

@@ -1,11 +1,4 @@
-use crate::{
-    Error,
-    aeads::Aead,
-    ciphers::XSalsa20,
-    macs::Poly1305,
-    memory::SecretBytes,
-    traits::{ByteArray, CryptoRng},
-};
+use crate::{Error, aeads::Aead, ciphers::XSalsa20, macs::Poly1305, traits::CryptoRng};
 
 pub struct XSalsa20Poly1305;
 
@@ -27,9 +20,9 @@ impl XSalsa20Poly1305 {
         XSalsa20Poly1305Core::decrypt(key, nonce, None, message, tag)
     }
 
-    pub fn generate_key(rng: &mut impl CryptoRng) -> Result<SecretBytes<32>, Error> {
-        let mut key = SecretBytes::new();
-        XSalsa20Poly1305Core::generate_key(rng, key.get_mut())?;
+    pub fn generate_key(rng: &mut impl CryptoRng) -> Result<[u8; 32], Error> {
+        let mut key = [0u8; 32];
+        XSalsa20Poly1305Core::generate_key(rng, &mut key)?;
         Ok(key)
     }
 

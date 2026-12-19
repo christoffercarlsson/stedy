@@ -1,7 +1,6 @@
 use {
     crate::{
         constant_time::Choice,
-        memory::{Secret, wipe},
         traits::{EdwardsScalar, MontgomeryFormParams},
     },
     core::ops::{Add, AddAssign, Mul, MulAssign, Neg},
@@ -39,7 +38,7 @@ impl MontgomeryFormParams<4> for Scalar25519Params {
 }
 
 #[derive(Clone)]
-pub struct Scalar25519(Secret<Scalar25519Inner>);
+pub struct Scalar25519(Scalar25519Inner);
 
 const ORDER: [u8; 32] = [
     237, 211, 245, 92, 26, 99, 18, 88, 214, 156, 247, 162, 222, 249, 222, 20, 0, 0, 0, 0, 0, 0, 0,
@@ -60,13 +59,13 @@ impl Add for Scalar25519 {
     type Output = Self;
 
     fn add(self, rhs: Self) -> Self::Output {
-        Self(Secret::from((*self.0.get()).add(*rhs.0.get())))
+        Self((self.0).add(rhs.0))
     }
 }
 
 impl AddAssign for Scalar25519 {
     fn add_assign(&mut self, rhs: Self) {
-        *self = Self(Secret::from((*self.0.get()).add(*rhs.0.get())));
+        *self = Self((self.0).add(rhs.0));
     }
 }
 
@@ -74,13 +73,13 @@ impl Mul for Scalar25519 {
     type Output = Self;
 
     fn mul(self, rhs: Self) -> Self::Output {
-        Self(Secret::from((*self.0.get()).mul(*rhs.0.get())))
+        Self((self.0).mul(rhs.0))
     }
 }
 
 impl MulAssign for Scalar25519 {
     fn mul_assign(&mut self, rhs: Self) {
-        *self = Self(Secret::from((*self.0.get()).mul(*rhs.0.get())));
+        *self = Self((self.0).mul(rhs.0));
     }
 }
 
@@ -88,13 +87,13 @@ impl Neg for Scalar25519 {
     type Output = Self;
 
     fn neg(self) -> Self::Output {
-        Self(Secret::from((*self.0.get()).neg()))
+        Self((self.0).neg())
     }
 }
 
 impl From<&[u8; 32]> for Scalar25519 {
     fn from(value: &[u8; 32]) -> Self {
-        Self(Secret::from(Scalar25519Inner::from_le_bytes(value)))
+        Self(Scalar25519Inner::from_le_bytes(value))
     }
 }
 
@@ -106,7 +105,7 @@ impl From<[u8; 32]> for Scalar25519 {
 
 impl From<&[u8; 64]> for Scalar25519 {
     fn from(value: &[u8; 64]) -> Self {
-        Self(Secret::from(Scalar25519Inner::from_wide_le_bytes(value)))
+        Self(Scalar25519Inner::from_wide_le_bytes(value))
     }
 }
 
@@ -118,13 +117,13 @@ impl From<[u8; 64]> for Scalar25519 {
 
 impl From<Scalar25519> for [u8; 32] {
     fn from(value: Scalar25519) -> Self {
-        value.0.get().to_le_bytes()
+        value.0.to_le_bytes()
     }
 }
 
 impl From<&Scalar25519> for [u8; 32] {
     fn from(value: &Scalar25519) -> Self {
-        value.0.get().to_le_bytes()
+        value.0.to_le_bytes()
     }
 }
 
@@ -159,8 +158,8 @@ impl EdwardsScalar for Scalar25519 {
     }
 
     fn as_radix_16(&self) -> Self::Radix16 {
-        let mut s: [u8; 32] = self.into();
-        let mut t = Secret::from([0i8; 64]);
+        let s: [u8; 32] = self.into();
+        let mut t = [0i8; 64];
         for i in 0..32 {
             t[2 * i] = (s[i] & 15) as i8;
             t[2 * i + 1] = ((s[i] >> 4) & 15) as i8;
@@ -170,8 +169,7 @@ impl EdwardsScalar for Scalar25519 {
             t[i] -= carry << 4;
             t[i + 1] += carry;
         }
-        wipe(&mut s);
-        *t.get()
+        t
     }
 
     fn non_adjacent_form_5(&self) -> Self::Naf5 {

@@ -1,8 +1,7 @@
 use {
     crate::{
         constant_time::Choice,
-        memory::Secret,
-        traits::{EdwardsParams, EdwardsScalar, FieldElement, Wipe},
+        traits::{EdwardsParams, EdwardsScalar, FieldElement},
     },
     core::{
         array::from_fn,
@@ -39,19 +38,6 @@ where
     F: FieldElement + EdwardsParams<F>,
     S: EdwardsScalar,
 {
-}
-
-impl<F, S> Wipe for Edwards<F, S>
-where
-    F: FieldElement + EdwardsParams<F>,
-    S: EdwardsScalar,
-{
-    fn wipe(&mut self) {
-        self.x.wipe();
-        self.y.wipe();
-        self.t.wipe();
-        self.z.wipe();
-    }
 }
 
 impl<F, S> Edwards<F, S>
@@ -126,8 +112,8 @@ where
     }
 
     pub(crate) fn mul_base(scalar: &S) -> Self {
-        let bits = Secret::from(scalar.as_signed_bits());
-        let bits = bits.get().as_ref();
+        let bits = scalar.as_signed_bits();
+        let bits = bits.as_ref();
         let spacing = bits.len();
         let low = &F::BASE_COMB_LOW;
         let high = &F::BASE_COMB_HIGH;
@@ -260,8 +246,8 @@ where
 
     fn mul(self, rhs: S) -> Self::Output {
         let window = Window::from(self);
-        let digits = Secret::from(rhs.as_radix_16());
-        let digits = digits.get().as_ref();
+        let digits = rhs.as_radix_16();
+        let digits = digits.as_ref();
         let size = digits.len() - 1;
         let mut t2: Projective<F, S>;
         let mut t3 = Self::IDENTITY;

@@ -2,7 +2,6 @@ use {
     crate::{
         Error,
         macs::Hmac,
-        memory::wipe,
         traits::{ByteArray, CryptoRng, Hasher, Sealed},
     },
     core::array::TryFromSliceError,
@@ -82,16 +81,6 @@ where
 
     fn try_from(seed: &[u8]) -> Result<Self, Self::Error> {
         Ok(Self::new(&H::Output::try_from_slice(seed)?))
-    }
-}
-
-impl<H> Drop for HmacDrbg<H>
-where
-    H: Hasher,
-{
-    fn drop(&mut self) {
-        wipe(self.k.as_mut());
-        wipe(self.v.as_mut());
     }
 }
 

@@ -2,9 +2,9 @@ use {
     crate::{
         Error,
         ciphers::{ChaCha20, XChaCha20, XSalsa20},
+        memory::Block,
         memory::constant_time_eq,
-        memory::{Block, Secret},
-        traits::{Authenticator, SeekableStreamCipher, Wipe},
+        traits::{Authenticator, SeekableStreamCipher},
     },
     field::Poly1305FieldElement,
 };
@@ -31,7 +31,7 @@ impl Poly1305 {
 
     pub fn update(&mut self, message: &[u8]) {
         if let Some((head, tail)) = self.block.blocks(message) {
-            self.process_block(head.get());
+            self.process_block(&head);
             for block in tail {
                 self.process_block(block);
             }
@@ -50,8 +50,8 @@ impl Poly1305 {
     }
 
     pub fn verify(self, code: &[u8; 16]) -> Result<(), Error> {
-        let computed = Secret::from(self.finalize());
-        if constant_time_eq(computed.get(), code) {
+        let computed = self.finalize();
+        if constant_time_eq(&computed, code) {
             Ok(())
         } else {
             Err(Error::Verification)
@@ -99,11 +99,11 @@ impl Authenticator<XSalsa20> for Poly1305 {
     type Output = [u8; 16];
 
     fn new(cipher: &mut XSalsa20) -> Self {
-        let mut key = Secret::from([0u8; 32]);
+        let mut key = [0u8; 32];
         cipher
-            .apply_keystream(key.get_mut())
+            .apply_keystream(&mut key)
             .expect("the first keystream block is always available");
-        Self::new(key.get())
+        Self::new(&key)
     }
 
     fn tag(mut self, ciphertext: &[u8], _aad: Option<&[u8]>) -> Self::Output {
@@ -114,14 +114,6 @@ impl Authenticator<XSalsa20> for Poly1305 {
     fn verify(mut self, ciphertext: &[u8], _aad: Option<&[u8]>, tag: &Self::Output) -> bool {
         self.update(ciphertext);
         Poly1305::verify(self, tag).is_ok()
-    }
-}
-
-impl Drop for Poly1305 {
-    fn drop(&mut self) {
-        self.a.wipe();
-        self.r.wipe();
-        self.s.wipe();
     }
 }
 
@@ -149,12 +141,12 @@ impl Poly1305 {
     where
         C: SeekableStreamCipher<Key = [u8; 32]>,
     {
-        let mut key = Secret::from([0u8; 32]);
+        let mut key = [0u8; 32];
         cipher
-            .apply_keystream(key.get_mut())
+            .apply_keystream(&mut key)
             .expect("the first keystream block is always available");
         cipher.seek(1);
-        Self::new(key.get())
+        Self::new(&key)
     }
 
     fn calculate_tag(&mut self, ciphertext: &[u8], aad: Option<&[u8]>) {

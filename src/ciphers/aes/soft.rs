@@ -1,5 +1,3 @@
-use crate::memory::Secret;
-
 pub const fn is_accelerated() -> bool {
     false
 }
@@ -9,24 +7,24 @@ pub fn encrypt_blocks<const ROUNDS: usize, const N: usize>(
     blocks: &[[u8; 16]; N],
     data: &mut [[u8; 16]; N],
 ) {
-    let keys = Secret::from(round_keys.map(|key| key_planes(u128::from_le_bytes(key))));
-    let mut planes = Secret::from([0u128; 8]);
-    for (plane, block) in planes.get_mut()[..N].iter_mut().zip(blocks) {
+    let keys = round_keys.map(|key| key_planes(u128::from_le_bytes(key)));
+    let mut planes = [0u128; 8];
+    for (plane, block) in planes[..N].iter_mut().zip(blocks) {
         *plane = u128::from_le_bytes(*block);
     }
-    transpose(planes.get_mut());
-    add_round_key(planes.get_mut(), &keys[0]);
-    for key in &keys.get()[1..ROUNDS] {
-        sub_bytes(planes.get_mut());
-        shift_rows(planes.get_mut());
-        mix_columns(planes.get_mut());
-        add_round_key(planes.get_mut(), key);
+    transpose(&mut planes);
+    add_round_key(&mut planes, &keys[0]);
+    for key in &keys[1..ROUNDS] {
+        sub_bytes(&mut planes);
+        shift_rows(&mut planes);
+        mix_columns(&mut planes);
+        add_round_key(&mut planes, key);
     }
-    sub_bytes(planes.get_mut());
-    shift_rows(planes.get_mut());
-    add_round_key(planes.get_mut(), &keys[ROUNDS]);
-    transpose(planes.get_mut());
-    for (block, state) in data.iter_mut().zip(planes.get()) {
+    sub_bytes(&mut planes);
+    shift_rows(&mut planes);
+    add_round_key(&mut planes, &keys[ROUNDS]);
+    transpose(&mut planes);
+    for (block, state) in data.iter_mut().zip(&planes) {
         *block = (u128::from_le_bytes(*block) ^ state).to_le_bytes();
     }
 }

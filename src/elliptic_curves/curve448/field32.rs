@@ -1,8 +1,5 @@
 use {
-    crate::{
-        constant_time::{Choice, unsigned_mul as m},
-        traits::Wipe,
-    },
+    crate::constant_time::{Choice, unsigned_mul as m},
     core::{
         array::from_fn,
         ops::{Index, IndexMut},
@@ -11,12 +8,6 @@ use {
 
 #[derive(Clone, Copy)]
 pub struct Field448([u32; 16]);
-
-impl Wipe for Field448 {
-    fn wipe(&mut self) {
-        self.0.wipe();
-    }
-}
 
 impl Index<usize> for Field448 {
     type Output = u32;
@@ -114,7 +105,7 @@ impl Field448 {
         self.canonical();
         let mut bytes = [0u8; 56];
         for (i, chunk) in bytes.chunks_mut(7).enumerate() {
-            let word = self[2 * i] as u64 | ((self[2 * i + 1] as u64) << 28);
+            let word = u64::from(self[2 * i]) | (u64::from(self[2 * i + 1]) << 28);
             chunk.copy_from_slice(&word.to_le_bytes()[..7]);
         }
         bytes
@@ -208,8 +199,8 @@ impl Field448 {
             t[i + 1] += t[i] >> 28;
         }
         let carry = t[15] >> 28;
-        for limb in t.iter_mut() {
-            *limb &= Self::MASK as u64;
+        for limb in &mut t {
+            *limb &= u64::from(Self::MASK);
         }
         t[0] += carry;
         t[8] += carry;
@@ -247,7 +238,7 @@ impl Field448 {
         self.reduce();
         let mut borrow = 0i64;
         for i in 0..16 {
-            let t = self[i] as i64 - Self::P[i] as i64 - borrow;
+            let t = i64::from(self[i]) - i64::from(Self::P[i]) - borrow;
             self[i] = (t as u32) & Self::MASK;
             borrow = (t >> 63) & 1;
         }

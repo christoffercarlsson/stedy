@@ -2,10 +2,7 @@
 
 mod block;
 mod constant_time_eq;
-mod secret;
-mod secret_bytes;
-mod wipe;
 
-pub(crate) use {block::*, secret::Secret};
+pub(crate) use block::*;
 
-pub use {constant_time_eq::constant_time_eq, secret_bytes::SecretBytes, wipe::wipe};
+pub use constant_time_eq::constant_time_eq;

@@ -1,8 +1,5 @@
 use {
-    crate::{
-        constant_time::{Choice, unsigned_mul as m},
-        traits::Wipe,
-    },
+    crate::constant_time::{Choice, unsigned_mul as m},
     core::{
         array::from_fn,
         ops::{Index, IndexMut},
@@ -11,12 +8,6 @@ use {
 
 #[derive(Clone, Copy)]
 pub struct Field448([u64; 8]);
-
-impl Wipe for Field448 {
-    fn wipe(&mut self) {
-        self.0.wipe();
-    }
-}
 
 impl Index<usize> for Field448 {
     type Output = u64;

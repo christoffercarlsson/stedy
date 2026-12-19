@@ -2,8 +2,7 @@ use {
     crate::{
         Error,
         constant_time::Choice,
-        memory::{Secret, wipe},
-        traits::{ByteArray, ByteOrder, CryptoRng, FieldElement, Wipe},
+        traits::{ByteArray, ByteOrder, CryptoRng, FieldElement},
     },
     core::{
         array::from_fn,
@@ -74,10 +73,10 @@ where
         for share in output.chunks_mut(share_size).take(K).skip(1) {
             rng.fill(&mut share[4..])?;
         }
-        let mut chunk = Secret::from(F::Bytes::new());
+        let mut chunk = F::Bytes::new();
         for i in 0..columns {
-            Self::encode_chunk(secret, i, chunk.get_mut());
-            Self::split_chunk::<K, N>(share_size, i, chunk.get(), output);
+            Self::encode_chunk(secret, i, &mut chunk);
+            Self::split_chunk::<K, N>(share_size, i, &chunk, output);
         }
         let shares: [&'a [u8]; N] = from_fn(|i| {
             let begin = i * share_size;
@@ -91,20 +90,15 @@ where
         shares: [&[u8]; K],
         secret: &'a mut [u8],
     ) -> Result<&'a [u8], Error> {
-        match Self::combine_secret(shares, secret) {
-            Ok(size) => Ok(&secret[..size]),
-            Err(error) => {
-                wipe(secret);
-                Err(error)
-            }
-        }
+        let size = Self::combine_secret(shares, secret)?;
+        Ok(&secret[..size])
     }
 
     fn encode_chunk(secret: &[u8], index: usize, bytes: &mut F::Bytes) {
         let begin = index * Self::CHUNK_SIZE;
         let end = (begin + Self::CHUNK_SIZE).min(secret.len());
         let chunk = &secret[begin..end];
-        bytes.wipe();
+        bytes.as_mut().fill(0);
         bytes.as_mut()[..chunk.len()].copy_from_slice(chunk);
     }
 
@@ -114,17 +108,11 @@ where
         secret: &F::Bytes,
         output: &mut [u8],
     ) {
-        let mut coefficients = Secret::from([F::ZERO; K]);
-        Self::calculate_coefficients::<K>(
-            share_size,
-            index,
-            secret,
-            output,
-            coefficients.get_mut(),
-        );
+        let mut coefficients = [F::ZERO; K];
+        Self::calculate_coefficients::<K>(share_size, index, secret, output, &mut coefficients);
         for i in 0..N {
             let x = (i + 1) as u32;
-            let sub_share = Self::calculate_share(x, coefficients.get());
+            let sub_share = Self::calculate_share(x, &coefficients);
             let begin = i * share_size + (4 + index * Self::ELEMENT_SIZE);
             let end = begin + Self::ELEMENT_SIZE;
             output[begin..end].copy_from_slice(sub_share.as_ref());
@@ -138,18 +126,15 @@ where
         output: &[u8],
         coefficients: &mut [F; K],
     ) {
-        let mut bytes = Secret::from(secret.clone());
-        Self::reverse_if_big_endian(bytes.get_mut());
-        coefficients[0] = F::from(bytes.get().clone());
+        let mut bytes = secret.clone();
+        Self::reverse_if_big_endian(&mut bytes);
+        coefficients[0] = F::from(bytes.clone());
         let offset = 4 + index * Self::ELEMENT_SIZE;
         for (i, coefficient) in coefficients.iter_mut().enumerate().skip(1) {
             let begin = i * share_size + offset;
             let end = begin + Self::ELEMENT_SIZE;
-            bytes
-                .get_mut()
-                .as_mut()
-                .copy_from_slice(&output[begin..end]);
-            *coefficient = F::from(bytes.get().clone());
+            bytes.as_mut().copy_from_slice(&output[begin..end]);
+            *coefficient = F::from(bytes.clone());
         }
     }
 
@@ -190,7 +175,7 @@ where
     }
 
     fn combine_column<const K: usize>(pairs: [(F, F); K], output: &mut F::Bytes) {
-        let mut secret = Secret::from(F::ZERO);
+        let mut secret = F::ZERO;
         for (j, &pair) in pairs.iter().enumerate().take(K) {
             let (xj, yj) = pair;
             let mut lambda = F::ONE;
@@ -201,9 +186,9 @@ where
                 let (xm, _) = pair;
                 lambda *= xm * (xm - xj).invert();
             }
-            *secret.get_mut() += yj * lambda;
+            secret += yj * lambda;
         }
-        *output = (*secret.get()).into();
+        *output = (secret).into();
         Self::reverse_if_big_endian(output);
     }
 
@@ -212,7 +197,7 @@ where
         secret: &mut [u8],
     ) -> Result<usize, Error> {
         let columns = Self::calculate_columns(shares, secret)?;
-        let mut column = Secret::from(F::Bytes::new());
+        let mut column = F::Bytes::new();
         for i in 0..columns {
             let begin = 4 + i * Self::ELEMENT_SIZE;
             let end = begin + Self::ELEMENT_SIZE;
@@ -224,10 +209,10 @@ where
                 let y = F::from(bytes);
                 (x, y)
             });
-            Self::combine_column(pairs, column.get_mut());
+            Self::combine_column(pairs, &mut column);
             let offset = i * Self::CHUNK_SIZE;
             secret[offset..offset + Self::CHUNK_SIZE]
-                .copy_from_slice(&column.get().as_ref()[..Self::CHUNK_SIZE]);
+                .copy_from_slice(&column.as_ref()[..Self::CHUNK_SIZE]);
         }
         Ok(columns * Self::CHUNK_SIZE)
     }
@@ -245,12 +230,6 @@ where
 
 #[derive(Clone, Copy)]
 struct Gf256(u8);
-
-impl Wipe for Gf256 {
-    fn wipe(&mut self) {
-        self.0.wipe();
-    }
-}
 
 impl Gf256 {
     const POLYNOMIAL: u8 = 0x1b;

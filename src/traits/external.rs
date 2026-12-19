@@ -1,6 +1,6 @@
 use {
-    super::{Sealed, Wipe},
-    crate::{Error, memory::SecretBytes},
+    super::Sealed,
+    crate::Error,
     core::{
         array::TryFromSliceError,
         ops::{Index, IndexMut, RangeFrom},
@@ -44,7 +44,6 @@ pub trait ByteArray:
     + IndexMut<usize, Output = u8>
     + IndexMut<RangeFrom<usize>, Output = [u8]>
     + Sealed
-    + Wipe
 {
     const SIZE: usize;
 
@@ -61,15 +60,15 @@ pub trait CryptoRng: Sealed {
     fn fill(&mut self, bytes: &mut [u8]) -> Result<(), Error>;
 
     fn next_u32(&mut self) -> Result<u32, Error> {
-        let mut bytes = SecretBytes::new();
+        let mut bytes = [0u8; 4];
         self.fill(bytes.as_mut())?;
-        Ok(u32::from_le_bytes(*bytes))
+        Ok(u32::from_le_bytes(bytes))
     }
 
     fn next_u64(&mut self) -> Result<u64, Error> {
-        let mut bytes = SecretBytes::new();
+        let mut bytes = [0u8; 8];
         self.fill(bytes.as_mut())?;
-        Ok(u64::from_le_bytes(*bytes))
+        Ok(u64::from_le_bytes(bytes))
     }
 }
 

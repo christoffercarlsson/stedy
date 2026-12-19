@@ -3,8 +3,7 @@ use crate::{
     aeads::Aead,
     ciphers::{ChaCha20, XChaCha20},
     macs::Poly1305,
-    memory::SecretBytes,
-    traits::{self, ByteArray, CryptoRng, Sealed},
+    traits::{self, CryptoRng, Sealed},
 };
 
 pub struct ChaCha20Poly1305;
@@ -29,9 +28,9 @@ impl ChaCha20Poly1305 {
         ChaCha20Poly1305Core::decrypt(key, nonce, aad, message, tag)
     }
 
-    pub fn generate_key(rng: &mut impl CryptoRng) -> Result<SecretBytes<32>, Error> {
-        let mut key = SecretBytes::new();
-        ChaCha20Poly1305Core::generate_key(rng, key.get_mut())?;
+    pub fn generate_key(rng: &mut impl CryptoRng) -> Result<[u8; 32], Error> {
+        let mut key = [0u8; 32];
+        ChaCha20Poly1305Core::generate_key(rng, &mut key)?;
         Ok(key)
     }
 
@@ -43,7 +42,7 @@ impl ChaCha20Poly1305 {
 impl traits::Aead for ChaCha20Poly1305 {
     const ID: u16 = 0x0103;
 
-    type Key = SecretBytes<32>;
+    type Key = [u8; 32];
     type Nonce = [u8; 12];
     type Tag = [u8; 16];
 
@@ -97,9 +96,9 @@ impl XChaCha20Poly1305 {
         XChaCha20Poly1305Core::decrypt(key, nonce, aad, message, tag)
     }
 
-    pub fn generate_key(rng: &mut impl CryptoRng) -> Result<SecretBytes<32>, Error> {
-        let mut key = SecretBytes::new();
-        XChaCha20Poly1305Core::generate_key(rng, key.get_mut())?;
+    pub fn generate_key(rng: &mut impl CryptoRng) -> Result<[u8; 32], Error> {
+        let mut key = [0u8; 32];
+        XChaCha20Poly1305Core::generate_key(rng, &mut key)?;
         Ok(key)
     }
 
@@ -117,7 +116,7 @@ impl XChaCha20Poly1305 {
 impl traits::Aead for XChaCha20Poly1305 {
     const ID: u16 = 0x0104;
 
-    type Key = SecretBytes<32>;
+    type Key = [u8; 32];
     type Nonce = [u8; 24];
     type Tag = [u8; 16];
 

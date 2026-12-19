@@ -1,8 +1,4 @@
-use {
-    criterion::Criterion,
-    std::hint::black_box,
-    stedy::memory::{constant_time_eq, wipe},
-};
+use {criterion::Criterion, std::hint::black_box, stedy::memory::constant_time_eq};
 
 pub fn bench(c: &mut Criterion) {
     let a = [
@@ -13,10 +9,5 @@ pub fn bench(c: &mut Criterion) {
     c.bench_function("constant_time_eq", |b| {
         let b_bytes = a;
         b.iter(|| constant_time_eq(black_box(&a), black_box(&b_bytes)));
-    });
-
-    c.bench_function("wipe", |b| {
-        let mut bytes = a;
-        b.iter(|| wipe(black_box(&mut bytes)));
     });
 }

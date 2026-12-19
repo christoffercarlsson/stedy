@@ -3,7 +3,6 @@ use {
         Error,
         constant_time::{Choice, is_zero, less_than},
         kems::MlKemNtt,
-        memory::Secret,
         signatures::MlDsaNtt,
         traits::ByteArray,
     },
@@ -51,7 +50,7 @@ pub trait EdwardsScalar:
     type Bytes: ByteArray;
     type SecretBytes: ByteArray;
     type WideBytes: ByteArray;
-    type Radix16: AsRef<[i8]> + Wipe;
+    type Radix16: AsRef<[i8]>;
     type Naf5: AsRef<[i8]>;
 
     fn split(bytes: &Self::WideBytes) -> (Self::SecretBytes, Self::SecretBytes);
@@ -68,7 +67,7 @@ pub trait EdwardsScalar:
 }
 
 pub trait EllipticCurve {
-    type Point: Wipe;
+    type Point;
     type Scalar;
     type PointBytes: ByteArray;
     type ScalarBytes: ByteArray;
@@ -99,7 +98,6 @@ pub trait FieldElement:
     + Neg<Output = Self>
     + From<Self::Bytes>
     + Into<Self::Bytes>
-    + Wipe
 {
     const CAPACITY: usize;
     const BYTE_ORDER: ByteOrder;
@@ -242,7 +240,7 @@ pub trait WeierstrassScalar:
     const ORDER: Self::Bytes;
 
     type Bytes: ByteArray;
-    type Radix16: AsRef<[i8]> + Wipe;
+    type Radix16: AsRef<[i8]>;
     type Naf5: AsRef<[i8]>;
 
     fn is_zero(&self) -> Choice;
@@ -282,11 +280,11 @@ pub trait MlDsaArithmetic {
         v: &[[i32; 256]; L],
         w: &mut [i32; 256],
     ) {
-        let mut product = Secret::from([0i32; 256]);
+        let mut product = [0i32; 256];
         *w = [0; 256];
         for (a, b) in row.iter().zip(v) {
-            Self::multiply_ntt(a, b, product.get_mut());
-            for (w, &product) in w.iter_mut().zip(product.get()) {
+            Self::multiply_ntt(a, b, &mut product);
+            for (w, &product) in w.iter_mut().zip(&product) {
                 *w += product;
             }
         }
@@ -310,11 +308,11 @@ pub trait MlKemArithmetic {
         v: &[[i16; 256]; K],
         h: &mut [i16; 256],
     ) {
-        let mut product = Secret::from([0i16; 256]);
+        let mut product = [0i16; 256];
         *h = [0; 256];
         for (f, g) in row.iter().zip(v) {
-            Self::multiply_ntt(f, g, product.get_mut());
-            for (h, &product) in h.iter_mut().zip(product.get()) {
+            Self::multiply_ntt(f, g, &mut product);
+            for (h, &product) in h.iter_mut().zip(&product) {
                 *h += product;
             }
         }
@@ -375,18 +373,3 @@ pub trait SeekableStreamCipher: StreamCipher {
 
     fn seek(&mut self, counter: u32);
 }
-
-pub trait Wipe {
-    fn wipe(&mut self);
-
-    fn wipe_slice(slice: &mut [Self])
-    where
-        Self: Sized,
-    {
-        for element in slice {
-            element.wipe();
-        }
-    }
-}
-
-pub trait ZeroDefault: Copy + Default {}

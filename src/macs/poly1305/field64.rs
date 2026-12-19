@@ -1,20 +1,10 @@
 use {
-    crate::{
-        constant_time::{Choice, unsigned_mul as m},
-        memory::Secret,
-        traits::Wipe,
-    },
+    crate::constant_time::{Choice, unsigned_mul as m},
     core::ops::{AddAssign, BitAndAssign, Index, IndexMut, MulAssign},
 };
 
 #[derive(Clone, Copy)]
 pub struct Poly1305FieldElement([u64; 3]);
-
-impl Wipe for Poly1305FieldElement {
-    fn wipe(&mut self) {
-        self.0.wipe();
-    }
-}
 
 impl Poly1305FieldElement {
     const MASK: u64 = (1 << 44) - 1;
@@ -123,9 +113,9 @@ impl From<&[u8; 17]> for Poly1305FieldElement {
 
 impl From<&[u8; 16]> for Poly1305FieldElement {
     fn from(value: &[u8; 16]) -> Self {
-        let mut bytes = Secret::from([0u8; 17]);
+        let mut bytes = [0u8; 17];
         bytes[..16].copy_from_slice(value);
-        Self::from(bytes.get())
+        Self::from(&bytes)
     }
 }
 

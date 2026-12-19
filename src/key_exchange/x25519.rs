@@ -2,8 +2,7 @@ use crate::{
     Error,
     elliptic_curves::Curve25519,
     key_exchange::Ecdh,
-    memory::SecretBytes,
-    traits::{ByteArray, CryptoRng, KeyExchange, Sealed},
+    traits::{CryptoRng, KeyExchange, Sealed},
 };
 #[cfg(feature = "hazmat")]
 use {
@@ -17,11 +16,9 @@ use {
 pub struct X25519;
 
 impl X25519 {
-    pub fn generate_key_pair(
-        rng: &mut impl CryptoRng,
-    ) -> Result<(SecretBytes<32>, [u8; 32]), Error> {
-        let mut private_key = SecretBytes::new();
-        let public_key = Ecdh::<Curve25519>::generate_key_pair(rng, private_key.get_mut())?;
+    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 32], [u8; 32]), Error> {
+        let mut private_key = [0u8; 32];
+        let public_key = Ecdh::<Curve25519>::generate_key_pair(rng, &mut private_key)?;
         Ok((private_key, public_key))
     }
 
@@ -29,12 +26,9 @@ impl X25519 {
         Ecdh::<Curve25519>::public_key(private_key)
     }
 
-    pub fn key_exchange(
-        private_key: &[u8; 32],
-        public_key: &[u8; 32],
-    ) -> Result<SecretBytes<32>, Error> {
-        let mut shared_secret = SecretBytes::new();
-        Ecdh::<Curve25519>::key_exchange(private_key, public_key, shared_secret.get_mut())?;
+    pub fn key_exchange(private_key: &[u8; 32], public_key: &[u8; 32]) -> Result<[u8; 32], Error> {
+        let mut shared_secret = [0u8; 32];
+        Ecdh::<Curve25519>::key_exchange(private_key, public_key, &mut shared_secret)?;
         Ok(shared_secret)
     }
 }
@@ -42,9 +36,9 @@ impl X25519 {
 impl KeyExchange for X25519 {
     const ID: u16 = 0x0401;
 
-    type PrivateKey = SecretBytes<32>;
+    type PrivateKey = [u8; 32];
     type PublicKey = [u8; 32];
-    type SharedSecret = SecretBytes<32>;
+    type SharedSecret = [u8; 32];
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
@@ -72,14 +66,10 @@ impl<A> X25519With<A>
 where
     A: FieldArithmetic<Bytes = [u8; 32]>,
 {
-    pub fn generate_key_pair(
-        rng: &mut impl CryptoRng,
-    ) -> Result<(SecretBytes<32>, [u8; 32]), Error> {
-        let mut private_key = SecretBytes::new();
-        let public_key = Ecdh::<MontgomeryLadder<Field25519With<A>>>::generate_key_pair(
-            rng,
-            private_key.get_mut(),
-        )?;
+    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 32], [u8; 32]), Error> {
+        let mut private_key = [0u8; 32];
+        let public_key =
+            Ecdh::<MontgomeryLadder<Field25519With<A>>>::generate_key_pair(rng, &mut private_key)?;
         Ok((private_key, public_key))
     }
 
@@ -87,15 +77,12 @@ where
         Ecdh::<MontgomeryLadder<Field25519With<A>>>::public_key(private_key)
     }
 
-    pub fn key_exchange(
-        private_key: &[u8; 32],
-        public_key: &[u8; 32],
-    ) -> Result<SecretBytes<32>, Error> {
-        let mut shared_secret = SecretBytes::new();
+    pub fn key_exchange(private_key: &[u8; 32], public_key: &[u8; 32]) -> Result<[u8; 32], Error> {
+        let mut shared_secret = [0u8; 32];
         Ecdh::<MontgomeryLadder<Field25519With<A>>>::key_exchange(
             private_key,
             public_key,
-            shared_secret.get_mut(),
+            &mut shared_secret,
         )?;
         Ok(shared_secret)
     }
@@ -108,9 +95,9 @@ where
 {
     const ID: u16 = 0x0401;
 
-    type PrivateKey = SecretBytes<32>;
+    type PrivateKey = [u8; 32];
     type PublicKey = [u8; 32];
-    type SharedSecret = SecretBytes<32>;
+    type SharedSecret = [u8; 32];
 
     fn generate_key_pair(
         rng: &mut impl CryptoRng,
@@ -225,7 +212,7 @@ mod tests {
         for _ in 0..1000 {
             let result = X25519::key_exchange(&k, &u).unwrap();
             u = k;
-            k = *result;
+            k = result;
         }
         assert_eq!(
             k,

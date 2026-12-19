@@ -3,8 +3,7 @@ use crate::{
     aeads::Aead,
     ciphers::AesCtr,
     macs::GHash,
-    memory::SecretBytes,
-    traits::{self, ByteArray, CryptoRng, Sealed},
+    traits::{self, CryptoRng, Sealed},
 };
 
 pub struct Aes128Gcm;
@@ -33,9 +32,9 @@ impl Aes128Gcm {
         Aes128GcmCore::decrypt(key, nonce, aad, message, tag)
     }
 
-    pub fn generate_key(rng: &mut impl CryptoRng) -> Result<SecretBytes<16>, Error> {
-        let mut key = SecretBytes::new();
-        Aes128GcmCore::generate_key(rng, key.get_mut())?;
+    pub fn generate_key(rng: &mut impl CryptoRng) -> Result<[u8; 16], Error> {
+        let mut key = [0u8; 16];
+        Aes128GcmCore::generate_key(rng, &mut key)?;
         Ok(key)
     }
 
@@ -47,7 +46,7 @@ impl Aes128Gcm {
 impl traits::Aead for Aes128Gcm {
     const ID: u16 = 0x0101;
 
-    type Key = SecretBytes<16>;
+    type Key = [u8; 16];
     type Nonce = [u8; 12];
     type Tag = [u8; 16];
 
@@ -105,9 +104,9 @@ impl Aes256Gcm {
         Aes256GcmCore::decrypt(key, nonce, aad, message, tag)
     }
 
-    pub fn generate_key(rng: &mut impl CryptoRng) -> Result<SecretBytes<32>, Error> {
-        let mut key = SecretBytes::new();
-        Aes256GcmCore::generate_key(rng, key.get_mut())?;
+    pub fn generate_key(rng: &mut impl CryptoRng) -> Result<[u8; 32], Error> {
+        let mut key = [0u8; 32];
+        Aes256GcmCore::generate_key(rng, &mut key)?;
         Ok(key)
     }
 
@@ -119,7 +118,7 @@ impl Aes256Gcm {
 impl traits::Aead for Aes256Gcm {
     const ID: u16 = 0x0102;
 
-    type Key = SecretBytes<32>;
+    type Key = [u8; 32];
     type Nonce = [u8; 12];
     type Tag = [u8; 16];
 

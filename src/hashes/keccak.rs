@@ -1,8 +1,5 @@
 use {
-    crate::{
-        memory::{Block, Secret},
-        traits::KeccakPermutation,
-    },
+    crate::{memory::Block, traits::KeccakPermutation},
     core::marker::PhantomData,
 };
 
@@ -12,7 +9,7 @@ pub struct Sponge<const RATE: usize, P>
 where
     P: KeccakPermutation,
 {
-    lanes: Secret<[u64; 25]>,
+    lanes: [u64; 25],
     block: Block<RATE>,
     _marker: PhantomData<P>,
 }
@@ -23,7 +20,7 @@ where
 {
     fn clone(&self) -> Self {
         Self {
-            lanes: self.lanes.clone(),
+            lanes: self.lanes,
             block: self.block.clone(),
             _marker: PhantomData,
         }
@@ -36,7 +33,7 @@ where
 {
     pub fn new() -> Self {
         Self {
-            lanes: Secret::from([0u64; 25]),
+            lanes: [0u64; 25],
             block: Block::<RATE>::new(),
             _marker: PhantomData,
         }
@@ -44,7 +41,7 @@ where
 
     pub fn update(&mut self, message: &[u8]) {
         if let Some((head, tail)) = self.block.blocks(message) {
-            self.absorb(head.get());
+            self.absorb(&head);
             for block in tail {
                 self.absorb(block);
             }
@@ -53,23 +50,23 @@ where
 
     fn absorb(&mut self, block: &[u8; RATE]) {
         let (chunks, _) = block.as_chunks::<8>();
-        for (lane, chunk) in self.lanes.get_mut().iter_mut().zip(chunks.iter()) {
+        for (lane, chunk) in self.lanes.iter_mut().zip(chunks.iter()) {
             *lane ^= u64::from_le_bytes(*chunk);
         }
         self.permute();
     }
 
     pub fn pad(&mut self, domain: u8) {
-        let mut block = Secret::from([0u8; RATE]);
+        let mut block = [0u8; RATE];
         let remaining = self.block.remaining();
         block[..remaining.len()].copy_from_slice(remaining);
         block[remaining.len()] = domain;
         block[RATE - 1] |= 128;
-        self.absorb(block.get());
+        self.absorb(&block);
     }
 
     pub fn permute(&mut self) {
-        P::permute(self.lanes.get_mut());
+        P::permute(&mut self.lanes);
     }
 
     pub fn read(&self, offset: usize, output: &mut [u8]) {

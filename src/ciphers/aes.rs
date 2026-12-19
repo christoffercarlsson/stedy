@@ -1,7 +1,6 @@
 use crate::{
     Error,
-    memory::Secret,
-    traits::{SeekableStreamCipher, StreamCipher, Wipe},
+    traits::{SeekableStreamCipher, StreamCipher},
 };
 
 #[cfg_attr(
@@ -32,10 +31,10 @@ mod backend;
 pub use backend::multiply;
 
 pub struct AesCtr<const KEY_SIZE: usize> {
-    round_keys: Secret<[[u8; 16]; 15]>,
+    round_keys: [[u8; 16]; 15],
     nonce: [u8; 12],
     counter: u32,
-    keystream: Secret<[u8; 16]>,
+    keystream: [u8; 16],
     offset: u8,
     blocks: u64,
 }
@@ -46,13 +45,13 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
     }
 
     pub fn new(key: &[u8; KEY_SIZE], nonce: &[u8; 12]) -> Self {
-        let mut round_keys = Secret::from([[0u8; 16]; 15]);
-        Self::expand_key(key, round_keys.get_mut());
+        let mut round_keys = [[0u8; 16]; 15];
+        Self::expand_key(key, &mut round_keys);
         Self {
             round_keys,
             nonce: *nonce,
             counter: 1,
-            keystream: Secret::from([0u8; 16]),
+            keystream: [0u8; 16],
             offset: 16,
             blocks: u64::from(u32::MAX),
         }
@@ -140,7 +139,7 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
 
     pub(crate) fn hash_subkey(&self, subkey: &mut [u8; 16]) {
         Self::encrypt_blocks(
-            self.round_keys.get(),
+            &self.round_keys,
             &[[0u8; 16]],
             core::array::from_mut(subkey),
         );
@@ -179,11 +178,11 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
 
     fn next(&mut self) {
         let block = self.counter_block(self.counter);
-        self.keystream.wipe();
+        self.keystream = [0u8; 16];
         Self::encrypt_blocks(
-            self.round_keys.get(),
+            &self.round_keys,
             &[block],
-            core::array::from_mut(self.keystream.get_mut()),
+            core::array::from_mut(&mut self.keystream),
         );
         self.counter = self.counter.wrapping_add(1);
         self.blocks = self.blocks.saturating_sub(1);
@@ -203,14 +202,14 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
         }
         let (chunks, _) = data.as_chunks_mut::<16>();
         let chunks = chunks.try_into().expect("a batch holds 8 blocks");
-        Self::encrypt_blocks(self.round_keys.get(), &blocks, chunks);
+        Self::encrypt_blocks(&self.round_keys, &blocks, chunks);
         self.counter = self.counter.wrapping_add(8);
         self.blocks = self.blocks.saturating_sub(8);
     }
 
     fn expand_key(key: &[u8; KEY_SIZE], round_keys: &mut [[u8; 16]; 15]) {
         let nk = KEY_SIZE / 4;
-        let mut words = Secret::from([0u32; 60]);
+        let mut words = [0u32; 60];
         let (chunks, _) = key.as_chunks::<4>();
         for (i, chunk) in chunks.iter().enumerate() {
             words[i] = u32::from_le_bytes(*chunk);
@@ -238,13 +237,13 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
     #[allow(clippy::inline_always)]
     #[inline(always)]
     fn sub_word(word: u32) -> u32 {
-        let mut block = Secret::from([[0u8; 16]]);
+        let mut block = [[0u8; 16]];
         let (chunks, _) = block[0].as_chunks_mut::<4>();
         for chunk in chunks.iter_mut() {
             chunk.copy_from_slice(&word.to_le_bytes());
         }
-        let mut data = Secret::from([[0u8; 16]]);
-        backend::encrypt_blocks::<1, 1>(&[[0u8; 16]; 15], block.get(), data.get_mut());
+        let mut data = [[0u8; 16]];
+        backend::encrypt_blocks::<1, 1>(&[[0u8; 16]; 15], &block, &mut data);
         u32::from_le_bytes([data[0][0], data[0][1], data[0][2], data[0][3]])
     }
 }

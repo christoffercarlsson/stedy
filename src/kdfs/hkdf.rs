@@ -1,7 +1,6 @@
 use crate::{
     Error,
     macs::Hmac,
-    memory::Secret,
     traits::{ByteArray, HashFunction, Hasher, Kdf, Sealed},
 };
 
@@ -9,7 +8,7 @@ pub struct Hkdf<H>
 where
     H: Hasher,
 {
-    prk: Secret<H::Output>,
+    prk: H::Output,
 }
 
 impl<H> Hkdf<H>
@@ -54,23 +53,23 @@ where
     fn extract(salt: Option<&[u8]>, ikm: &[u8]) -> Self {
         let mut mac = Hmac::<H>::new(salt.unwrap_or(H::Output::new().as_ref()));
         mac.update(ikm);
-        let mut prk = Secret::from(H::Output::new());
-        mac.finalize_into(prk.get_mut().as_mut());
+        let mut prk = H::Output::new();
+        mac.finalize_into(prk.as_mut());
         Self { prk }
     }
 
     fn expand(self, info: Option<&[u8]>, okm: &mut [u8]) {
         let info = info.unwrap_or_default();
-        let mut t = Secret::from(H::Output::new());
+        let mut t = H::Output::new();
         for (i, chunk) in okm.chunks_mut(H::OUTPUT_SIZE).enumerate() {
-            let mut mac = Hmac::<H>::new(self.prk.get().as_ref());
+            let mut mac = Hmac::<H>::new(self.prk.as_ref());
             if i > 0 {
-                mac.update(t.get().as_ref());
+                mac.update(t.as_ref());
             }
             mac.update(info);
             mac.update(&[(i + 1) as u8]);
-            mac.finalize_into(t.get_mut().as_mut());
-            let slice = &t.get().as_ref()[..chunk.len()];
+            mac.finalize_into(t.as_mut());
+            let slice = &t.as_ref()[..chunk.len()];
             chunk.copy_from_slice(slice);
         }
     }

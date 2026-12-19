@@ -1,16 +1,14 @@
 use {
-    crate::memory::wipe,
-    core::ops::{Deref, DerefMut},
-    std::thread,
-};
-use {
     crate::{
         Error,
         hashes::{Blake2b512, Blake2bVar},
-        memory::Secret,
-        traits::{Hasher, Wipe},
+        traits::Hasher,
     },
     core::ops::{BitXorAssign, Index, IndexMut},
+};
+use {
+    core::ops::{Deref, DerefMut},
+    std::thread,
 };
 
 pub struct Argon2;
@@ -60,7 +58,7 @@ impl Argon2 {
         }
         let memory = &mut memory[..params.blocks()];
         let h0 = params.initial_hash(password, salt, secret, associated_data, output);
-        params.fill_first_blocks(memory, h0.get());
+        params.fill_first_blocks(memory, &h0);
         params.fill_memory(memory);
         params.calculate_output(memory, output);
         Ok(())
@@ -186,7 +184,7 @@ impl Argon2Params {
         secret: &[u8],
         associated_data: &[u8],
         output: &[u8],
-    ) -> Secret<[u8; 64]> {
+    ) -> [u8; 64] {
         let mut hasher = <Blake2b512 as Hasher>::new();
         hasher.update(&self.lanes.to_le_bytes());
         hasher.update(&(output.len() as u32).to_le_bytes());
@@ -202,21 +200,21 @@ impl Argon2Params {
         hasher.update(secret);
         hasher.update(&(associated_data.len() as u32).to_le_bytes());
         hasher.update(associated_data);
-        let mut h0 = Secret::from([0u8; 64]);
-        hasher.finalize_into(h0.get_mut());
+        let mut h0 = [0u8; 64];
+        hasher.finalize_into(&mut h0);
         h0
     }
 
     fn fill_first_blocks(&self, memory: &mut [Argon2Block], h0: &[u8; 64]) {
         let lane_length = self.lane_length();
-        let mut bytes = Secret::from([0u8; Argon2Block::SIZE]);
+        let mut bytes = [0u8; Argon2Block::SIZE];
         for lane in 0..self.lanes {
             for column in 0u32..2 {
                 Self::hash_variable(
                     &[h0, &column.to_le_bytes(), &lane.to_le_bytes()],
-                    bytes.get_mut(),
+                    &mut bytes,
                 );
-                memory[(lane as usize) * lane_length + column as usize].read_bytes(bytes.get());
+                memory[(lane as usize) * lane_length + column as usize].read_bytes(&bytes);
             }
         }
     }
@@ -285,8 +283,8 @@ impl Argon2Params {
         let segment_length = self.segment_length();
         let lane_length = self.lane_length();
         let data_independent = self.is_data_independent(pass, slice);
-        let mut addresses = Secret::from(Argon2Block::ZERO);
-        let mut block = Secret::from(Argon2Block::ZERO);
+        let mut addresses = Argon2Block::ZERO;
+        let mut block = Argon2Block::ZERO;
         let mut input = self.address_input(pass, lane, slice);
         let start = if pass == 0 && slice == 0 { 2 } else { 0 };
         let first = lane * lane_length + slice * segment_length;
@@ -303,12 +301,12 @@ impl Argon2Params {
                 view.block(previous)[0]
             };
             let reference = self.reference_block(j, pass, lane, slice, index);
-            Argon2Block::compress(view.block(previous), view.block(reference), block.get_mut());
+            Argon2Block::compress(view.block(previous), view.block(reference), &mut block);
             let destination = view.block_mut(current);
             if pass == 0 {
-                *destination = *block.get();
+                *destination = block;
             } else {
-                *destination ^= block.get();
+                *destination ^= &block;
             }
         }
     }
@@ -333,16 +331,16 @@ impl Argon2Params {
     }
 
     fn next_address(
-        addresses: &mut Secret<Argon2Block>,
+        addresses: &mut Argon2Block,
         input: &mut Argon2Block,
         start: usize,
         index: usize,
     ) -> u64 {
         if index == start || index.is_multiple_of(Argon2Block::WORDS) {
             input[6] += 1;
-            let mut first = Secret::from(Argon2Block::ZERO);
-            Argon2Block::compress(&Argon2Block::ZERO, input, first.get_mut());
-            Argon2Block::compress(&Argon2Block::ZERO, first.get(), addresses.get_mut());
+            let mut first = Argon2Block::ZERO;
+            Argon2Block::compress(&Argon2Block::ZERO, input, &mut first);
+            Argon2Block::compress(&Argon2Block::ZERO, &first, addresses);
         }
         addresses[index % Argon2Block::WORDS]
     }
@@ -402,12 +400,12 @@ impl Argon2Params {
     fn calculate_output(&self, memory: &[Argon2Block], output: &mut [u8]) {
         let lanes = self.lanes as usize;
         let lane_length = self.lane_length();
-        let mut c = Secret::from(memory[lane_length - 1]);
+        let mut c = memory[lane_length - 1];
         for lane in 1..lanes {
-            *c.get_mut() ^= &memory[lane * lane_length + lane_length - 1];
+            c ^= &memory[lane * lane_length + lane_length - 1];
         }
-        let mut bytes = Secret::from([0u8; Argon2Block::SIZE]);
-        c.write_bytes(bytes.get_mut());
+        let mut bytes = [0u8; Argon2Block::SIZE];
+        c.write_bytes(&mut bytes);
         Self::hash_variable(&[bytes.as_ref()], output);
     }
 
@@ -416,13 +414,13 @@ impl Argon2Params {
             Self::hash_prefixed(inputs, output.len(), output);
             return;
         }
-        let mut v = Secret::from([0u8; 64]);
-        Self::hash_prefixed(inputs, output.len(), v.get_mut());
+        let mut v = [0u8; 64];
+        Self::hash_prefixed(inputs, output.len(), &mut v);
         let halves = (output.len() - 33) / 32;
         let (head, tail) = output.split_at_mut(32 * halves);
         for (i, chunk) in head.chunks_mut(32).enumerate() {
             if i > 0 {
-                v = Secret::from(Blake2b512::digest(v.as_ref()));
+                v = Blake2b512::digest(v.as_ref());
             }
             chunk.copy_from_slice(&v[..32]);
         }
@@ -446,12 +444,6 @@ struct Argon2Block([u64; Self::WORDS]);
 
 impl Argon2Block {
     const ZERO: Self = Self([0; Self::WORDS]);
-}
-
-impl Wipe for Argon2Block {
-    fn wipe(&mut self) {
-        self.0.wipe();
-    }
 }
 
 impl Default for Argon2Block {
@@ -486,14 +478,6 @@ impl Deref for Argon2Memory {
 impl DerefMut for Argon2Memory {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.0
-    }
-}
-
-impl Drop for Argon2Memory {
-    fn drop(&mut self) {
-        for block in &mut self.0 {
-            wipe(&mut block.0);
-        }
     }
 }
 
@@ -565,13 +549,13 @@ impl Argon2Block {
         for chunk in chunks {
             Self::permute(chunk);
         }
-        let mut v = Secret::from([0u64; 16]);
+        let mut v = [0u64; 16];
         for column in 0..8 {
             for k in 0..8 {
                 v[2 * k] = q[16 * k + 2 * column];
                 v[2 * k + 1] = q[16 * k + 2 * column + 1];
             }
-            Self::permute(v.get_mut());
+            Self::permute(&mut v);
             for k in 0..8 {
                 q[16 * k + 2 * column] = v[2 * k];
                 q[16 * k + 2 * column + 1] = v[2 * k + 1];

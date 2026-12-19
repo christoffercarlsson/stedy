@@ -2,9 +2,8 @@ use crate::{
     Error,
     elliptic_curves::{FieldP521, ScalarP521},
     hashes::Sha512,
-    memory::SecretBytes,
     signatures::Ecdsa,
-    traits::{ByteArray, CryptoRng, Sealed, SignatureScheme},
+    traits::{CryptoRng, Sealed, SignatureScheme},
 };
 #[cfg(feature = "hazmat")]
 use {
@@ -18,13 +17,11 @@ use {
 pub struct P521;
 
 impl P521 {
-    pub fn generate_key_pair(
-        rng: &mut impl CryptoRng,
-    ) -> Result<(SecretBytes<66>, [u8; 67]), Error> {
-        let mut private_key = SecretBytes::new();
+    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 66], [u8; 67]), Error> {
+        let mut private_key = [0u8; 66];
         let public_key = Ecdsa::<FieldP521, Sha512, ScalarP521, [u8; 132]>::generate_key_pair(
             rng,
-            private_key.get_mut(),
+            &mut private_key,
         )?;
         Ok((private_key, public_key))
     }
@@ -49,7 +46,7 @@ impl P521 {
 impl SignatureScheme for P521 {
     const ID: u16 = 0x0604;
 
-    type PrivateKey = SecretBytes<66>;
+    type PrivateKey = [u8; 66];
     type PublicKey = [u8; 67];
     type Signature = [u8; 132];
 
@@ -85,13 +82,11 @@ where
     A: FieldArithmetic<Bytes = [u8; 66]>,
     H: Hasher,
 {
-    pub fn generate_key_pair(
-        rng: &mut impl CryptoRng,
-    ) -> Result<(SecretBytes<66>, [u8; 67]), Error> {
-        let mut private_key = SecretBytes::new();
+    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 66], [u8; 67]), Error> {
+        let mut private_key = [0u8; 66];
         let public_key = Ecdsa::<FieldP521With<A>, H, ScalarP521, [u8; 132]>::generate_key_pair(
             rng,
-            private_key.get_mut(),
+            &mut private_key,
         )?;
         Ok((private_key, public_key))
     }
@@ -120,7 +115,7 @@ where
 {
     const ID: u16 = 0x0604;
 
-    type PrivateKey = SecretBytes<66>;
+    type PrivateKey = [u8; 66];
     type PublicKey = [u8; 67];
     type Signature = [u8; 132];
 

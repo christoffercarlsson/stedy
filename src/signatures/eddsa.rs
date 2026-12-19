@@ -3,7 +3,6 @@ use {
     crate::{
         Error,
         elliptic_curves::Edwards,
-        memory::Secret,
         traits::{ByteArray, CryptoRng, EdwardsParams, EdwardsScalar, FieldElement, Hasher},
     },
     core::{marker::PhantomData, ops::Neg},
@@ -132,11 +131,11 @@ where
         let (seed, A) = Self::read_private_key(private_key);
         let (a, prefix) = Self::expand(seed);
         let mut state = Self::hasher(phflag, context);
-        state.update(prefix.get().as_ref());
+        state.update(prefix.as_ref());
         state.update(message);
-        let mut digest = Secret::from(E::WideBytes::new());
-        state.finalize_into(digest.get_mut().as_mut());
-        let r = E::from(digest.get());
+        let mut digest = E::WideBytes::new();
+        state.finalize_into(digest.as_mut());
+        let r = E::from(&digest);
         let R = Edwards::<F, E>::mul_base(&r).compress();
         let mut state = Self::hasher(phflag, context);
         state.update(R.as_ref());
@@ -184,15 +183,15 @@ where
         state
     }
 
-    fn expand(seed: &[u8]) -> (E, Secret<E::SecretBytes>) {
-        let mut digest = Secret::from(E::WideBytes::new());
+    fn expand(seed: &[u8]) -> (E, E::SecretBytes) {
+        let mut digest = E::WideBytes::new();
         let mut state = H::new();
         state.update(seed);
-        state.finalize_into(digest.get_mut().as_mut());
-        let (a, prefix) = E::split(digest.get());
-        let mut a = Secret::from(a);
-        E::clamp(a.get_mut());
-        (E::from(a.get()), Secret::from(prefix))
+        state.finalize_into(digest.as_mut());
+        let (a, prefix) = E::split(&digest);
+        let mut a = a;
+        E::clamp(&mut a);
+        (E::from(&a), prefix)
     }
 
     fn complete_key_pair(private_key: &mut S) -> F::Bytes {

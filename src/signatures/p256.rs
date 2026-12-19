@@ -2,9 +2,8 @@ use crate::{
     Error,
     elliptic_curves::{FieldP256, ScalarP256},
     hashes::Sha256,
-    memory::SecretBytes,
     signatures::Ecdsa,
-    traits::{ByteArray, CryptoRng, Sealed, SignatureScheme},
+    traits::{CryptoRng, Sealed, SignatureScheme},
 };
 #[cfg(feature = "hazmat")]
 use {
@@ -18,13 +17,11 @@ use {
 pub struct P256;
 
 impl P256 {
-    pub fn generate_key_pair(
-        rng: &mut impl CryptoRng,
-    ) -> Result<(SecretBytes<32>, [u8; 33]), Error> {
-        let mut private_key = SecretBytes::new();
+    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 32], [u8; 33]), Error> {
+        let mut private_key = [0u8; 32];
         let public_key = Ecdsa::<FieldP256, Sha256, ScalarP256, [u8; 64]>::generate_key_pair(
             rng,
-            private_key.get_mut(),
+            &mut private_key,
         )?;
         Ok((private_key, public_key))
     }
@@ -49,7 +46,7 @@ impl P256 {
 impl SignatureScheme for P256 {
     const ID: u16 = 0x0602;
 
-    type PrivateKey = SecretBytes<32>;
+    type PrivateKey = [u8; 32];
     type PublicKey = [u8; 33];
     type Signature = [u8; 64];
 
@@ -85,13 +82,11 @@ where
     A: FieldArithmetic<Bytes = [u8; 32]>,
     H: Hasher,
 {
-    pub fn generate_key_pair(
-        rng: &mut impl CryptoRng,
-    ) -> Result<(SecretBytes<32>, [u8; 33]), Error> {
-        let mut private_key = SecretBytes::new();
+    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 32], [u8; 33]), Error> {
+        let mut private_key = [0u8; 32];
         let public_key = Ecdsa::<FieldP256With<A>, H, ScalarP256, [u8; 64]>::generate_key_pair(
             rng,
-            private_key.get_mut(),
+            &mut private_key,
         )?;
         Ok((private_key, public_key))
     }
@@ -120,7 +115,7 @@ where
 {
     const ID: u16 = 0x0602;
 
-    type PrivateKey = SecretBytes<32>;
+    type PrivateKey = [u8; 32];
     type PublicKey = [u8; 33];
     type Signature = [u8; 64];
 

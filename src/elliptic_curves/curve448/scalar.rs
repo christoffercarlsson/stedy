@@ -1,7 +1,6 @@
 use {
     crate::{
         constant_time::Choice,
-        memory::{Secret, wipe},
         traits::{EdwardsScalar, MontgomeryFormParams},
     },
     core::ops::{Add, AddAssign, Mul, MulAssign, Neg},
@@ -48,7 +47,7 @@ impl MontgomeryFormParams<7> for Scalar448Params {
 }
 
 #[derive(Clone)]
-pub struct Scalar448(Secret<Scalar448Inner>);
+pub struct Scalar448(Scalar448Inner);
 
 const ORDER: [u8; 57] = [
     243, 68, 88, 171, 146, 194, 120, 35, 85, 143, 197, 141, 114, 194, 108, 33, 144, 54, 214, 174,
@@ -72,13 +71,13 @@ impl Add for Scalar448 {
     type Output = Self;
 
     fn add(self, rhs: Self) -> Self::Output {
-        Self(Secret::from((*self.0.get()).add(*rhs.0.get())))
+        Self((self.0).add(rhs.0))
     }
 }
 
 impl AddAssign for Scalar448 {
     fn add_assign(&mut self, rhs: Self) {
-        *self = Self(Secret::from((*self.0.get()).add(*rhs.0.get())));
+        *self = Self((self.0).add(rhs.0));
     }
 }
 
@@ -86,13 +85,13 @@ impl Mul for Scalar448 {
     type Output = Self;
 
     fn mul(self, rhs: Self) -> Self::Output {
-        Self(Secret::from((*self.0.get()).mul(*rhs.0.get())))
+        Self((self.0).mul(rhs.0))
     }
 }
 
 impl MulAssign for Scalar448 {
     fn mul_assign(&mut self, rhs: Self) {
-        *self = Self(Secret::from((*self.0.get()).mul(*rhs.0.get())));
+        *self = Self((self.0).mul(rhs.0));
     }
 }
 
@@ -100,13 +99,13 @@ impl Neg for Scalar448 {
     type Output = Self;
 
     fn neg(self) -> Self::Output {
-        Self(Secret::from((*self.0.get()).neg()))
+        Self((self.0).neg())
     }
 }
 
 impl From<&[u8; 57]> for Scalar448 {
     fn from(value: &[u8; 57]) -> Self {
-        Self(Secret::from(Scalar448Inner::from_le_slice(value)))
+        Self(Scalar448Inner::from_le_slice(value))
     }
 }
 
@@ -118,7 +117,7 @@ impl From<[u8; 57]> for Scalar448 {
 
 impl From<&[u8; 114]> for Scalar448 {
     fn from(value: &[u8; 114]) -> Self {
-        Self(Secret::from(Scalar448Inner::from_le_slice(value)))
+        Self(Scalar448Inner::from_le_slice(value))
     }
 }
 
@@ -137,7 +136,7 @@ impl From<Scalar448> for [u8; 57] {
 impl From<&Scalar448> for [u8; 57] {
     fn from(value: &Scalar448) -> Self {
         let mut bytes = [0u8; 57];
-        bytes[..56].copy_from_slice(&value.0.get().to_le_bytes());
+        bytes[..56].copy_from_slice(&value.0.to_le_bytes());
         bytes
     }
 }
@@ -173,8 +172,8 @@ impl EdwardsScalar for Scalar448 {
     }
 
     fn as_radix_16(&self) -> Self::Radix16 {
-        let mut s: [u8; 57] = self.into();
-        let mut t = Secret::from([0i8; 114]);
+        let s: [u8; 57] = self.into();
+        let mut t = [0i8; 114];
         for i in 0..57 {
             t[2 * i] = (s[i] & 15) as i8;
             t[2 * i + 1] = ((s[i] >> 4) & 15) as i8;
@@ -184,8 +183,7 @@ impl EdwardsScalar for Scalar448 {
             t[i] -= carry << 4;
             t[i + 1] += carry;
         }
-        wipe(&mut s);
-        *t.get()
+        t
     }
 
     fn non_adjacent_form_5(&self) -> Self::Naf5 {

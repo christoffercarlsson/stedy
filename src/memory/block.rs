@@ -1,14 +1,13 @@
-use super::Secret;
 #[derive(Clone)]
 pub struct Block<const BLOCK_SIZE: usize> {
-    buffer: Secret<[u8; BLOCK_SIZE]>,
+    buffer: [u8; BLOCK_SIZE],
     buffer_size: u32,
 }
 
 impl<const BLOCK_SIZE: usize> Block<BLOCK_SIZE> {
     pub fn new() -> Self {
         Self {
-            buffer: Secret::from([0u8; BLOCK_SIZE]),
+            buffer: [0u8; BLOCK_SIZE],
             buffer_size: 0,
         }
     }
@@ -16,26 +15,26 @@ impl<const BLOCK_SIZE: usize> Block<BLOCK_SIZE> {
     pub fn blocks<'a>(
         &mut self,
         data: &'a [u8],
-    ) -> Option<(Secret<[u8; BLOCK_SIZE]>, BlockIterator<'a, BLOCK_SIZE>)> {
+    ) -> Option<([u8; BLOCK_SIZE], BlockIterator<'a, BLOCK_SIZE>)> {
         self.split(data, 0)
     }
 
     pub fn blocks_except_last<'a>(
         &mut self,
         data: &'a [u8],
-    ) -> Option<(Secret<[u8; BLOCK_SIZE]>, BlockIterator<'a, BLOCK_SIZE>)> {
+    ) -> Option<([u8; BLOCK_SIZE], BlockIterator<'a, BLOCK_SIZE>)> {
         self.split(data, 1)
     }
 
     pub fn remaining(&self) -> &[u8] {
-        &self.buffer.get()[..self.buffer_size as usize]
+        &self.buffer[..self.buffer_size as usize]
     }
 
     fn split<'a>(
         &mut self,
         data: &'a [u8],
         keep: usize,
-    ) -> Option<(Secret<[u8; BLOCK_SIZE]>, BlockIterator<'a, BLOCK_SIZE>)> {
+    ) -> Option<([u8; BLOCK_SIZE], BlockIterator<'a, BLOCK_SIZE>)> {
         let total = self.buffer_size as usize + data.len();
         if total < BLOCK_SIZE + keep {
             self.buffer_chunk(data);
@@ -44,7 +43,7 @@ impl<const BLOCK_SIZE: usize> Block<BLOCK_SIZE> {
         let begin = BLOCK_SIZE - self.buffer_size as usize;
         let end = data.len() - keep - (total - keep) % BLOCK_SIZE;
         self.buffer_chunk(&data[..begin]);
-        let head = self.buffer.clone();
+        let head = self.buffer;
         let tail = BlockIterator::<BLOCK_SIZE> {
             tail: data,
             begin,

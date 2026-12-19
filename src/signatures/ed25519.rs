@@ -2,9 +2,8 @@ use crate::{
     Error,
     elliptic_curves::{Field25519, Scalar25519},
     hashes::Sha512,
-    memory::SecretBytes,
     signatures::{Eddsa, HashEddsa},
-    traits::{ByteArray, CryptoRng, Sealed, SignatureScheme},
+    traits::{CryptoRng, Sealed, SignatureScheme},
 };
 #[cfg(feature = "hazmat")]
 use {
@@ -18,23 +17,19 @@ use {
 pub struct Ed25519;
 
 impl Ed25519 {
-    pub fn generate_key_pair(
-        rng: &mut impl CryptoRng,
-    ) -> Result<(SecretBytes<64>, [u8; 32]), Error> {
-        let mut private_key = SecretBytes::new();
+    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 64], [u8; 32]), Error> {
+        let mut private_key = [0u8; 64];
         let public_key = Eddsa::<Scalar25519, Field25519, Sha512, [u8; 64]>::generate_key_pair(
             rng,
-            private_key.get_mut(),
+            &mut private_key,
         )?;
         Ok((private_key, public_key))
     }
 
-    pub fn key_pair(seed: &[u8; 32]) -> (SecretBytes<64>, [u8; 32]) {
-        let mut private_key = SecretBytes::new();
-        let public_key = Eddsa::<Scalar25519, Field25519, Sha512, [u8; 64]>::key_pair(
-            seed,
-            private_key.get_mut(),
-        );
+    pub fn key_pair(seed: &[u8; 32]) -> ([u8; 64], [u8; 32]) {
+        let mut private_key = [0u8; 64];
+        let public_key =
+            Eddsa::<Scalar25519, Field25519, Sha512, [u8; 64]>::key_pair(seed, &mut private_key);
         (private_key, public_key)
     }
 
@@ -58,7 +53,7 @@ impl Ed25519 {
 impl SignatureScheme for Ed25519 {
     const ID: u16 = 0x0601;
 
-    type PrivateKey = SecretBytes<64>;
+    type PrivateKey = [u8; 64];
     type PublicKey = [u8; 32];
     type Signature = [u8; 64];
 
@@ -94,23 +89,19 @@ where
     A: FieldArithmetic<Bytes = [u8; 32]>,
     H: Hasher<Output = [u8; 64]>,
 {
-    pub fn generate_key_pair(
-        rng: &mut impl CryptoRng,
-    ) -> Result<(SecretBytes<64>, [u8; 32]), Error> {
-        let mut private_key = SecretBytes::new();
+    pub fn generate_key_pair(rng: &mut impl CryptoRng) -> Result<([u8; 64], [u8; 32]), Error> {
+        let mut private_key = [0u8; 64];
         let public_key = Eddsa::<Scalar25519, Field25519With<A>, H, [u8; 64]>::generate_key_pair(
             rng,
-            private_key.get_mut(),
+            &mut private_key,
         )?;
         Ok((private_key, public_key))
     }
 
-    pub fn key_pair(seed: &[u8; 32]) -> (SecretBytes<64>, [u8; 32]) {
-        let mut private_key = SecretBytes::new();
-        let public_key = Eddsa::<Scalar25519, Field25519With<A>, H, [u8; 64]>::key_pair(
-            seed,
-            private_key.get_mut(),
-        );
+    pub fn key_pair(seed: &[u8; 32]) -> ([u8; 64], [u8; 32]) {
+        let mut private_key = [0u8; 64];
+        let public_key =
+            Eddsa::<Scalar25519, Field25519With<A>, H, [u8; 64]>::key_pair(seed, &mut private_key);
         (private_key, public_key)
     }
 
@@ -138,7 +129,7 @@ where
 {
     const ID: u16 = 0x0601;
 
-    type PrivateKey = SecretBytes<64>;
+    type PrivateKey = [u8; 64];
     type PublicKey = [u8; 32];
     type Signature = [u8; 64];
 

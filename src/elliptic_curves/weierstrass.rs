@@ -2,10 +2,7 @@ use {
     crate::{
         Error,
         constant_time::Choice,
-        memory::Secret,
-        traits::{
-            ByteArray, EllipticCurve, FieldElement, WeierstrassParams, WeierstrassScalar, Wipe,
-        },
+        traits::{ByteArray, EllipticCurve, FieldElement, WeierstrassParams, WeierstrassScalar},
     },
     core::{
         array::from_fn,
@@ -23,18 +20,6 @@ where
     y: F,
     z: F,
     _marker: PhantomData<S>,
-}
-
-impl<F, S> Wipe for Weierstrass<F, S>
-where
-    F: FieldElement + WeierstrassParams<F>,
-    S: WeierstrassScalar,
-{
-    fn wipe(&mut self) {
-        self.x.wipe();
-        self.y.wipe();
-        self.z.wipe();
-    }
 }
 
 #[allow(clippy::expl_impl_clone_on_copy)]
@@ -98,8 +83,8 @@ where
     }
 
     pub(crate) fn mul_base(scalar: &S) -> Self {
-        let bits = Secret::from(scalar.as_signed_bits());
-        let bits = bits.get().as_ref();
+        let bits = scalar.as_signed_bits();
+        let bits = bits.as_ref();
         let columns = S::Bytes::SIZE;
         let low = &F::BASE_COMB_LOW;
         let high = &F::BASE_COMB_HIGH;
@@ -203,8 +188,8 @@ where
 
     fn mul(self, rhs: &S) -> Self {
         let window = Window::from(self);
-        let digits = Secret::from(rhs.as_radix_16());
-        let digits = digits.get().as_ref();
+        let digits = rhs.as_radix_16();
+        let digits = digits.as_ref();
         let mut r = Jacobian::<F>::IDENTITY;
         for &digit in digits.iter().rev() {
             r = r.double();

@@ -1,7 +1,6 @@
 use {
     crate::{
         Error,
-        memory::Secret,
         traits::{ByteArray, Hasher, SeekableStreamCipher},
     },
     core::{array::TryFromSliceError, marker::PhantomData},
@@ -102,9 +101,9 @@ where
     }
 
     fn rekey(&mut self) -> Result<(), Error> {
-        let mut seed = Secret::from(C::Seed::new());
-        self.cipher.apply_keystream(seed.get_mut().as_mut())?;
-        self.cipher = C::seed(seed.get());
+        let mut seed = C::Seed::new();
+        self.cipher.apply_keystream(seed.as_mut())?;
+        self.cipher = C::seed(&seed);
         self.produced = 0;
         Ok(())
     }

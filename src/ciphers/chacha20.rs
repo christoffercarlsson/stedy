@@ -1,22 +1,21 @@
 use crate::{
     Error,
     constant_time::Word,
-    memory::Secret,
     traits::{SeekableStreamCipher, StreamCipher},
 };
 
 pub struct ChaCha20 {
-    state: Secret<[u32; 16]>,
-    keystream: Secret<[u8; 64]>,
+    state: [u32; 16],
+    keystream: [u8; 64],
     offset: u8,
     blocks: u64,
 }
 
 impl ChaCha20 {
     pub fn new(key: &[u8; 32], nonce: &[u8; 12]) -> Self {
-        let mut words = Secret::from([0u32; 8]);
-        Self::read(key, words.get_mut());
-        Self::init(words.get(), &Self::read_nonce(nonce))
+        let mut words = [0u32; 8];
+        Self::read(key, &mut words);
+        Self::init(&words, &Self::read_nonce(nonce))
     }
 
     pub fn apply_keystream(&mut self, mut data: &mut [u8]) -> Result<(), Error> {
@@ -80,13 +79,13 @@ pub struct XChaCha20 {
 
 impl XChaCha20 {
     pub fn new(key: &[u8; 32], nonce: &[u8; 24]) -> Self {
-        let mut words = Secret::from([0u32; 8]);
-        ChaCha20::read(key, words.get_mut());
+        let mut words = [0u32; 8];
+        ChaCha20::read(key, &mut words);
         let (n1, n2) = Self::read_nonce(nonce);
-        let mut subkey = Secret::from([0u32; 8]);
-        Self::calculate_subkey(words.get(), &n1, subkey.get_mut());
+        let mut subkey = [0u32; 8];
+        Self::calculate_subkey(&words, &n1, &mut subkey);
         Self {
-            inner: ChaCha20::init(subkey.get(), &n2),
+            inner: ChaCha20::init(&subkey, &n2),
         }
     }
 
@@ -155,13 +154,13 @@ impl ChaCha20 {
     const SIGMA: [u32; 4] = [0x61707865, 0x3320646e, 0x79622d32, 0x6b206574];
 
     fn init(key: &[u32; 8], nonce: &[u32; 3]) -> Self {
-        let mut state = Secret::from([0u32; 16]);
+        let mut state = [0u32; 16];
         state[0..4].copy_from_slice(&Self::SIGMA);
         state[4..12].copy_from_slice(key);
         state[13..16].copy_from_slice(nonce);
         Self {
             state,
-            keystream: Secret::from([0u8; 64]),
+            keystream: [0u8; 64],
             offset: 64,
             blocks: 1 << 32,
         }
@@ -187,9 +186,9 @@ impl ChaCha20 {
     }
 
     fn next(&mut self) {
-        let mut block = self.state.clone();
-        Self::rounds(block.get_mut());
-        for (i, b) in block.get_mut().iter_mut().enumerate() {
+        let mut block = self.state;
+        Self::rounds(&mut block);
+        for (i, b) in block.iter_mut().enumerate() {
             *b = b.wrapping_add(self.state[i]);
         }
         self.state[12] = self.state[12].wrapping_add(1);
@@ -202,15 +201,15 @@ impl ChaCha20 {
     }
 
     fn next_blocks(&mut self, data: &mut [u8]) {
-        let mut initial = Secret::from([[0u32; 4]; 16]);
+        let mut initial = [[0u32; 4]; 16];
         for (lanes, &word) in initial.iter_mut().zip(self.state.iter()) {
             *lanes = [word; 4];
         }
         for (lane, counter) in initial[12].iter_mut().enumerate() {
             *counter = counter.wrapping_add(lane as u32);
         }
-        let mut blocks = initial.clone();
-        Self::rounds(blocks.get_mut());
+        let mut blocks = initial;
+        Self::rounds(&mut blocks);
         let (chunks, _) = data.as_chunks_mut::<4>();
         for (i, chunk) in chunks.iter_mut().enumerate() {
             let (lane, word) = (i / 16, i % 16);
@@ -294,11 +293,11 @@ impl XChaCha20 {
     }
 
     fn calculate_subkey(key: &[u32; 8], nonce: &[u32; 4], subkey: &mut [u32; 8]) {
-        let mut state = Secret::from([0u32; 16]);
+        let mut state = [0u32; 16];
         state[0..4].copy_from_slice(&ChaCha20::SIGMA);
         state[4..12].copy_from_slice(key);
         state[12..16].copy_from_slice(nonce);
-        ChaCha20::rounds(state.get_mut());
+        ChaCha20::rounds(&mut state);
         subkey[..4].copy_from_slice(&state[..4]);
         subkey[4..].copy_from_slice(&state[12..]);
     }

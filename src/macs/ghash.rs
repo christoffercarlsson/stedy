@@ -1,7 +1,7 @@
 use crate::{
     ciphers::{AesCtr, multiply},
-    memory::{Secret, constant_time_eq},
-    traits::{Authenticator, SeekableStreamCipher, Wipe},
+    memory::constant_time_eq,
+    traits::{Authenticator, SeekableStreamCipher},
 };
 
 pub struct GHash {
@@ -17,10 +17,10 @@ where
     type Output = [u8; 16];
 
     fn new(cipher: &mut AesCtr<KEY_SIZE>) -> Self {
-        let mut hash_subkey = Secret::from([0u8; 16]);
-        cipher.hash_subkey(hash_subkey.get_mut());
+        let mut hash_subkey = [0u8; 16];
+        cipher.hash_subkey(&mut hash_subkey);
         let mut mac = Self {
-            h: Self::element(hash_subkey.get()),
+            h: Self::element(&hash_subkey),
             y: 0,
             mask: [0u8; 16],
         };
@@ -38,16 +38,8 @@ where
 
     fn verify(mut self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &Self::Output) -> bool {
         self.calculate_tag(ciphertext, aad);
-        let computed = Secret::from(self.finalize());
-        constant_time_eq(computed.get(), tag)
-    }
-}
-
-impl Drop for GHash {
-    fn drop(&mut self) {
-        self.h.wipe();
-        self.y.wipe();
-        self.mask.wipe();
+        let computed = self.finalize();
+        constant_time_eq(&computed, tag)
     }
 }
 
@@ -65,16 +57,16 @@ impl GHash {
     fn update(&mut self, message: &[u8]) {
         let (batches, remaining) = message.as_chunks::<128>();
         if !batches.is_empty() {
-            let mut powers = Secret::from([self.h; 8]);
-            self.powers(powers.get_mut());
-            let mut x = Secret::from([0u128; 8]);
+            let mut powers = [self.h; 8];
+            self.powers(&mut powers);
+            let mut x = [0u128; 8];
             for batch in batches {
                 let (blocks, _) = batch.as_chunks::<16>();
                 for (x, block) in x.iter_mut().rev().zip(blocks.iter()) {
                     *x = Self::element(block);
                 }
                 x[7] ^= self.y;
-                self.y = multiply(x.get(), powers.get());
+                self.y = multiply(&x, &powers);
             }
         }
         for chunk in remaining.chunks(16) {

@@ -1,22 +1,21 @@
 use crate::{
     Error,
     constant_time::Word,
-    memory::Secret,
     traits::{SeekableStreamCipher, StreamCipher},
 };
 
 pub struct Salsa20 {
-    state: Secret<[u32; 16]>,
-    keystream: Secret<[u8; 64]>,
+    state: [u32; 16],
+    keystream: [u8; 64],
     offset: u8,
 }
 
 impl Salsa20 {
     #[allow(clippy::trivially_copy_pass_by_ref)]
     pub fn new(key: &[u8; 32], nonce: &[u8; 8]) -> Self {
-        let mut words = Secret::from([0u32; 8]);
-        Self::read(key, words.get_mut());
-        Self::init(words.get(), Self::read_nonce(*nonce))
+        let mut words = [0u32; 8];
+        Self::read(key, &mut words);
+        Self::init(&words, Self::read_nonce(*nonce))
     }
 
     #[allow(clippy::unnecessary_wraps)]
@@ -77,13 +76,13 @@ pub struct XSalsa20 {
 
 impl XSalsa20 {
     pub fn new(key: &[u8; 32], nonce: &[u8; 24]) -> Self {
-        let mut words = Secret::from([0u32; 8]);
-        Salsa20::read(key, words.get_mut());
+        let mut words = [0u32; 8];
+        Salsa20::read(key, &mut words);
         let (n1, n2) = Self::read_nonce(nonce);
-        let mut subkey = Secret::from([0u32; 8]);
-        Self::calculate_subkey(words.get(), &n1, subkey.get_mut());
+        let mut subkey = [0u32; 8];
+        Self::calculate_subkey(&words, &n1, &mut subkey);
         Self {
-            inner: Salsa20::init(subkey.get(), n2),
+            inner: Salsa20::init(&subkey, n2),
         }
     }
 
@@ -150,11 +149,11 @@ impl Salsa20 {
     const SIGMA: [u32; 4] = [0x61707865, 0x3320646e, 0x79622d32, 0x6b206574];
 
     fn init(key: &[u32; 8], nonce: [u32; 2]) -> Self {
-        let mut state = Secret::from([0u32; 16]);
-        Self::state(key, &[nonce[0], nonce[1], 0, 0], state.get_mut());
+        let mut state = [0u32; 16];
+        Self::state(key, &[nonce[0], nonce[1], 0, 0], &mut state);
         Self {
             state,
-            keystream: Secret::from([0u8; 64]),
+            keystream: [0u8; 64],
             offset: 64,
         }
     }
@@ -183,9 +182,9 @@ impl Salsa20 {
     }
 
     fn next(&mut self) {
-        let mut block = self.state.clone();
-        Self::rounds(block.get_mut());
-        for (i, b) in block.get_mut().iter_mut().enumerate() {
+        let mut block = self.state;
+        Self::rounds(&mut block);
+        for (i, b) in block.iter_mut().enumerate() {
             *b = b.wrapping_add(self.state[i]);
         }
         let (counter, carry) = self.state[8].overflowing_add(1);
@@ -199,7 +198,7 @@ impl Salsa20 {
     }
 
     fn next_blocks(&mut self, data: &mut [u8]) {
-        let mut initial = Secret::from([[0u32; 4]; 16]);
+        let mut initial = [[0u32; 4]; 16];
         for (lanes, &word) in initial.iter_mut().zip(self.state.iter()) {
             *lanes = [word; 4];
         }
@@ -208,8 +207,8 @@ impl Salsa20 {
             initial[8][lane] = counter;
             initial[9][lane] = initial[9][lane].wrapping_add(u32::from(carry));
         }
-        let mut blocks = initial.clone();
-        Self::rounds(blocks.get_mut());
+        let mut blocks = initial;
+        Self::rounds(&mut blocks);
         let (chunks, _) = data.as_chunks_mut::<4>();
         for (i, chunk) in chunks.iter_mut().enumerate() {
             let (lane, word) = (i / 16, i % 16);
@@ -290,9 +289,9 @@ impl XSalsa20 {
     }
 
     fn calculate_subkey(key: &[u32; 8], nonce: &[u32; 4], subkey: &mut [u32; 8]) {
-        let mut state = Secret::from([0u32; 16]);
-        Salsa20::state(key, nonce, state.get_mut());
-        Salsa20::rounds(state.get_mut());
+        let mut state = [0u32; 16];
+        Salsa20::state(key, nonce, &mut state);
+        Salsa20::rounds(&mut state);
         for (word, i) in subkey.iter_mut().zip([0, 5, 10, 15, 6, 7, 8, 9]) {
             *word = state[i];
         }

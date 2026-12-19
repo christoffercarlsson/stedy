@@ -1,7 +1,7 @@
 use crate::{
     Error,
     constant_time::xor,
-    memory::{Secret, constant_time_eq},
+    memory::constant_time_eq,
     traits::{ByteArray, HashFunction, Hasher, Mac, Sealed},
 };
 
@@ -25,24 +25,24 @@ where
                 "the digest fits within a block"
             );
         }
-        let mut k = Secret::from(H::Block::new());
+        let mut k = H::Block::new();
         if key.len() > H::BLOCK_SIZE {
             let mut hasher = H::new();
             hasher.update(key);
-            hasher.finalize_into(&mut k.get_mut().as_mut()[..H::OUTPUT_SIZE]);
+            hasher.finalize_into(&mut k.as_mut()[..H::OUTPUT_SIZE]);
         } else {
-            k.get_mut().as_mut()[..key.len()].copy_from_slice(key);
+            k.as_mut()[..key.len()].copy_from_slice(key);
         }
-        let mut inner_key = Secret::from(H::Block::new());
-        let mut outer_key = Secret::from(H::Block::new());
-        inner_key.get_mut().as_mut().fill(54);
-        outer_key.get_mut().as_mut().fill(92);
-        xor(inner_key.get_mut().as_mut(), k.get().as_ref());
-        xor(outer_key.get_mut().as_mut(), k.get().as_ref());
+        let mut inner_key = H::Block::new();
+        let mut outer_key = H::Block::new();
+        inner_key.as_mut().fill(54);
+        outer_key.as_mut().fill(92);
+        xor(inner_key.as_mut(), k.as_ref());
+        xor(outer_key.as_mut(), k.as_ref());
         let mut inner = H::new();
         let mut outer = H::new();
-        inner.update(inner_key.get().as_ref());
-        outer.update(outer_key.get().as_ref());
+        inner.update(inner_key.as_ref());
+        outer.update(outer_key.as_ref());
         Self { inner, outer }
     }
 
@@ -51,9 +51,9 @@ where
     }
 
     pub fn finalize_into(mut self, code: &mut [u8]) {
-        let mut digest = Secret::from(H::Output::new());
-        self.inner.finalize_into(digest.get_mut().as_mut());
-        self.outer.update(digest.get().as_ref());
+        let mut digest = H::Output::new();
+        self.inner.finalize_into(digest.as_mut());
+        self.outer.update(digest.as_ref());
         self.outer.finalize_into(code);
     }
 
@@ -64,9 +64,9 @@ where
     }
 
     pub fn verify(self, code: &H::Output) -> Result<(), Error> {
-        let mut computed = Secret::from(H::Output::new());
-        self.finalize_into(computed.get_mut().as_mut());
-        if constant_time_eq(code.as_ref(), computed.get().as_ref()) {
+        let mut computed = H::Output::new();
+        self.finalize_into(computed.as_mut());
+        if constant_time_eq(code.as_ref(), computed.as_ref()) {
             Ok(())
         } else {
             Err(Error::Verification)
