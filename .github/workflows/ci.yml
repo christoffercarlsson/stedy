@@ -31,7 +31,7 @@ jobs:
             target: aarch64-unknown-linux-gnu
             aes: +aes
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: rustup update stable --no-self-update && rustup default stable
       - run: rustup target add ${{ matrix.target }}
       - if: matrix.apt != ''
@@ -69,7 +69,7 @@ jobs:
           - { target: aarch64-unknown-none, flags: --features aes }
           - { target: aarch64-unknown-none, flags: '--features aes,hazmat', rustflags: -C target-feature=+aes }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: rustup update stable --no-self-update && rustup default stable
       - run: rustup target add ${{ matrix.target }}
       - run: cargo build --target ${{ matrix.target }} ${{ matrix.flags }}
@@ -91,7 +91,7 @@ jobs:
           - --features hazmat
           - --all-features
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: rustup update stable --no-self-update && rustup default stable
       - run: cargo test ${{ matrix.flags }}
 
@@ -106,7 +106,7 @@ jobs:
           - { flags: --all-features }
           - { flags: --all-features, rustflags: '-C target-feature=+aes,+pclmulqdq' }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: rustup update stable --no-self-update && rustup default stable
       - run: cargo test --test wycheproof --release ${{ matrix.flags }} -- --nocapture
         env:
@@ -116,7 +116,7 @@ jobs:
     name: msrv
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - id: msrv
         run: echo "version=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)" >> "$GITHUB_OUTPUT"
       - run: rustup toolchain install ${{ steps.msrv.outputs.version }} --profile minimal --no-self-update
@@ -126,7 +126,7 @@ jobs:
     name: lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: rustup update stable --no-self-update && rustup default stable
       - run: rustup component add rustfmt
       - run: cargo fmt --all -- --check
@@ -156,7 +156,7 @@ jobs:
           - { target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm, flags: --all-features }
           - { target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm, flags: --all-features, rustflags: -C target-feature=+aes }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: rustup update stable --no-self-update && rustup default stable
       - run: rustup component add clippy
       - if: matrix.target != ''
@@ -171,6 +171,6 @@ jobs:
     name: package
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: rustup update stable --no-self-update && rustup default stable
       - run: cargo publish --dry-run
