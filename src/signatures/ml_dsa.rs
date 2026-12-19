@@ -1310,9 +1310,18 @@ where
 
     #[allow(clippy::too_many_lines)]
     fn sign_internal_mu(sk: &[u8], mu: &[u8; 64], rnd: &[u8], signature: &mut [u8]) {
-        let [rho, k, _, s1_bytes, s2_bytes, t0_bytes] = Self::sk_parts(sk);
         let mut product = [0i32; 256];
         let mut operand = [0i32; 256];
+        let mut z = [[0i32; 256]; L];
+        let mut w = [[0i32; 256]; K];
+        let mut w1_bytes = [0u8; 192];
+        let mut c_tilde = [0u8; 64];
+        let mut c_hat = [0i32; 256];
+        let mut h = [[0u8; 32]; K];
+        let mut negated_ct0 = [0i32; 256];
+        let mut r = [0i32; 256];
+        let mut hints = [0u8; 256];
+        let [rho, k, _, s1_bytes, s2_bytes, t0_bytes] = Self::sk_parts(sk);
         let mut s1_hat = [[0u8; 768]; L];
         let mut s2_hat = [[0u8; 768]; K];
         Self::unpack_s_ntt(s1_bytes, &mut product, &mut s1_hat);
@@ -1326,16 +1335,7 @@ where
         let mut a_hat = [[[0u8; 768]; L]; K];
         Self::expand_a(rho, &mut a_hat);
         let mut kappa = 0;
-        let mut z = [[0i32; 256]; L];
-        let mut w = [[0i32; 256]; K];
-        let mut w1_bytes = [0u8; 192];
         let w1_size = Self::packed_size(Self::W1_BOUND);
-        let mut c_tilde = [0u8; 64];
-        let mut c_hat = [0i32; 256];
-        let mut h = [[0u8; 32]; K];
-        let mut negated_ct0 = [0i32; 256];
-        let mut r = [0i32; 256];
-        let mut hints = [0u8; 256];
         let t0_size = Self::packed_size((1 << Self::D) - 1);
         loop {
             Self::expand_mask(&rho_double_prime, kappa, &mut z);
@@ -1422,6 +1422,7 @@ where
 
     // Algorithm 8
     fn verify_internal(pk: &[u8], m_prime: &[&[u8]], signature: &[u8]) -> Result<(), Error> {
+        let mut product = [0i32; 256];
         let mut t1 = [[0i32; 256]; K];
         let rho = Self::pk_decode(pk, &mut t1);
         let mut z = [[0i32; 256]; L];
@@ -1448,7 +1449,6 @@ where
             A::ntt(z);
         }
         let mut w = [[0i32; 256]; K];
-        let mut product = [0i32; 256];
         Self::expand_a_vector_ntt(rho, &z, &mut w);
         for t1 in &mut t1 {
             for x in t1.iter_mut() {

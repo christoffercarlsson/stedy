@@ -997,10 +997,11 @@ where
 
     // Algorithm 13
     fn k_pke_key_gen(d: &[u8], ek_pke: &mut [u8], dk_pke: &mut [u8]) {
+        let mut s = [[0i16; 256]; K];
+        let mut row = [[0i16; 256]; K];
         let seeds = Self::g(d, &[K as u8]);
         let (rho, sigma) = seeds.split_at(32);
         let mut n = 0;
-        let mut s = [[0i16; 256]; K];
         for poly in &mut s {
             Self::sample_poly(P::ETA1, sigma, &mut n, poly);
             A::reduce_poly(poly);
@@ -1008,7 +1009,6 @@ where
         }
         let (t_bytes, rho_bytes) = ek_pke.split_at_mut(384 * K);
         let (t_bytes, _) = t_bytes.as_chunks_mut::<384>();
-        let mut row = [[0i16; 256]; K];
         for (i, bytes) in t_bytes.iter_mut().enumerate() {
             for (j, a) in row.iter_mut().enumerate() {
                 *a = Self::sample_ntt(rho, j as u8, i as u8);
@@ -1032,16 +1032,16 @@ where
     // Algorithm 14
     #[allow(clippy::chunks_exact_to_as_chunks)]
     fn k_pke_encrypt(ek_pke: &[u8], m: &[u8], r: &[u8], c: &mut [u8]) {
+        let mut y = [[0i16; 256]; K];
+        let mut row = [[0i16; 256]; K];
         let mut n = 0;
         let (t_bytes, rho) = ek_pke.split_at(384 * K);
         let (t_bytes, _) = t_bytes.as_chunks::<384>();
-        let mut y = [[0i16; 256]; K];
         for poly in &mut y {
             Self::sample_poly(P::ETA1, r, &mut n, poly);
             A::reduce_poly(poly);
             A::ntt(poly);
         }
-        let mut row = [[0i16; 256]; K];
         let (c1, c2) = c.split_at_mut(32 * P::DU * K);
         for (i, bytes) in c1.chunks_exact_mut(32 * P::DU).enumerate() {
             for (j, a) in row.iter_mut().enumerate() {
@@ -1078,10 +1078,10 @@ where
     // Algorithm 15
     #[allow(clippy::chunks_exact_to_as_chunks)]
     fn k_pke_decrypt(dk_pke: &[u8], c: &[u8]) -> [u8; 32] {
-        let (c1, c2) = c.split_at(32 * P::DU * K);
-        let (s_chunks, _) = dk_pke.as_chunks::<384>();
         let mut s = [[0i16; 256]; K];
         let mut u = [[0i16; 256]; K];
+        let (c1, c2) = c.split_at(32 * P::DU * K);
+        let (s_chunks, _) = dk_pke.as_chunks::<384>();
         for (j, (u_bytes, s_bytes)) in c1.chunks_exact(32 * P::DU).zip(s_chunks).enumerate() {
             let u = &mut u[j];
             Self::byte_decode(P::DU, u_bytes, u);
