@@ -11,7 +11,7 @@ pub trait Hasher: Sized {
 
     fn update(&mut self, message: &[u8]);
 
-    fn finalize_into(self, output: &mut [u8]);
+    fn finalize_into(self, digest: &mut Self::Output);
 
-    fn digest(message: &[u8], output: &mut Self::Output);
+    fn digest(message: &[u8], digest: &mut Self::Output);
 }

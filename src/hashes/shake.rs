@@ -237,9 +237,8 @@ impl<const N: usize> Shake256Digest<N> {
         self.0.update(message);
     }
 
-    pub fn finalize_into(self, digest: &mut [u8]) {
-        let size = digest.len().min(N);
-        self.0.finalize_into(&mut digest[..size]);
+    pub fn finalize_into(self, digest: &mut [u8; N]) {
+        self.0.finalize_into(digest);
     }
 }
 
@@ -284,9 +283,8 @@ where
         self.0.update(message);
     }
 
-    pub fn finalize_into(self, digest: &mut [u8]) {
-        let size = digest.len().min(N);
-        self.0.finalize_into(&mut digest[..size]);
+    pub fn finalize_into(self, digest: &mut [u8; N]) {
+        self.0.finalize_into(digest);
     }
 }
 
@@ -316,8 +314,8 @@ impl<const N: usize> Hasher for Shake256Digest<N> {
         self.update(message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
-        self.finalize_into(output);
+    fn finalize_into(self, digest: &mut Self::Output) {
+        self.finalize_into(digest);
     }
 
     fn digest(message: &[u8], digest: &mut Self::Output) {
@@ -345,8 +343,8 @@ where
         self.update(message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
-        self.finalize_into(output);
+    fn finalize_into(self, digest: &mut Self::Output) {
+        self.finalize_into(digest);
     }
 
     fn digest(message: &[u8], digest: &mut Self::Output) {

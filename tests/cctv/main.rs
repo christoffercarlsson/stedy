@@ -71,7 +71,7 @@ fn ed25519() {
         .filter(|vector| {
             let public_key = vector.key.as_slice().try_into().expect("key is 32 bytes");
             let signature = vector.sig.as_slice().try_into().expect("sig is 64 bytes");
-            let accepted = Ed25519::verify(vector.msg.as_bytes(), &public_key, &signature).is_ok();
+            let accepted = Ed25519::verify(&public_key, vector.msg.as_bytes(), &signature).is_ok();
             accepted != vector.expected()
         })
         .map(|vector| format!("number {} ({:?})", vector.number, vector.flags))

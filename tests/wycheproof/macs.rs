@@ -4,6 +4,7 @@ use {
     stedy::{
         hashes::{Sha3_256, Sha3_384, Sha3_512, Sha256, Sha384, Sha512},
         macs::Hmac,
+        traits::{ByteArray, HashFunction},
     },
 };
 
@@ -35,7 +36,9 @@ macro_rules! hmac {
             |key: &[u8], message: &[u8], tag: &mut [u8]| {
                 let mut mac = Hmac::<$hash>::new(key);
                 mac.update(message);
-                mac.finalize_into(tag);
+                let mut code = <$hash as HashFunction>::Output::new();
+                mac.finalize_into(&mut code);
+                tag.copy_from_slice(&code[..tag.len()]);
             },
             |key: &[u8], message: &[u8], tag: &[u8]| {
                 let mut mac = Hmac::<$hash>::new(key);

@@ -64,7 +64,7 @@ where
         }
     }
 
-    pub fn verify(message: &[u8], public_key: &F::PointBytes, signature: &B) -> Result<(), Error> {
+    pub fn verify(public_key: &F::PointBytes, message: &[u8], signature: &B) -> Result<(), Error> {
         let (r, s) = Self::read_signature(signature).ok_or(Error::Verification)?;
         let (q, valid_q) = Weierstrass::<F, S>::decompress(public_key);
         if !valid_q.to_bool() {

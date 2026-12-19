@@ -26,9 +26,8 @@ impl<const N: usize> Blake2s<N> {
         self.0.update(message);
     }
 
-    pub fn finalize_into(self, digest: &mut [u8]) {
-        let size = digest.len().min(N);
-        self.0.finalize_into(&mut digest[..size]);
+    pub fn finalize_into(self, digest: &mut [u8; N]) {
+        self.0.finalize_into(digest);
     }
 
     pub fn verify(self, code: &[u8; N]) -> Result<(), Error> {
@@ -67,8 +66,12 @@ impl<const N: usize> HashFunction for Blake2s<N> {
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
-        <Self as Hasher>::finalize_into(self, output);
+    fn finalize_into(self, digest: &mut Self::Output) {
+        <Self as Hasher>::finalize_into(self, digest);
+    }
+
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        <Self as Hasher>::digest(message, digest);
     }
 }
 
@@ -87,8 +90,8 @@ impl<const N: usize> Hasher for Blake2s<N> {
         self.update(message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
-        self.finalize_into(output);
+    fn finalize_into(self, digest: &mut Self::Output) {
+        self.finalize_into(digest);
     }
 
     fn digest(message: &[u8], digest: &mut Self::Output) {

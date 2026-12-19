@@ -102,8 +102,8 @@ impl<const KEY_SIZE: usize> StreamCipher for AesCtr<KEY_SIZE> {
         Self::new(key, nonce)
     }
 
-    fn apply_keystream(&mut self, message: &mut [u8]) -> Result<(), Error> {
-        self.apply_keystream(message)
+    fn apply_keystream(&mut self, data: &mut [u8]) -> Result<(), Error> {
+        self.apply_keystream(data)
     }
 }
 

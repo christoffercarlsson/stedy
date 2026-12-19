@@ -87,20 +87,20 @@ impl MlDsa44 {
     }
 
     pub fn verify(
-        message: &[u8],
         public_key: &[u8; 1312],
+        message: &[u8],
         signature: &[u8; 2420],
     ) -> Result<(), Error> {
-        MlDsa44Core::verify(message, public_key, signature)
+        MlDsa44Core::verify(public_key, message, signature)
     }
 
     pub fn verify_with_context(
+        public_key: &[u8; 1312],
         message: &[u8],
         context: &[u8],
-        public_key: &[u8; 1312],
         signature: &[u8; 2420],
     ) -> Result<(), Error> {
-        MlDsa44Core::verify_with_context(message, context, public_key, signature)
+        MlDsa44Core::verify_with_context(public_key, message, context, signature)
     }
 }
 
@@ -137,11 +137,11 @@ impl SignatureScheme for MlDsa44 {
     }
 
     fn verify(
-        message: &[u8],
         public_key: &Self::PublicKey,
+        message: &[u8],
         signature: &Self::Signature,
     ) -> Result<(), Error> {
-        Self::verify(message, public_key, signature)
+        Self::verify(public_key, message, signature)
     }
 }
 
@@ -221,20 +221,20 @@ impl MlDsa65 {
     }
 
     pub fn verify(
-        message: &[u8],
         public_key: &[u8; 1952],
+        message: &[u8],
         signature: &[u8; 3309],
     ) -> Result<(), Error> {
-        MlDsa65Core::verify(message, public_key, signature)
+        MlDsa65Core::verify(public_key, message, signature)
     }
 
     pub fn verify_with_context(
+        public_key: &[u8; 1952],
         message: &[u8],
         context: &[u8],
-        public_key: &[u8; 1952],
         signature: &[u8; 3309],
     ) -> Result<(), Error> {
-        MlDsa65Core::verify_with_context(message, context, public_key, signature)
+        MlDsa65Core::verify_with_context(public_key, message, context, signature)
     }
 }
 
@@ -271,11 +271,11 @@ impl SignatureScheme for MlDsa65 {
     }
 
     fn verify(
-        message: &[u8],
         public_key: &Self::PublicKey,
+        message: &[u8],
         signature: &Self::Signature,
     ) -> Result<(), Error> {
-        Self::verify(message, public_key, signature)
+        Self::verify(public_key, message, signature)
     }
 }
 
@@ -355,20 +355,20 @@ impl MlDsa87 {
     }
 
     pub fn verify(
-        message: &[u8],
         public_key: &[u8; 2592],
+        message: &[u8],
         signature: &[u8; 4627],
     ) -> Result<(), Error> {
-        MlDsa87Core::verify(message, public_key, signature)
+        MlDsa87Core::verify(public_key, message, signature)
     }
 
     pub fn verify_with_context(
+        public_key: &[u8; 2592],
         message: &[u8],
         context: &[u8],
-        public_key: &[u8; 2592],
         signature: &[u8; 4627],
     ) -> Result<(), Error> {
-        MlDsa87Core::verify_with_context(message, context, public_key, signature)
+        MlDsa87Core::verify_with_context(public_key, message, context, signature)
     }
 }
 
@@ -405,11 +405,11 @@ impl SignatureScheme for MlDsa87 {
     }
 
     fn verify(
-        message: &[u8],
         public_key: &Self::PublicKey,
+        message: &[u8],
         signature: &Self::Signature,
     ) -> Result<(), Error> {
-        Self::verify(message, public_key, signature)
+        Self::verify(public_key, message, signature)
     }
 }
 
@@ -499,20 +499,20 @@ where
     }
 
     pub fn verify(
-        message: &[u8],
         public_key: &[u8; 1312],
+        message: &[u8],
         signature: &[u8; 2420],
     ) -> Result<(), Error> {
-        MlDsa44WithCore::<P>::verify(message, public_key, signature)
+        MlDsa44WithCore::<P>::verify(public_key, message, signature)
     }
 
     pub fn verify_with_context(
+        public_key: &[u8; 1312],
         message: &[u8],
         context: &[u8],
-        public_key: &[u8; 1312],
         signature: &[u8; 2420],
     ) -> Result<(), Error> {
-        MlDsa44WithCore::<P>::verify_with_context(message, context, public_key, signature)
+        MlDsa44WithCore::<P>::verify_with_context(public_key, message, context, signature)
     }
 }
 
@@ -553,11 +553,11 @@ where
     }
 
     fn verify(
-        message: &[u8],
         public_key: &Self::PublicKey,
+        message: &[u8],
         signature: &Self::Signature,
     ) -> Result<(), Error> {
-        Self::verify(message, public_key, signature)
+        Self::verify(public_key, message, signature)
     }
 }
 
@@ -647,20 +647,20 @@ where
     }
 
     pub fn verify(
-        message: &[u8],
         public_key: &[u8; 1952],
+        message: &[u8],
         signature: &[u8; 3309],
     ) -> Result<(), Error> {
-        MlDsa65WithCore::<P>::verify(message, public_key, signature)
+        MlDsa65WithCore::<P>::verify(public_key, message, signature)
     }
 
     pub fn verify_with_context(
+        public_key: &[u8; 1952],
         message: &[u8],
         context: &[u8],
-        public_key: &[u8; 1952],
         signature: &[u8; 3309],
     ) -> Result<(), Error> {
-        MlDsa65WithCore::<P>::verify_with_context(message, context, public_key, signature)
+        MlDsa65WithCore::<P>::verify_with_context(public_key, message, context, signature)
     }
 }
 
@@ -701,11 +701,11 @@ where
     }
 
     fn verify(
-        message: &[u8],
         public_key: &Self::PublicKey,
+        message: &[u8],
         signature: &Self::Signature,
     ) -> Result<(), Error> {
-        Self::verify(message, public_key, signature)
+        Self::verify(public_key, message, signature)
     }
 }
 
@@ -795,20 +795,20 @@ where
     }
 
     pub fn verify(
-        message: &[u8],
         public_key: &[u8; 2592],
+        message: &[u8],
         signature: &[u8; 4627],
     ) -> Result<(), Error> {
-        MlDsa87WithCore::<P>::verify(message, public_key, signature)
+        MlDsa87WithCore::<P>::verify(public_key, message, signature)
     }
 
     pub fn verify_with_context(
+        public_key: &[u8; 2592],
         message: &[u8],
         context: &[u8],
-        public_key: &[u8; 2592],
         signature: &[u8; 4627],
     ) -> Result<(), Error> {
-        MlDsa87WithCore::<P>::verify_with_context(message, context, public_key, signature)
+        MlDsa87WithCore::<P>::verify_with_context(public_key, message, context, signature)
     }
 }
 
@@ -849,11 +849,11 @@ where
     }
 
     fn verify(
-        message: &[u8],
         public_key: &Self::PublicKey,
+        message: &[u8],
         signature: &Self::Signature,
     ) -> Result<(), Error> {
-        Self::verify(message, public_key, signature)
+        Self::verify(public_key, message, signature)
     }
 }
 
@@ -1252,17 +1252,17 @@ where
     }
 
     pub fn verify(
-        message: &[u8],
         public_key: &P::PublicKey,
+        message: &[u8],
         signature: &P::Signature,
     ) -> Result<(), Error> {
         Self::verify_internal(public_key.as_ref(), &[&[0, 0], message], signature.as_ref())
     }
 
     pub fn verify_with_context(
+        public_key: &P::PublicKey,
         message: &[u8],
         context: &[u8],
-        public_key: &P::PublicKey,
         signature: &P::Signature,
     ) -> Result<(), Error> {
         let domain = Self::domain(context).ok_or(Error::Misuse)?;
@@ -2068,7 +2068,7 @@ mod tests {
             computed,
             hex!("995e53f29740661474116d474be77d0905b3ce0754e169ea75d78d4bcfb8f293")
         );
-        MlDsa44::verify(MESSAGE, &public_key, &signature).unwrap();
+        MlDsa44::verify(&public_key, MESSAGE, &signature).unwrap();
         let mut signature = [0u8; 2420];
         MlDsa44::sign_deterministic(&private_key, MESSAGE, &mut signature);
         let mut computed = [0u8; 32];
@@ -2077,7 +2077,7 @@ mod tests {
             computed,
             hex!("84ac426c24b8f9ef126efd628b77c1fb02136ccf0f5ebcd29a708a6062b247e4")
         );
-        MlDsa44::verify(MESSAGE, &public_key, &signature).unwrap();
+        MlDsa44::verify(&public_key, MESSAGE, &signature).unwrap();
     }
 
     #[test]
@@ -2090,13 +2090,13 @@ mod tests {
         let mut signature = [0u8; 2420];
         MlDsa44::sign_with_context(&private_key, MESSAGE, context, &mut rng, &mut signature)
             .expect("Context fits");
-        MlDsa44::verify_with_context(MESSAGE, context, &public_key, &signature).unwrap();
+        MlDsa44::verify_with_context(&public_key, MESSAGE, context, &signature).unwrap();
         assert_eq!(
-            MlDsa44::verify_with_context(MESSAGE, b"", &public_key, &signature),
+            MlDsa44::verify_with_context(&public_key, MESSAGE, b"", &signature),
             Err(Error::Verification)
         );
         assert_eq!(
-            MlDsa44::verify(MESSAGE, &public_key, &signature),
+            MlDsa44::verify(&public_key, MESSAGE, &signature),
             Err(Error::Verification)
         );
         let mut signature = [0u8; 2420];
@@ -2108,7 +2108,7 @@ mod tests {
             computed,
             hex!("814e5a2a005de3e4a3598148a2545c2f804452f5e67b67ede27e6ec67304f6a8")
         );
-        MlDsa44::verify_with_context(MESSAGE, context, &public_key, &signature).unwrap();
+        MlDsa44::verify_with_context(&public_key, MESSAGE, context, &signature).unwrap();
         let mut signature = [0u8; 2420];
         MlDsa44::sign_deterministic_with_context(&private_key, MESSAGE, b"", &mut signature)
             .unwrap();
@@ -2136,7 +2136,7 @@ mod tests {
         let mut computed = [0u8; 2420];
         MlDsa44::sign_deterministic(&private_key, MESSAGE, &mut computed);
         assert_eq!(
-            MlDsa44::verify_with_context(MESSAGE, &context, &public_key, &computed),
+            MlDsa44::verify_with_context(&public_key, MESSAGE, &context, &computed),
             Err(Error::Misuse)
         );
     }
@@ -2170,7 +2170,7 @@ mod tests {
             computed,
             hex!("c8736e1a0d56dda61f01bd19f001d3bfb4f7bb75f3be8b772ae26f3c7afb4c77")
         );
-        MlDsa65::verify(MESSAGE, &public_key, &signature).unwrap();
+        MlDsa65::verify(&public_key, MESSAGE, &signature).unwrap();
         let mut signature = [0u8; 3309];
         MlDsa65::sign_deterministic(&private_key, MESSAGE, &mut signature);
         let mut computed = [0u8; 32];
@@ -2179,7 +2179,7 @@ mod tests {
             computed,
             hex!("fb3a183cba57f2938296207636635956b6032dbb39fb5d604037a6916810b982")
         );
-        MlDsa65::verify(MESSAGE, &public_key, &signature).unwrap();
+        MlDsa65::verify(&public_key, MESSAGE, &signature).unwrap();
     }
 
     #[test]
@@ -2211,7 +2211,7 @@ mod tests {
             computed,
             hex!("9f3affeb86985691f26dfa033ea032c57d18f0a8430806bf915ce17e7d0c2ac1")
         );
-        MlDsa87::verify(MESSAGE, &public_key, &signature).unwrap();
+        MlDsa87::verify(&public_key, MESSAGE, &signature).unwrap();
         let mut signature = [0u8; 4627];
         MlDsa87::sign_deterministic(&private_key, MESSAGE, &mut signature);
         let mut computed = [0u8; 32];
@@ -2220,6 +2220,6 @@ mod tests {
             computed,
             hex!("6ff3d4afec58ff4338f6d9255eefa299835cf27145f1cdf039dd4b649fcf2c3a")
         );
-        MlDsa87::verify(MESSAGE, &public_key, &signature).unwrap();
+        MlDsa87::verify(&public_key, MESSAGE, &signature).unwrap();
     }
 }

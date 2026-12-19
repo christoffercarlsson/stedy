@@ -9,7 +9,7 @@ pub trait StreamCipher {
 
     fn new(key: &Self::Key, nonce: &Self::Nonce) -> Self;
 
-    fn apply_keystream(&mut self, message: &mut [u8]) -> Result<(), Error>;
+    fn apply_keystream(&mut self, data: &mut [u8]) -> Result<(), Error>;
 }
 
 pub trait SeekableStreamCipher: StreamCipher {

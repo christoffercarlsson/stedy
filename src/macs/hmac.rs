@@ -30,7 +30,9 @@ where
         if key.len() > H::BLOCK_SIZE {
             let mut hasher = H::new();
             hasher.update(key);
-            hasher.finalize_into(&mut k.as_mut()[..H::OUTPUT_SIZE]);
+            let mut digest = H::Output::new();
+            hasher.finalize_into(&mut digest);
+            k.as_mut()[..H::OUTPUT_SIZE].copy_from_slice(digest.as_ref());
         } else {
             k.as_mut()[..key.len()].copy_from_slice(key);
         }
@@ -51,16 +53,16 @@ where
         self.inner.update(message);
     }
 
-    pub fn finalize_into(mut self, code: &mut [u8]) {
+    pub fn finalize_into(mut self, code: &mut H::Output) {
         let mut digest = H::Output::new();
-        self.inner.finalize_into(digest.as_mut());
+        self.inner.finalize_into(&mut digest);
         self.outer.update(digest.as_ref());
         self.outer.finalize_into(code);
     }
 
     pub fn verify(self, code: &H::Output) -> Result<(), Error> {
         let mut computed = H::Output::new();
-        self.finalize_into(computed.as_mut());
+        self.finalize_into(&mut computed);
         if constant_time_eq(code.as_ref(), computed.as_ref()) {
             Ok(())
         } else {
@@ -85,7 +87,7 @@ where
         Self::update(self, message);
     }
 
-    fn finalize_into(self, code: &mut [u8]) {
+    fn finalize_into(self, code: &mut Self::Code) {
         Self::finalize_into(self, code);
     }
 
@@ -114,7 +116,7 @@ mod tests {
         let mut mac = Hmac::<H>::new(key);
         mac.update(message);
         let mut code = H::Output::new();
-        mac.finalize_into(code.as_mut());
+        mac.finalize_into(&mut code);
         code
     }
 

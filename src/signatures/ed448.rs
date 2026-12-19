@@ -54,12 +54,12 @@ impl Ed448 {
     }
 
     pub fn verify(
-        message: &[u8],
         public_key: &[u8; 57],
+        message: &[u8],
         signature: &[u8; 114],
     ) -> Result<(), Error> {
         Eddsa::<Scalar448, Field448, Shake256Digest<114>, [u8; 114]>::verify(
-            message, public_key, signature,
+            public_key, message, signature,
         )
     }
 }
@@ -97,11 +97,11 @@ impl SignatureScheme for Ed448 {
     }
 
     fn verify(
-        message: &[u8],
         public_key: &Self::PublicKey,
+        message: &[u8],
         signature: &Self::Signature,
     ) -> Result<(), Error> {
-        Self::verify(message, public_key, signature)
+        Self::verify(public_key, message, signature)
     }
 }
 
@@ -140,11 +140,11 @@ where
     }
 
     pub fn verify(
-        message: &[u8],
         public_key: &[u8; 57],
+        message: &[u8],
         signature: &[u8; 114],
     ) -> Result<(), Error> {
-        Eddsa::<Scalar448, Field448With<A>, H, [u8; 114]>::verify(message, public_key, signature)
+        Eddsa::<Scalar448, Field448With<A>, H, [u8; 114]>::verify(public_key, message, signature)
     }
 }
 
@@ -185,11 +185,11 @@ where
     }
 
     fn verify(
-        message: &[u8],
         public_key: &Self::PublicKey,
+        message: &[u8],
         signature: &Self::Signature,
     ) -> Result<(), Error> {
-        Self::verify(message, public_key, signature)
+        Self::verify(public_key, message, signature)
     }
 }
 
@@ -217,11 +217,11 @@ impl Ed448ph {
 
     pub fn verify(
         self,
-        context: &[u8],
         public_key: &[u8; 57],
+        context: &[u8],
         signature: &[u8; 114],
     ) -> Result<(), Error> {
-        self.0.verify(context, public_key, signature)
+        self.0.verify(public_key, context, signature)
     }
 }
 
@@ -264,11 +264,11 @@ where
 
     pub fn verify(
         self,
-        context: &[u8],
         public_key: &[u8; 57],
+        context: &[u8],
         signature: &[u8; 114],
     ) -> Result<(), Error> {
-        self.0.verify(context, public_key, signature)
+        self.0.verify(public_key, context, signature)
     }
 }
 
@@ -309,7 +309,7 @@ mod tests {
         assert_eq!(computed, public_key);
         let mut signature = [0u8; 114];
         Ed448::sign(&private_key, b"message", &mut signature);
-        Ed448::verify(b"message", &public_key, &signature).unwrap();
+        Ed448::verify(&public_key, b"message", &signature).unwrap();
     }
 
     // https://datatracker.ietf.org/doc/html/rfc8032#section-7.4
@@ -336,7 +336,7 @@ mod tests {
         let mut signature = [0u8; 114];
         Ed448::sign(&private_key, &message, &mut signature);
         assert_eq!(signature, signature_ref);
-        Ed448::verify(&message, &public_key, &signature).unwrap();
+        Ed448::verify(&public_key, &message, &signature).unwrap();
     }
 
     #[test]
@@ -361,7 +361,7 @@ mod tests {
         let mut signature = [0u8; 114];
         Ed448::sign(&private_key, &message, &mut signature);
         assert_eq!(signature, signature_ref);
-        Ed448::verify(&message, &public_key, &signature).unwrap();
+        Ed448::verify(&public_key, &message, &signature).unwrap();
     }
 
     #[test]
@@ -386,7 +386,7 @@ mod tests {
         let mut signature = [0u8; 114];
         Ed448::sign(&private_key, &message, &mut signature);
         assert_eq!(signature, signature_ref);
-        Ed448::verify(&message, &public_key, &signature).unwrap();
+        Ed448::verify(&public_key, &message, &signature).unwrap();
     }
 
     #[test]
@@ -411,7 +411,7 @@ mod tests {
         let mut signature = [0u8; 114];
         Ed448::sign(&private_key, &message, &mut signature);
         assert_eq!(signature, signature_ref);
-        Ed448::verify(&message, &public_key, &signature).unwrap();
+        Ed448::verify(&public_key, &message, &signature).unwrap();
     }
 
     #[test]
@@ -436,7 +436,7 @@ mod tests {
         let mut signature = [0u8; 114];
         Ed448::sign(&private_key, &message, &mut signature);
         assert_eq!(signature, signature_ref);
-        Ed448::verify(&message, &public_key, &signature).unwrap();
+        Ed448::verify(&public_key, &message, &signature).unwrap();
     }
 
     // https://datatracker.ietf.org/doc/html/rfc8032#section-7.5
@@ -466,15 +466,15 @@ mod tests {
         let mut verifier = Ed448ph::new();
         verifier.update(b"a");
         verifier.update(b"bc");
-        verifier.verify(&[], &public_key, &signature).unwrap();
+        verifier.verify(&public_key, &[], &signature).unwrap();
         let mut verifier = Ed448ph::new();
         verifier.update(b"abc");
         assert_eq!(
-            verifier.verify(b"foo", &public_key, &signature),
+            verifier.verify(&public_key, b"foo", &signature),
             Err(Error::Verification)
         );
         assert_eq!(
-            Ed448::verify(b"abc", &public_key, &signature),
+            Ed448::verify(&public_key, b"abc", &signature),
             Err(Error::Verification)
         );
     }
@@ -499,11 +499,11 @@ mod tests {
         assert_eq!(signature, expected);
         let mut verifier = Ed448ph::new();
         verifier.update(b"abc");
-        verifier.verify(&context, &public_key, &signature).unwrap();
+        verifier.verify(&public_key, &context, &signature).unwrap();
         let mut verifier = Ed448ph::new();
         verifier.update(b"abc");
         assert_eq!(
-            verifier.verify(&[], &public_key, &signature),
+            verifier.verify(&public_key, &[], &signature),
             Err(Error::Verification)
         );
         let mut computed = [0u8; 114];

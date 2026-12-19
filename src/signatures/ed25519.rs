@@ -43,11 +43,11 @@ impl Ed25519 {
     }
 
     pub fn verify(
-        message: &[u8],
         public_key: &[u8; 32],
+        message: &[u8],
         signature: &[u8; 64],
     ) -> Result<(), Error> {
-        Eddsa::<Scalar25519, Field25519, Sha512, [u8; 64]>::verify(message, public_key, signature)
+        Eddsa::<Scalar25519, Field25519, Sha512, [u8; 64]>::verify(public_key, message, signature)
     }
 }
 
@@ -84,11 +84,11 @@ impl SignatureScheme for Ed25519 {
     }
 
     fn verify(
-        message: &[u8],
         public_key: &Self::PublicKey,
+        message: &[u8],
         signature: &Self::Signature,
     ) -> Result<(), Error> {
-        Self::verify(message, public_key, signature)
+        Self::verify(public_key, message, signature)
     }
 }
 
@@ -131,11 +131,11 @@ where
     }
 
     pub fn verify(
-        message: &[u8],
         public_key: &[u8; 32],
+        message: &[u8],
         signature: &[u8; 64],
     ) -> Result<(), Error> {
-        Eddsa::<Scalar25519, Field25519With<A>, H, [u8; 64]>::verify(message, public_key, signature)
+        Eddsa::<Scalar25519, Field25519With<A>, H, [u8; 64]>::verify(public_key, message, signature)
     }
 }
 
@@ -176,11 +176,11 @@ where
     }
 
     fn verify(
-        message: &[u8],
         public_key: &Self::PublicKey,
+        message: &[u8],
         signature: &Self::Signature,
     ) -> Result<(), Error> {
-        Self::verify(message, public_key, signature)
+        Self::verify(public_key, message, signature)
     }
 }
 
@@ -206,11 +206,11 @@ impl Ed25519ph {
 
     pub fn verify(
         self,
-        context: &[u8],
         public_key: &[u8; 32],
+        context: &[u8],
         signature: &[u8; 64],
     ) -> Result<(), Error> {
-        self.0.verify(context, public_key, signature)
+        self.0.verify(public_key, context, signature)
     }
 }
 
@@ -253,11 +253,11 @@ where
 
     pub fn verify(
         self,
-        context: &[u8],
         public_key: &[u8; 32],
+        context: &[u8],
         signature: &[u8; 64],
     ) -> Result<(), Error> {
-        self.0.verify(context, public_key, signature)
+        self.0.verify(public_key, context, signature)
     }
 }
 
@@ -330,7 +330,7 @@ mod tests {
         let mut signature = [0u8; 64];
         Ed25519::sign(&private_key, &message, &mut signature);
         assert_eq!(signature, signature_ref);
-        Ed25519::verify(&message, &public_key, &signature).unwrap();
+        Ed25519::verify(&public_key, &message, &signature).unwrap();
     }
 
     #[test]
@@ -352,7 +352,7 @@ mod tests {
         let mut signature = [0u8; 64];
         Ed25519::sign(&private_key, &message, &mut signature);
         assert_eq!(signature, signature_ref);
-        Ed25519::verify(&message, &public_key, &signature).unwrap();
+        Ed25519::verify(&public_key, &message, &signature).unwrap();
     }
 
     #[test]
@@ -374,7 +374,7 @@ mod tests {
         let mut signature = [0u8; 64];
         Ed25519::sign(&private_key, &message, &mut signature);
         assert_eq!(signature, signature_ref);
-        Ed25519::verify(&message, &public_key, &signature).unwrap();
+        Ed25519::verify(&public_key, &message, &signature).unwrap();
     }
 
     #[test]
@@ -398,7 +398,7 @@ mod tests {
         let mut signature = [0u8; 64];
         Ed25519::sign(&private_key, &message, &mut signature);
         assert_eq!(signature, signature_ref);
-        Ed25519::verify(&message, &public_key, &signature).unwrap();
+        Ed25519::verify(&public_key, &message, &signature).unwrap();
     }
 
     #[test]
@@ -422,7 +422,7 @@ mod tests {
         let mut signature = [0u8; 64];
         Ed25519::sign(&private_key, &message, &mut signature);
         assert_eq!(signature, signature_ref);
-        Ed25519::verify(&message, &public_key, &signature).unwrap();
+        Ed25519::verify(&public_key, &message, &signature).unwrap();
     }
 
     // https://datatracker.ietf.org/doc/html/rfc8032#section-7.3
@@ -454,21 +454,21 @@ mod tests {
         let mut verifier = Ed25519ph::new();
         verifier.update(b"ab");
         verifier.update(b"c");
-        verifier.verify(&[], &public_key, &signature).unwrap();
+        verifier.verify(&public_key, &[], &signature).unwrap();
         let mut verifier = Ed25519ph::new();
         verifier.update(b"abc");
         assert_eq!(
-            verifier.verify(b"foo", &public_key, &signature),
+            verifier.verify(&public_key, b"foo", &signature),
             Err(Error::Verification)
         );
         let mut verifier = Ed25519ph::new();
         verifier.update(b"abd");
         assert_eq!(
-            verifier.verify(&[], &public_key, &signature),
+            verifier.verify(&public_key, &[], &signature),
             Err(Error::Verification)
         );
         assert_eq!(
-            Ed25519::verify(b"abc", &public_key, &signature),
+            Ed25519::verify(&public_key, b"abc", &signature),
             Err(Error::Verification)
         );
         let mut signer = Ed25519ph::new();
@@ -477,14 +477,14 @@ mod tests {
         signer.sign(&private_key, b"foo", &mut signature).unwrap();
         let mut verifier = Ed25519ph::new();
         verifier.update(b"abc");
-        verifier.verify(b"foo", &public_key, &signature).unwrap();
+        verifier.verify(&public_key, b"foo", &signature).unwrap();
         let mut computed = [0u8; 64];
         assert_eq!(
             Ed25519ph::new().sign(&private_key, &[0u8; 256], &mut computed),
             Err(Error::Misuse)
         );
         assert_eq!(
-            Ed25519ph::new().verify(&[0u8; 256], &public_key, &signature),
+            Ed25519ph::new().verify(&public_key, &[0u8; 256], &signature),
             Err(Error::Misuse)
         );
     }

@@ -21,14 +21,14 @@ where
         ikm: &[u8],
         salt: Option<&[u8]>,
         info: Option<&[u8]>,
-        okm: &mut [u8],
+        output: &mut [u8],
     ) -> Result<(), Error> {
-        if okm.len() > 255 * H::OUTPUT_SIZE {
-            wipe(okm);
+        if output.len() > 255 * H::OUTPUT_SIZE {
+            wipe(output);
             return Err(Error::Misuse);
         }
         let hkdf = Self::extract(salt, ikm);
-        hkdf.expand(info, okm);
+        hkdf.expand(info, output);
         Ok(())
     }
 }
@@ -57,21 +57,21 @@ where
         let mut mac = Hmac::<H>::new(salt.unwrap_or(H::Output::new().as_ref()));
         mac.update(ikm);
         let mut prk = H::Output::new();
-        mac.finalize_into(prk.as_mut());
+        mac.finalize_into(&mut prk);
         Self { prk }
     }
 
-    fn expand(self, info: Option<&[u8]>, okm: &mut [u8]) {
+    fn expand(self, info: Option<&[u8]>, output: &mut [u8]) {
         let info = info.unwrap_or_default();
         let mut t = H::Output::new();
-        for (i, chunk) in okm.chunks_mut(H::OUTPUT_SIZE).enumerate() {
+        for (i, chunk) in output.chunks_mut(H::OUTPUT_SIZE).enumerate() {
             let mut mac = Hmac::<H>::new(self.prk.as_ref());
             if i > 0 {
                 mac.update(t.as_ref());
             }
             mac.update(info);
             mac.update(&[(i + 1) as u8]);
-            mac.finalize_into(t.as_mut());
+            mac.finalize_into(&mut t);
             let slice = &t.as_ref()[..chunk.len()];
             chunk.copy_from_slice(slice);
         }

@@ -43,11 +43,11 @@ impl P521 {
     }
 
     pub fn verify(
-        message: &[u8],
         public_key: &[u8; 67],
+        message: &[u8],
         signature: &[u8; 132],
     ) -> Result<(), Error> {
-        Ecdsa::<FieldP521, Sha512, ScalarP521, [u8; 132]>::verify(message, public_key, signature)
+        Ecdsa::<FieldP521, Sha512, ScalarP521, [u8; 132]>::verify(public_key, message, signature)
     }
 }
 
@@ -82,11 +82,11 @@ impl SignatureScheme for P521 {
     }
 
     fn verify(
-        message: &[u8],
         public_key: &Self::PublicKey,
+        message: &[u8],
         signature: &Self::Signature,
     ) -> Result<(), Error> {
-        Self::verify(message, public_key, signature)
+        Self::verify(public_key, message, signature)
     }
 }
 
@@ -125,11 +125,11 @@ where
     }
 
     pub fn verify(
-        message: &[u8],
         public_key: &[u8; 67],
+        message: &[u8],
         signature: &[u8; 132],
     ) -> Result<(), Error> {
-        Ecdsa::<FieldP521With<A>, H, ScalarP521, [u8; 132]>::verify(message, public_key, signature)
+        Ecdsa::<FieldP521With<A>, H, ScalarP521, [u8; 132]>::verify(public_key, message, signature)
     }
 }
 
@@ -168,11 +168,11 @@ where
     }
 
     fn verify(
-        message: &[u8],
         public_key: &Self::PublicKey,
+        message: &[u8],
         signature: &Self::Signature,
     ) -> Result<(), Error> {
-        Self::verify(message, public_key, signature)
+        Self::verify(public_key, message, signature)
     }
 }
 
@@ -243,8 +243,8 @@ mod tests {
 
     #[test]
     fn test_ecdsa_p521_verify() {
-        P521::verify(b"sample", &PUBLIC_KEY, &SIGNATURE_SAMPLE).unwrap();
-        P521::verify(b"test", &PUBLIC_KEY, &SIGNATURE_TEST).unwrap();
+        P521::verify(&PUBLIC_KEY, b"sample", &SIGNATURE_SAMPLE).unwrap();
+        P521::verify(&PUBLIC_KEY, b"test", &SIGNATURE_TEST).unwrap();
     }
 
     #[test]
@@ -255,9 +255,9 @@ mod tests {
         P521::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
         let mut signature = [0u8; 132];
         P521::sign(&private_key, b"round trip message", &mut signature).unwrap();
-        P521::verify(b"round trip message", &public_key, &signature).unwrap();
+        P521::verify(&public_key, b"round trip message", &signature).unwrap();
         assert_eq!(
-            P521::verify(b"another message", &public_key, &signature),
+            P521::verify(&public_key, b"another message", &signature),
             Err(Error::Verification)
         );
     }

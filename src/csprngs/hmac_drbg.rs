@@ -48,7 +48,7 @@ where
         for chunk in bytes.chunks_mut(H::OUTPUT_SIZE) {
             let mut mac = Hmac::<H>::new(self.k.as_ref());
             mac.update(self.v.as_ref());
-            mac.finalize_into(self.v.as_mut());
+            mac.finalize_into(&mut self.v);
             chunk.copy_from_slice(&self.v.as_ref()[..chunk.len()]);
         }
         self.update(&[], &[]);
@@ -99,10 +99,10 @@ where
         mac.update(&[0]);
         mac.update(entropy);
         mac.update(nonce);
-        mac.finalize_into(self.k.as_mut());
+        mac.finalize_into(&mut self.k);
         let mut mac = Hmac::<H>::new(self.k.as_ref());
         mac.update(self.v.as_ref());
-        mac.finalize_into(self.v.as_mut());
+        mac.finalize_into(&mut self.v);
         if entropy.is_empty() && nonce.is_empty() {
             return;
         }
@@ -111,10 +111,10 @@ where
         mac.update(&[1]);
         mac.update(entropy);
         mac.update(nonce);
-        mac.finalize_into(self.k.as_mut());
+        mac.finalize_into(&mut self.k);
         let mut mac = Hmac::<H>::new(self.k.as_ref());
         mac.update(self.v.as_ref());
-        mac.finalize_into(self.v.as_mut());
+        mac.finalize_into(&mut self.v);
     }
 }
 

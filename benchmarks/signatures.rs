@@ -46,8 +46,8 @@ pub fn bench(c: &mut Criterion) {
     c.bench_function("ed25519_verify", |b| {
         b.iter(|| {
             Ed25519::verify(
-                black_box(&message),
                 black_box(&public_key),
+                black_box(&message),
                 black_box(&signature),
             )
         });
@@ -74,7 +74,7 @@ pub fn bench(c: &mut Criterion) {
         b.iter(|| {
             let mut verifier = Ed25519ph::new();
             verifier.update(black_box(&message));
-            verifier.verify(&[], black_box(&public_key), black_box(&signature))
+            verifier.verify(black_box(&public_key), &[], black_box(&signature))
         });
     });
 
@@ -124,8 +124,8 @@ pub fn bench(c: &mut Criterion) {
     c.bench_function("ed448_verify", |b| {
         b.iter(|| {
             Ed448::verify(
-                black_box(&message),
                 black_box(&ed448_public_key),
+                black_box(&message),
                 black_box(&ed448_signature),
             )
         });
@@ -152,7 +152,7 @@ pub fn bench(c: &mut Criterion) {
         b.iter(|| {
             let mut verifier = Ed448ph::new();
             verifier.update(black_box(&message));
-            verifier.verify(&[], black_box(&ed448_public_key), black_box(&signature))
+            verifier.verify(black_box(&ed448_public_key), &[], black_box(&signature))
         });
     });
 
@@ -192,8 +192,8 @@ pub fn bench(c: &mut Criterion) {
     c.bench_function("ml_dsa_44_verify", |b| {
         b.iter(|| {
             MlDsa44::verify(
-                black_box(message),
                 black_box(&public_key),
+                black_box(message),
                 black_box(&signature),
             )
         });
@@ -230,8 +230,8 @@ pub fn bench(c: &mut Criterion) {
     c.bench_function("ml_dsa_65_verify", |b| {
         b.iter(|| {
             MlDsa65::verify(
-                black_box(message),
                 black_box(&public_key),
+                black_box(message),
                 black_box(&signature),
             )
         });
@@ -268,8 +268,8 @@ pub fn bench(c: &mut Criterion) {
     c.bench_function("ml_dsa_87_verify", |b| {
         b.iter(|| {
             MlDsa87::verify(
-                black_box(message),
                 black_box(&public_key),
+                black_box(message),
                 black_box(&signature),
             )
         });
@@ -312,8 +312,8 @@ pub fn bench(c: &mut Criterion) {
     c.bench_function("ecdsa_p256_verify", |b| {
         b.iter(|| {
             P256::verify(
-                black_box(message),
                 black_box(&p256_public_key),
+                black_box(message),
                 black_box(&p256_signature),
             )
         });
@@ -359,8 +359,8 @@ pub fn bench(c: &mut Criterion) {
     c.bench_function("ecdsa_p384_verify", |b| {
         b.iter(|| {
             P384::verify(
-                black_box(message),
                 black_box(&p384_public_key),
+                black_box(message),
                 black_box(&p384_signature),
             )
         });
@@ -410,8 +410,8 @@ pub fn bench(c: &mut Criterion) {
     c.bench_function("ecdsa_p521_verify", |b| {
         b.iter(|| {
             P521::verify(
-                black_box(message),
                 black_box(&p521_public_key),
+                black_box(message),
                 black_box(&p521_signature),
             )
         });

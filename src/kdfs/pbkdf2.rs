@@ -43,12 +43,12 @@ where
         let mut p = prf.clone();
         p.update(salt);
         p.update(&(i + 1).to_be_bytes());
-        p.finalize_into(u.as_mut());
+        p.finalize_into(&mut u);
         xor(chunk, u.as_ref());
         for _ in 1..iterations {
             let mut p = prf.clone();
             p.update(u.as_ref());
-            p.finalize_into(u.as_mut());
+            p.finalize_into(&mut u);
             xor(chunk, u.as_ref());
         }
     }

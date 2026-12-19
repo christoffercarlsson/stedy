@@ -86,7 +86,7 @@ where
             hasher.update(part);
         }
         let mut seed = C::Seed::new();
-        hasher.finalize_into(seed.as_mut());
+        hasher.finalize_into(&mut seed);
         Self {
             cipher: C::seed(&seed),
             produced: 0,

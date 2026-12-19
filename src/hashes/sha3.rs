@@ -19,7 +19,7 @@ impl Sha3_224 {
         self.0.update(message);
     }
 
-    pub fn finalize_into(self, digest: &mut [u8]) {
+    pub fn finalize_into(self, digest: &mut [u8; 28]) {
         self.0.finalize_into(digest);
     }
 }
@@ -43,8 +43,12 @@ impl HashFunction for Sha3_224 {
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
-        <Self as Hasher>::finalize_into(self, output);
+    fn finalize_into(self, digest: &mut Self::Output) {
+        <Self as Hasher>::finalize_into(self, digest);
+    }
+
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        <Self as Hasher>::digest(message, digest);
     }
 }
 
@@ -64,8 +68,8 @@ impl Hasher for Sha3_224 {
         self.update(message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
-        self.finalize_into(output);
+    fn finalize_into(self, digest: &mut Self::Output) {
+        self.finalize_into(digest);
     }
 
     fn digest(message: &[u8], digest: &mut Self::Output) {
@@ -89,7 +93,7 @@ impl Sha3_256 {
         self.0.update(message);
     }
 
-    pub fn finalize_into(self, digest: &mut [u8]) {
+    pub fn finalize_into(self, digest: &mut [u8; 32]) {
         self.0.finalize_into(digest);
     }
 }
@@ -113,8 +117,12 @@ impl HashFunction for Sha3_256 {
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
-        <Self as Hasher>::finalize_into(self, output);
+    fn finalize_into(self, digest: &mut Self::Output) {
+        <Self as Hasher>::finalize_into(self, digest);
+    }
+
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        <Self as Hasher>::digest(message, digest);
     }
 }
 
@@ -134,8 +142,8 @@ impl Hasher for Sha3_256 {
         self.update(message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
-        self.finalize_into(output);
+    fn finalize_into(self, digest: &mut Self::Output) {
+        self.finalize_into(digest);
     }
 
     fn digest(message: &[u8], digest: &mut Self::Output) {
@@ -159,7 +167,7 @@ impl Sha3_384 {
         self.0.update(message);
     }
 
-    pub fn finalize_into(self, digest: &mut [u8]) {
+    pub fn finalize_into(self, digest: &mut [u8; 48]) {
         self.0.finalize_into(digest);
     }
 }
@@ -183,8 +191,12 @@ impl HashFunction for Sha3_384 {
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
-        <Self as Hasher>::finalize_into(self, output);
+    fn finalize_into(self, digest: &mut Self::Output) {
+        <Self as Hasher>::finalize_into(self, digest);
+    }
+
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        <Self as Hasher>::digest(message, digest);
     }
 }
 
@@ -204,8 +216,8 @@ impl Hasher for Sha3_384 {
         self.update(message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
-        self.finalize_into(output);
+    fn finalize_into(self, digest: &mut Self::Output) {
+        self.finalize_into(digest);
     }
 
     fn digest(message: &[u8], digest: &mut Self::Output) {
@@ -229,7 +241,7 @@ impl Sha3_512 {
         self.0.update(message);
     }
 
-    pub fn finalize_into(self, digest: &mut [u8]) {
+    pub fn finalize_into(self, digest: &mut [u8; 64]) {
         self.0.finalize_into(digest);
     }
 }
@@ -253,8 +265,12 @@ impl HashFunction for Sha3_512 {
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
-        <Self as Hasher>::finalize_into(self, output);
+    fn finalize_into(self, digest: &mut Self::Output) {
+        <Self as Hasher>::finalize_into(self, digest);
+    }
+
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        <Self as Hasher>::digest(message, digest);
     }
 }
 
@@ -274,8 +290,8 @@ impl Hasher for Sha3_512 {
         self.update(message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
-        self.finalize_into(output);
+    fn finalize_into(self, digest: &mut Self::Output) {
+        self.finalize_into(digest);
     }
 
     fn digest(message: &[u8], digest: &mut Self::Output) {
@@ -315,7 +331,7 @@ where
         self.0.update(message);
     }
 
-    pub fn finalize_into(self, digest: &mut [u8]) {
+    pub fn finalize_into(self, digest: &mut [u8; 28]) {
         self.0.finalize_into(digest);
     }
 }
@@ -347,8 +363,12 @@ where
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
-        <Self as Hasher>::finalize_into(self, output);
+    fn finalize_into(self, digest: &mut Self::Output) {
+        <Self as Hasher>::finalize_into(self, digest);
+    }
+
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        <Self as Hasher>::digest(message, digest);
     }
 }
 
@@ -372,8 +392,8 @@ where
         self.update(message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
-        self.finalize_into(output);
+    fn finalize_into(self, digest: &mut Self::Output) {
+        self.finalize_into(digest);
     }
 
     fn digest(message: &[u8], digest: &mut Self::Output) {
@@ -410,7 +430,7 @@ where
         self.0.update(message);
     }
 
-    pub fn finalize_into(self, digest: &mut [u8]) {
+    pub fn finalize_into(self, digest: &mut [u8; 32]) {
         self.0.finalize_into(digest);
     }
 }
@@ -440,8 +460,12 @@ where
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
-        <Self as Hasher>::finalize_into(self, output);
+    fn finalize_into(self, digest: &mut Self::Output) {
+        <Self as Hasher>::finalize_into(self, digest);
+    }
+
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        <Self as Hasher>::digest(message, digest);
     }
 }
 
@@ -464,8 +488,8 @@ where
         self.update(message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
-        self.finalize_into(output);
+    fn finalize_into(self, digest: &mut Self::Output) {
+        self.finalize_into(digest);
     }
 
     fn digest(message: &[u8], digest: &mut Self::Output) {
@@ -505,7 +529,7 @@ where
         self.0.update(message);
     }
 
-    pub fn finalize_into(self, digest: &mut [u8]) {
+    pub fn finalize_into(self, digest: &mut [u8; 48]) {
         self.0.finalize_into(digest);
     }
 }
@@ -537,8 +561,12 @@ where
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
-        <Self as Hasher>::finalize_into(self, output);
+    fn finalize_into(self, digest: &mut Self::Output) {
+        <Self as Hasher>::finalize_into(self, digest);
+    }
+
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        <Self as Hasher>::digest(message, digest);
     }
 }
 
@@ -562,8 +590,8 @@ where
         self.update(message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
-        self.finalize_into(output);
+    fn finalize_into(self, digest: &mut Self::Output) {
+        self.finalize_into(digest);
     }
 
     fn digest(message: &[u8], digest: &mut Self::Output) {
@@ -600,7 +628,7 @@ where
         self.0.update(message);
     }
 
-    pub fn finalize_into(self, digest: &mut [u8]) {
+    pub fn finalize_into(self, digest: &mut [u8; 64]) {
         self.0.finalize_into(digest);
     }
 }
@@ -630,8 +658,12 @@ where
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
-        <Self as Hasher>::finalize_into(self, output);
+    fn finalize_into(self, digest: &mut Self::Output) {
+        <Self as Hasher>::finalize_into(self, digest);
+    }
+
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        <Self as Hasher>::digest(message, digest);
     }
 }
 
@@ -654,8 +686,8 @@ where
         self.update(message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
-        self.finalize_into(output);
+    fn finalize_into(self, digest: &mut Self::Output) {
+        self.finalize_into(digest);
     }
 
     fn digest(message: &[u8], digest: &mut Self::Output) {
@@ -703,10 +735,9 @@ where
         self.0.update(message);
     }
 
-    pub(crate) fn finalize_into(mut self, digest: &mut [u8]) {
+    pub(crate) fn finalize_into(mut self, digest: &mut [u8; N]) {
         self.0.pad(Self::DOMAIN);
-        let size = digest.len().min(N);
-        self.0.squeeze(&mut digest[..size]);
+        self.0.squeeze(digest);
     }
 }
 

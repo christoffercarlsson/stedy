@@ -95,7 +95,9 @@ pub trait HashFunction: Clone + Sealed {
 
     fn update(&mut self, message: &[u8]);
 
-    fn finalize_into(self, output: &mut [u8]);
+    fn finalize_into(self, digest: &mut Self::Output);
+
+    fn digest(message: &[u8], digest: &mut Self::Output);
 }
 
 pub trait Kdf: Sealed {
@@ -180,7 +182,7 @@ pub trait Mac: Clone + Sealed {
 
     fn update(&mut self, message: &[u8]);
 
-    fn finalize_into(self, code: &mut [u8]);
+    fn finalize_into(self, code: &mut Self::Code);
 
     fn verify(self, code: &Self::Code) -> Result<(), Error>;
 }
@@ -210,8 +212,8 @@ pub trait SignatureScheme: Sealed {
     ) -> Result<(), Error>;
 
     fn verify(
-        message: &[u8],
         public_key: &Self::PublicKey,
+        message: &[u8],
         signature: &Self::Signature,
     ) -> Result<(), Error>;
 }

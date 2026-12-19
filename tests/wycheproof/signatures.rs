@@ -114,10 +114,10 @@ struct MlDsa {
 
 macro_rules! ecdsa {
     ($ecdsa:ty, $point:literal) => {
-        |message: &[u8], public_key: &[u8], signature: &[u8]| {
+        |public_key: &[u8], message: &[u8], signature: &[u8]| {
             let verify = || {
                 let public_key = compress_point::<$point>(public_key)?;
-                Some(<$ecdsa>::verify(message, &public_key, &signature.try_into().ok()?).is_ok())
+                Some(<$ecdsa>::verify(&public_key, message, &signature.try_into().ok()?).is_ok())
             };
             verify().unwrap_or(false)
         }
@@ -185,12 +185,12 @@ macro_rules! ml_dsa {
                 .ok()?;
                 Some(signature.to_vec())
             },
-            verify: |message: &[u8], context: &[u8], public_key: &[u8], signature: &[u8]| {
+            verify: |public_key: &[u8], message: &[u8], context: &[u8], signature: &[u8]| {
                 let verify = || {
                     let public_key = public_key.try_into().ok()?;
                     let signature = signature.try_into().ok()?;
                     Some(
-                        <$ml_dsa>::verify_with_context(message, context, &public_key, &signature)
+                        <$ml_dsa>::verify_with_context(&public_key, message, context, &signature)
                             .is_ok(),
                     )
                 };
@@ -209,7 +209,7 @@ where
     for group in &file.test_groups {
         for case in &group.tests {
             let c = &case.case;
-            let accepted = verify(&c.msg, public_key(&group.group), &c.sig);
+            let accepted = verify(public_key(&group.group), &c.msg, &c.sig);
             summary.check(case, case.result.accepts(accepted));
         }
     }
@@ -223,7 +223,7 @@ fn run_ml_dsa_verify(ml_dsa: &MlDsa) {
         for case in &group.tests {
             let c = &case.case;
             let context = c.ctx.as_deref().unwrap_or_default();
-            let accepted = (ml_dsa.verify)(&c.msg, context, &group.group.public_key, &c.sig);
+            let accepted = (ml_dsa.verify)(&group.group.public_key, &c.msg, context, &c.sig);
             summary.check(case, case.result.accepts(accepted));
         }
     }
@@ -307,11 +307,11 @@ fn run_ml_dsa(ml_dsa: &MlDsa) {
 
 macro_rules! eddsa {
     ($eddsa:ty) => {
-        |message: &[u8], public_key: &[u8], signature: &[u8]| {
+        |public_key: &[u8], message: &[u8], signature: &[u8]| {
             let verify = || {
                 let public_key = public_key.try_into().ok()?;
                 let signature = signature.try_into().ok()?;
-                Some(<$eddsa>::verify(message, &public_key, &signature).is_ok())
+                Some(<$eddsa>::verify(&public_key, message, &signature).is_ok())
             };
             verify().unwrap_or(false)
         }

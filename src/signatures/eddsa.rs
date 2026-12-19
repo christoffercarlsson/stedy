@@ -55,7 +55,7 @@ where
         Self::sign_message(private_key, 0, &[], message, signature);
     }
 
-    pub fn verify(message: &[u8], public_key: &F::Bytes, signature: &S) -> Result<(), Error> {
+    pub fn verify(public_key: &F::Bytes, message: &[u8], signature: &S) -> Result<(), Error> {
         Self::verify_message(0, &[], message, public_key, signature)
     }
 }
@@ -94,15 +94,15 @@ where
     pub fn sign(self, private_key: &S, context: &[u8], signature: &mut S) -> Result<(), Error> {
         u8::try_from(context.len()).map_err(|_| Error::Misuse)?;
         let mut digest = P::Output::new();
-        self.prehash.finalize_into(digest.as_mut());
+        self.prehash.finalize_into(&mut digest);
         Eddsa::<E, F, H, S>::sign_message(private_key, 1, context, digest.as_ref(), signature);
         Ok(())
     }
 
-    pub fn verify(self, context: &[u8], public_key: &F::Bytes, signature: &S) -> Result<(), Error> {
+    pub fn verify(self, public_key: &F::Bytes, context: &[u8], signature: &S) -> Result<(), Error> {
         u8::try_from(context.len()).map_err(|_| Error::Misuse)?;
         let mut digest = P::Output::new();
-        self.prehash.finalize_into(digest.as_mut());
+        self.prehash.finalize_into(&mut digest);
         Eddsa::<E, F, H, S>::verify_message(1, context, digest.as_ref(), public_key, signature)
     }
 }
@@ -142,14 +142,14 @@ where
         state.update(prefix.as_ref());
         state.update(message);
         let mut digest = E::WideBytes::new();
-        state.finalize_into(digest.as_mut());
+        state.finalize_into(&mut digest);
         let r = E::from(&digest);
         let R = Edwards::<F, E>::mul_base(&r).compress();
         let mut state = Self::hasher(phflag, context);
         state.update(R.as_ref());
         state.update(A);
         state.update(message);
-        state.finalize_into(digest.as_mut());
+        state.finalize_into(&mut digest);
         let k = E::from(&digest);
         let s = E::Bytes::from(&(r + k * a));
         Self::write_signature(&R, &s, signature);
@@ -172,7 +172,7 @@ where
         state.update(public_key.as_ref());
         state.update(message);
         let mut digest = E::WideBytes::new();
-        state.finalize_into(digest.as_mut());
+        state.finalize_into(&mut digest);
         let k = E::from(&digest);
         let s = E::from(&s);
         let r2 = Edwards::<F, E>::vartime_double_base(&k, A.neg(), &s);
@@ -198,7 +198,7 @@ where
         let mut digest = E::WideBytes::new();
         let mut state = H::new();
         state.update(seed);
-        state.finalize_into(digest.as_mut());
+        state.finalize_into(&mut digest);
         let (a, prefix) = E::split(&digest);
         let mut a = a;
         E::clamp(&mut a);

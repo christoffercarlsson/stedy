@@ -38,7 +38,7 @@ impl Sha256 {
         }
     }
 
-    pub fn finalize_into(mut self, digest: &mut [u8]) {
+    pub fn finalize_into(mut self, digest: &mut [u8; 32]) {
         self.pad();
         for (i, dest) in digest.chunks_mut(4).take(8).enumerate() {
             let src = self.h[i].to_be_bytes();
@@ -66,8 +66,12 @@ impl HashFunction for Sha256 {
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
-        <Self as Hasher>::finalize_into(self, output);
+    fn finalize_into(self, digest: &mut Self::Output) {
+        <Self as Hasher>::finalize_into(self, digest);
+    }
+
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        <Self as Hasher>::digest(message, digest);
     }
 }
 
@@ -87,8 +91,8 @@ impl Hasher for Sha256 {
         self.update(message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
-        self.finalize_into(output);
+    fn finalize_into(self, digest: &mut Self::Output) {
+        self.finalize_into(digest);
     }
 
     fn digest(message: &[u8], digest: &mut Self::Output) {

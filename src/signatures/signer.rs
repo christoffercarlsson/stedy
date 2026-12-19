@@ -24,11 +24,11 @@ where
     }
 
     pub fn verify(
-        message: &[u8],
         public_key: &T::PublicKey,
+        message: &[u8],
         signature: &T::Signature,
     ) -> Result<(), Error> {
-        T::verify(message, public_key, signature)
+        T::verify(public_key, message, signature)
     }
 }
 
@@ -70,6 +70,6 @@ mod tests {
         assert_eq!(computed.as_ref(), public_key.as_ref());
         let mut signature = T::Signature::new();
         signer.sign(message, &mut signature).unwrap();
-        Signer::<T>::verify(message, &public_key, &signature).unwrap();
+        Signer::<T>::verify(&public_key, message, &signature).unwrap();
     }
 }
