@@ -1,6 +1,7 @@
 use crate::{
+    hashes::Hasher,
     memory::Block,
-    traits::{HashFunction, Hasher, Sealed},
+    traits::{HashFunction, Sealed},
 };
 
 #[derive(Clone)]

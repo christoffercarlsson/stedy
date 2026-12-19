@@ -4,11 +4,10 @@ use {
         Error,
         constant_time::shift_right,
         csprngs::HmacDrbg,
-        elliptic_curves::Weierstrass,
+        elliptic_curves::{FieldElement, Weierstrass, WeierstrassParams, WeierstrassScalar},
+        hashes::Hasher,
         memory::wipe,
-        traits::{
-            ByteArray, CryptoRng, FieldElement, Hasher, WeierstrassParams, WeierstrassScalar,
-        },
+        traits::{ByteArray, CryptoRng},
     },
     core::{cmp::Ordering, marker::PhantomData},
 };

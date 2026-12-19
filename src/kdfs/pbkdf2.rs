@@ -1,10 +1,6 @@
 use {
     crate::{
-        Error,
-        constant_time::xor,
-        macs::Hmac,
-        memory::wipe,
-        traits::{ByteArray, Hasher},
+        Error, constant_time::xor, hashes::Hasher, macs::Hmac, memory::wipe, traits::ByteArray,
     },
     core::marker::PhantomData,
 };

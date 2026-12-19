@@ -2,7 +2,8 @@ use {
     crate::{
         Error,
         constant_time::Choice,
-        traits::{ByteArray, EllipticCurve, FieldElement, WeierstrassParams, WeierstrassScalar},
+        elliptic_curves::{EllipticCurve, FieldElement, WeierstrassParams, WeierstrassScalar},
+        traits::ByteArray,
     },
     core::{
         array::from_fn,

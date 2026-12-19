@@ -2,8 +2,6 @@ use {
     crate::{
         Error,
         constant_time::{Choice, is_zero, less_than},
-        kems::MlKemNtt,
-        signatures::MlDsaNtt,
         traits::ByteArray,
     },
     core::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign},
@@ -152,32 +150,19 @@ pub trait FieldElement:
     }
 }
 
-pub trait MlKemParams<const K: usize> {
-    const ETA1: usize;
-    const ETA2: usize;
-    const DU: usize;
-    const DV: usize;
+#[cfg(feature = "hazmat")]
+pub trait FieldArithmetic {
+    type Bytes: ByteArray;
 
-    type Seed: ByteArray;
-    type SharedSecret: ByteArray;
-    type PrivateKey: ByteArray;
-    type PublicKey: ByteArray;
-    type Ciphertext: ByteArray;
-}
+    fn add(a: &Self::Bytes, b: &Self::Bytes) -> Self::Bytes;
 
-pub trait MlDsaParams<const K: usize, const L: usize> {
-    const TAU: usize;
-    const LAMBDA: usize;
-    const GAMMA1: i32;
-    const GAMMA2: i32;
-    const ETA: i32;
-    const BETA: i32;
-    const OMEGA: usize;
+    fn sub(a: &Self::Bytes, b: &Self::Bytes) -> Self::Bytes;
 
-    type Seed: ByteArray;
-    type PrivateKey: ByteArray;
-    type PublicKey: ByteArray;
-    type Signature: ByteArray;
+    fn mul(a: &Self::Bytes, b: &Self::Bytes) -> Self::Bytes;
+
+    fn square(a: &Self::Bytes) -> Self::Bytes {
+        Self::mul(a, a)
+    }
 }
 
 pub trait MontgomeryFormParams<const LIMBS: usize>: Copy + Clone {
@@ -256,116 +241,4 @@ pub trait WeierstrassScalar:
     fn non_adjacent_form_5(&self) -> Self::Naf5;
 
     fn as_signed_bits(&self) -> Self::Bytes;
-}
-
-pub trait Sealed {}
-
-pub trait MlDsaArithmetic {
-    fn reduce_poly(w: &mut [i32; 256]) {
-        MlDsaNtt::reduce_poly(w);
-    }
-
-    fn ntt(w: &mut [i32; 256]);
-
-    fn inverse_ntt(w: &mut [i32; 256]);
-
-    fn multiply_ntt(a: &[i32; 256], b: &[i32; 256], w: &mut [i32; 256]);
-
-    fn multiply_accumulate_ntt<const L: usize>(
-        row: &[[i32; 256]; L],
-        v: &[[i32; 256]; L],
-        w: &mut [i32; 256],
-    ) {
-        let mut product = [0i32; 256];
-        *w = [0; 256];
-        for (a, b) in row.iter().zip(v) {
-            Self::multiply_ntt(a, b, &mut product);
-            for (w, &product) in w.iter_mut().zip(&product) {
-                *w += product;
-            }
-        }
-        Self::reduce_poly(w);
-    }
-}
-
-pub trait MlKemArithmetic {
-    fn reduce_poly(f: &mut [i16; 256]) {
-        MlKemNtt::reduce_poly(f);
-    }
-
-    fn ntt(f: &mut [i16; 256]);
-
-    fn inverse_ntt(f: &mut [i16; 256]);
-
-    fn multiply_ntt(f: &[i16; 256], g: &[i16; 256], h: &mut [i16; 256]);
-
-    fn multiply_accumulate_ntt<const K: usize>(
-        row: &[[i16; 256]; K],
-        v: &[[i16; 256]; K],
-        h: &mut [i16; 256],
-    ) {
-        let mut product = [0i16; 256];
-        *h = [0; 256];
-        for (f, g) in row.iter().zip(v) {
-            Self::multiply_ntt(f, g, &mut product);
-            for (h, &product) in h.iter_mut().zip(&product) {
-                *h += product;
-            }
-        }
-        Self::reduce_poly(h);
-    }
-}
-
-pub trait Authenticator<C>
-where
-    C: SeekableStreamCipher,
-{
-    type Output;
-
-    fn new(cipher: &mut C) -> Self;
-
-    fn tag(self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &mut Self::Output);
-
-    fn verify(self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &Self::Output) -> bool;
-}
-
-pub trait Xof {
-    type Block: ByteArray;
-    type Reader: XofReader;
-
-    fn new() -> Self;
-
-    fn digest(message: &[u8], output: &mut [u8]);
-
-    fn update(&mut self, message: &[u8]);
-
-    fn finalize_into(self, output: &mut [u8]);
-
-    fn finalize_xof(self) -> Self::Reader;
-}
-
-pub trait XofReader {
-    fn read(&mut self, output: &mut [u8]);
-}
-
-pub trait StreamCipher {
-    const KEY_SIZE: usize;
-    const NONCE_SIZE: usize;
-
-    type Key: ByteArray;
-    type Nonce: ByteArray;
-
-    fn new(key: &Self::Key, nonce: &Self::Nonce) -> Self;
-
-    fn apply_keystream(&mut self, message: &mut [u8]) -> Result<(), Error>;
-}
-
-pub trait SeekableStreamCipher: StreamCipher {
-    const SEED_SIZE: usize;
-
-    type Seed: ByteArray;
-
-    fn seed(seed: &Self::Seed) -> Self;
-
-    fn seek(&mut self, counter: u32);
 }

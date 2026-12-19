@@ -6,10 +6,7 @@ use crate::{
 };
 #[cfg(feature = "hazmat")]
 use {
-    crate::{
-        elliptic_curves::{Field25519With, MontgomeryLadder},
-        traits::FieldArithmetic,
-    },
+    crate::elliptic_curves::{Field25519With, FieldArithmetic, MontgomeryLadder},
     core::marker::PhantomData,
 };
 

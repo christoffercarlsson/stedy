@@ -8,7 +8,7 @@ pub use {
     x_wing::XWing,
 };
 
-pub(crate) use ml_kem::{MlKem, MlKem768Params, MlKemNtt};
+pub(crate) use ml_kem::{MlKem, MlKem768Params, MlKemArithmetic, MlKemNtt};
 
 #[cfg(feature = "hazmat")]
 pub use {

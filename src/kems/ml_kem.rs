@@ -1,18 +1,12 @@
 #[cfg(feature = "hazmat")]
-use crate::{
-    hashes::{Sha3_256With, Sha3_512With, Shake128With, Shake256With},
-    traits::KeccakPermutation,
-};
+use crate::hashes::{KeccakPermutation, Sha3_256With, Sha3_512With, Shake128With, Shake256With};
 use {
     crate::{
         Error,
         constant_time::{Choice, Choices},
-        hashes::{Sha3_256, Sha3_512, Shake128, Shake256},
-        memory::constant_time_eq,
-        memory::wipe,
-        traits::{
-            ByteArray, CryptoRng, Hasher, Kem, MlKemArithmetic, MlKemParams, Sealed, Xof, XofReader,
-        },
+        hashes::{Hasher, Sha3_256, Sha3_512, Shake128, Shake256, Xof, XofReader},
+        memory::{constant_time_eq, wipe},
+        traits::{ByteArray, CryptoRng, Kem, Sealed},
     },
     core::marker::PhantomData,
 };
@@ -566,6 +560,19 @@ where
     }
 }
 
+pub trait MlKemParams<const K: usize> {
+    const ETA1: usize;
+    const ETA2: usize;
+    const DU: usize;
+    const DV: usize;
+
+    type Seed: ByteArray;
+    type SharedSecret: ByteArray;
+    type PrivateKey: ByteArray;
+    type PublicKey: ByteArray;
+    type Ciphertext: ByteArray;
+}
+
 struct MlKem512Params;
 pub struct MlKem768Params;
 struct MlKem1024Params;
@@ -647,6 +654,34 @@ type MlKem1024WithCore<P> = MlKem<
     Shake128With<P>,
     Shake256With<P>,
 >;
+
+pub trait MlKemArithmetic {
+    fn reduce_poly(f: &mut [i16; 256]) {
+        MlKemNtt::reduce_poly(f);
+    }
+
+    fn ntt(f: &mut [i16; 256]);
+
+    fn inverse_ntt(f: &mut [i16; 256]);
+
+    fn multiply_ntt(f: &[i16; 256], g: &[i16; 256], h: &mut [i16; 256]);
+
+    fn multiply_accumulate_ntt<const K: usize>(
+        row: &[[i16; 256]; K],
+        v: &[[i16; 256]; K],
+        h: &mut [i16; 256],
+    ) {
+        let mut product = [0i16; 256];
+        *h = [0; 256];
+        for (f, g) in row.iter().zip(v) {
+            Self::multiply_ntt(f, g, &mut product);
+            for (h, &product) in h.iter_mut().zip(&product) {
+                *h += product;
+            }
+        }
+        Self::reduce_poly(h);
+    }
+}
 
 pub struct MlKemNtt;
 

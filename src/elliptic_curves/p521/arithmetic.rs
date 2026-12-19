@@ -5,8 +5,9 @@ use {
     },
     crate::{
         constant_time::Choice,
-        elliptic_curves::impl_field_arithmetic,
-        traits::{ByteOrder, FieldArithmetic, FieldElement, WeierstrassParams},
+        elliptic_curves::{
+            ByteOrder, FieldArithmetic, FieldElement, WeierstrassParams, impl_field_arithmetic,
+        },
     },
 };
 

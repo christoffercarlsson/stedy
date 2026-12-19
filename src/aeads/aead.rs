@@ -1,8 +1,6 @@
 use crate::{
-    Error,
-    constant_time::increment,
-    memory::wipe,
-    traits::{Authenticator, CryptoRng, SeekableStreamCipher},
+    Error, ciphers::SeekableStreamCipher, constant_time::increment, macs::Authenticator,
+    memory::wipe, traits::CryptoRng,
 };
 
 pub struct Aead<C, M>

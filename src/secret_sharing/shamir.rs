@@ -2,8 +2,9 @@ use {
     crate::{
         Error,
         constant_time::Choice,
+        elliptic_curves::{ByteOrder, FieldElement},
         memory::wipe,
-        traits::{ByteArray, ByteOrder, CryptoRng, FieldElement},
+        traits::{ByteArray, CryptoRng},
     },
     core::{
         array::from_fn,

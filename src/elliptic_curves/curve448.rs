@@ -1,7 +1,6 @@
 use crate::{
     Error,
-    elliptic_curves::{MontgomeryLadder, MontgomeryScalar},
-    traits::EllipticCurve,
+    elliptic_curves::{EllipticCurve, MontgomeryLadder, MontgomeryScalar},
 };
 
 #[cfg(feature = "hazmat")]

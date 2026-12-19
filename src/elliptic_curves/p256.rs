@@ -4,7 +4,10 @@ mod field;
 mod scalar;
 mod weierstrass;
 
-use crate::{Error, elliptic_curves::Weierstrass, traits::EllipticCurve};
+use crate::{
+    Error,
+    elliptic_curves::{EllipticCurve, Weierstrass},
+};
 #[cfg(feature = "hazmat")]
 pub use arithmetic::FieldP256With;
 pub use field::FieldP256;

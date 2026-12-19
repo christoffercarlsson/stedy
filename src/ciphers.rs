@@ -6,9 +6,12 @@ mod aes;
 mod aes_ctr;
 mod chacha20;
 mod salsa20;
+mod stream_cipher;
 
 #[cfg(feature = "aes")]
 pub(crate) use aes::{AesCtr, multiply};
+
+pub(crate) use stream_cipher::{SeekableStreamCipher, StreamCipher};
 
 pub use {chacha20::*, salsa20::*};
 

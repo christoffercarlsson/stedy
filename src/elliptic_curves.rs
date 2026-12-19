@@ -8,9 +8,10 @@ mod montgomery_ladder;
 mod p256;
 mod p384;
 mod p521;
+pub(crate) mod traits;
 mod weierstrass;
 
-pub(crate) use {edwards::*, montgomery::*, montgomery_ladder::*, weierstrass::*};
+pub(crate) use {edwards::*, montgomery::*, montgomery_ladder::*, traits::*, weierstrass::*};
 
 #[cfg(feature = "hazmat")]
 pub(crate) use arithmetic::*;

@@ -1,9 +1,5 @@
 use {
-    crate::{
-        Error,
-        memory::wipe,
-        traits::{CryptoRng, EllipticCurve},
-    },
+    crate::{Error, elliptic_curves::EllipticCurve, memory::wipe, traits::CryptoRng},
     core::marker::PhantomData,
 };
 

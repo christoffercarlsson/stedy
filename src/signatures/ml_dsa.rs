@@ -1,19 +1,12 @@
 #[cfg(feature = "hazmat")]
-use crate::{
-    hashes::{Shake128With, Shake256With},
-    traits::KeccakPermutation,
-};
+use crate::hashes::{KeccakPermutation, Shake128With, Shake256With};
 use {
     crate::{
         Error,
         constant_time::{Choice, Choices},
-        hashes::{Shake128, Shake256},
-        memory::constant_time_eq,
-        memory::wipe,
-        traits::{
-            ByteArray, CryptoRng, MlDsaArithmetic, MlDsaParams, Sealed, SignatureScheme, Xof,
-            XofReader,
-        },
+        hashes::{Shake128, Shake256, Xof, XofReader},
+        memory::{constant_time_eq, wipe},
+        traits::{ByteArray, CryptoRng, Sealed, SignatureScheme},
     },
     core::marker::PhantomData,
 };
@@ -864,6 +857,21 @@ where
     }
 }
 
+pub trait MlDsaParams<const K: usize, const L: usize> {
+    const TAU: usize;
+    const LAMBDA: usize;
+    const GAMMA1: i32;
+    const GAMMA2: i32;
+    const ETA: i32;
+    const BETA: i32;
+    const OMEGA: usize;
+
+    type Seed: ByteArray;
+    type PrivateKey: ByteArray;
+    type PublicKey: ByteArray;
+    type Signature: ByteArray;
+}
+
 struct MlDsa44Params;
 struct MlDsa65Params;
 struct MlDsa87Params;
@@ -927,6 +935,34 @@ type MlDsa65WithCore<P> = MlDsa<6, 5, MlDsa65Params, MlDsaNtt, Shake256With<P>, 
 
 #[cfg(feature = "hazmat")]
 type MlDsa87WithCore<P> = MlDsa<8, 7, MlDsa87Params, MlDsaNtt, Shake256With<P>, Shake128With<P>>;
+
+pub trait MlDsaArithmetic {
+    fn reduce_poly(w: &mut [i32; 256]) {
+        MlDsaNtt::reduce_poly(w);
+    }
+
+    fn ntt(w: &mut [i32; 256]);
+
+    fn inverse_ntt(w: &mut [i32; 256]);
+
+    fn multiply_ntt(a: &[i32; 256], b: &[i32; 256], w: &mut [i32; 256]);
+
+    fn multiply_accumulate_ntt<const L: usize>(
+        row: &[[i32; 256]; L],
+        v: &[[i32; 256]; L],
+        w: &mut [i32; 256],
+    ) {
+        let mut product = [0i32; 256];
+        *w = [0; 256];
+        for (a, b) in row.iter().zip(v) {
+            Self::multiply_ntt(a, b, &mut product);
+            for (w, &product) in w.iter_mut().zip(&product) {
+                *w += product;
+            }
+        }
+        Self::reduce_poly(w);
+    }
+}
 
 pub struct MlDsaNtt;
 

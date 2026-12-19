@@ -8,8 +8,8 @@ use crate::{
 #[cfg(feature = "hazmat")]
 use {
     crate::{
-        elliptic_curves::Field448With,
-        traits::{FieldArithmetic, Hasher},
+        elliptic_curves::{Field448With, FieldArithmetic},
+        hashes::Hasher,
     },
     core::marker::PhantomData,
 };

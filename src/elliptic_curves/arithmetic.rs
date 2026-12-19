@@ -1,32 +1,35 @@
 macro_rules! impl_field_arithmetic {
     ($field:ident, $size:literal, $byte_order:expr, $bits:literal, $modulus:expr, $width:literal) => {
-        pub struct $field<A: $crate::traits::FieldArithmetic<Bytes = [u8; $size]>>(
+        pub struct $field<A: $crate::elliptic_curves::FieldArithmetic<Bytes = [u8; $size]>>(
             [u8; $size],
             core::marker::PhantomData<A>,
         );
 
         impl<A> Clone for $field<A>
         where
-            A: $crate::traits::FieldArithmetic<Bytes = [u8; $size]>,
+            A: $crate::elliptic_curves::FieldArithmetic<Bytes = [u8; $size]>,
         {
             fn clone(&self) -> Self {
                 *self
             }
         }
 
-        impl<A> Copy for $field<A> where A: $crate::traits::FieldArithmetic<Bytes = [u8; $size]> {}
+        impl<A> Copy for $field<A> where
+            A: $crate::elliptic_curves::FieldArithmetic<Bytes = [u8; $size]>
+        {
+        }
 
         impl<A> $field<A>
         where
-            A: $crate::traits::FieldArithmetic<Bytes = [u8; $size]>,
+            A: $crate::elliptic_curves::FieldArithmetic<Bytes = [u8; $size]>,
         {
             const MODULUS: [u8; $size] = $modulus;
             const ZERO: Self = Self::from_bytes(&[0; $size]);
             const ONE: Self = {
                 let mut bytes = [0; $size];
                 bytes[match $byte_order {
-                    $crate::traits::ByteOrder::BigEndian => $size - 1,
-                    $crate::traits::ByteOrder::LittleEndian => 0,
+                    $crate::elliptic_curves::ByteOrder::BigEndian => $size - 1,
+                    $crate::elliptic_curves::ByteOrder::LittleEndian => 0,
                 }] = 1;
                 Self::from_bytes(&bytes)
             };
@@ -51,16 +54,16 @@ macro_rules! impl_field_arithmetic {
 
             fn reduce(mut bytes: [u8; $size]) -> Self {
                 let top = match $byte_order {
-                    $crate::traits::ByteOrder::BigEndian => 0,
-                    $crate::traits::ByteOrder::LittleEndian => $size - 1,
+                    $crate::elliptic_curves::ByteOrder::BigEndian => 0,
+                    $crate::elliptic_curves::ByteOrder::LittleEndian => $size - 1,
                 };
                 bytes[top] &= u8::MAX >> (8 * $size - $bits);
                 let mut difference = [0; $size];
                 let mut borrow = 0u16;
                 for i in 0..$size {
                     let j = match $byte_order {
-                        $crate::traits::ByteOrder::BigEndian => $size - 1 - i,
-                        $crate::traits::ByteOrder::LittleEndian => i,
+                        $crate::elliptic_curves::ByteOrder::BigEndian => $size - 1 - i,
+                        $crate::elliptic_curves::ByteOrder::LittleEndian => i,
                     };
                     let d = u16::from(bytes[j])
                         .wrapping_sub(u16::from(Self::MODULUS[j]))
@@ -76,7 +79,7 @@ macro_rules! impl_field_arithmetic {
 
         impl<A> core::ops::Add for $field<A>
         where
-            A: $crate::traits::FieldArithmetic<Bytes = [u8; $size]>,
+            A: $crate::elliptic_curves::FieldArithmetic<Bytes = [u8; $size]>,
         {
             type Output = Self;
 
@@ -87,7 +90,7 @@ macro_rules! impl_field_arithmetic {
 
         impl<A> core::ops::AddAssign for $field<A>
         where
-            A: $crate::traits::FieldArithmetic<Bytes = [u8; $size]>,
+            A: $crate::elliptic_curves::FieldArithmetic<Bytes = [u8; $size]>,
         {
             fn add_assign(&mut self, rhs: Self) {
                 *self = *self + rhs;
@@ -96,7 +99,7 @@ macro_rules! impl_field_arithmetic {
 
         impl<A> core::ops::Sub for $field<A>
         where
-            A: $crate::traits::FieldArithmetic<Bytes = [u8; $size]>,
+            A: $crate::elliptic_curves::FieldArithmetic<Bytes = [u8; $size]>,
         {
             type Output = Self;
 
@@ -107,7 +110,7 @@ macro_rules! impl_field_arithmetic {
 
         impl<A> core::ops::SubAssign for $field<A>
         where
-            A: $crate::traits::FieldArithmetic<Bytes = [u8; $size]>,
+            A: $crate::elliptic_curves::FieldArithmetic<Bytes = [u8; $size]>,
         {
             fn sub_assign(&mut self, rhs: Self) {
                 *self = *self - rhs;
@@ -116,7 +119,7 @@ macro_rules! impl_field_arithmetic {
 
         impl<A> core::ops::Mul for $field<A>
         where
-            A: $crate::traits::FieldArithmetic<Bytes = [u8; $size]>,
+            A: $crate::elliptic_curves::FieldArithmetic<Bytes = [u8; $size]>,
         {
             type Output = Self;
 
@@ -127,7 +130,7 @@ macro_rules! impl_field_arithmetic {
 
         impl<A> core::ops::MulAssign for $field<A>
         where
-            A: $crate::traits::FieldArithmetic<Bytes = [u8; $size]>,
+            A: $crate::elliptic_curves::FieldArithmetic<Bytes = [u8; $size]>,
         {
             fn mul_assign(&mut self, rhs: Self) {
                 *self = *self * rhs;
@@ -136,7 +139,7 @@ macro_rules! impl_field_arithmetic {
 
         impl<A> core::ops::Neg for $field<A>
         where
-            A: $crate::traits::FieldArithmetic<Bytes = [u8; $size]>,
+            A: $crate::elliptic_curves::FieldArithmetic<Bytes = [u8; $size]>,
         {
             type Output = Self;
 
@@ -147,7 +150,7 @@ macro_rules! impl_field_arithmetic {
 
         impl<A> From<&[u8; $size]> for $field<A>
         where
-            A: $crate::traits::FieldArithmetic<Bytes = [u8; $size]>,
+            A: $crate::elliptic_curves::FieldArithmetic<Bytes = [u8; $size]>,
         {
             fn from(bytes: &[u8; $size]) -> Self {
                 Self::reduce(*bytes)
@@ -156,7 +159,7 @@ macro_rules! impl_field_arithmetic {
 
         impl<A> From<$field<A>> for [u8; $size]
         where
-            A: $crate::traits::FieldArithmetic<Bytes = [u8; $size]>,
+            A: $crate::elliptic_curves::FieldArithmetic<Bytes = [u8; $size]>,
         {
             fn from(value: $field<A>) -> Self {
                 value.0

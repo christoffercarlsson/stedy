@@ -1,7 +1,7 @@
 use {
     crate::{
         constant_time::Choice,
-        traits::{MontgomeryFormParams, WeierstrassScalar},
+        elliptic_curves::{MontgomeryFormParams, WeierstrassScalar},
     },
     core::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign},
 };

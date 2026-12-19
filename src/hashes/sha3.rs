@@ -1,6 +1,6 @@
 use crate::{
-    hashes::{KeccakF1600, Sponge},
-    traits::{HashFunction, Hasher, KeccakPermutation, Sealed},
+    hashes::{Hasher, KeccakF1600, KeccakPermutation, Sponge},
+    traits::{HashFunction, Sealed},
 };
 
 #[derive(Clone)]

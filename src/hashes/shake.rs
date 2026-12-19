@@ -1,7 +1,4 @@
-use crate::{
-    hashes::{KeccakF1600, Sponge},
-    traits::{Hasher, KeccakPermutation, Xof, XofReader},
-};
+use crate::hashes::{Hasher, KeccakF1600, KeccakPermutation, Sponge, Xof, XofReader};
 
 #[derive(Clone)]
 pub struct Shake128(Shake<168, KeccakF1600>);

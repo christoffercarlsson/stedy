@@ -1,7 +1,7 @@
 use {
     crate::{
         constant_time::Choice,
-        traits::{EdwardsParams, EdwardsScalar, FieldElement},
+        elliptic_curves::{EdwardsParams, EdwardsScalar, FieldElement},
     },
     core::{
         array::from_fn,

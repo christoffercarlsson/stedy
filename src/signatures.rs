@@ -13,7 +13,6 @@ mod signer;
 pub(crate) use {
     ecdsa::Ecdsa,
     eddsa::{Eddsa, HashEddsa},
-    ml_dsa::MlDsaNtt,
 };
 pub use {
     ed448::*,

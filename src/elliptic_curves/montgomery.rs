@@ -1,7 +1,7 @@
 use {
     crate::{
         constant_time::{Choice, unsigned_mul},
-        traits::MontgomeryFormParams,
+        elliptic_curves::MontgomeryFormParams,
     },
     core::marker::PhantomData,
 };

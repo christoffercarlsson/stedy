@@ -1,6 +1,6 @@
 use crate::{
     Error,
-    traits::{SeekableStreamCipher, StreamCipher},
+    ciphers::{SeekableStreamCipher, StreamCipher},
 };
 
 #[cfg_attr(

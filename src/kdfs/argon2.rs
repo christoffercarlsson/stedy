@@ -1,9 +1,8 @@
 use {
     crate::{
         Error,
-        hashes::{Blake2b512, Blake2bVar},
+        hashes::{Blake2b512, Blake2bVar, Hasher},
         memory::wipe,
-        traits::Hasher,
     },
     core::ops::{BitXorAssign, Index, IndexMut},
 };

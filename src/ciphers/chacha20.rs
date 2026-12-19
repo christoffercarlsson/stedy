@@ -1,7 +1,7 @@
 use crate::{
     Error,
+    ciphers::{SeekableStreamCipher, StreamCipher},
     constant_time::Word,
-    traits::{SeekableStreamCipher, StreamCipher},
 };
 
 pub struct ChaCha20 {

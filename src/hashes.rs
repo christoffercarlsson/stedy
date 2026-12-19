@@ -2,7 +2,8 @@
 
 mod blake2b;
 mod blake2s;
-mod keccak;
+pub(crate) mod hasher;
+pub(crate) mod keccak;
 #[cfg(feature = "hazmat")]
 mod sha1;
 mod sha256;
@@ -10,11 +11,16 @@ mod sha3;
 mod sha384;
 mod sha512;
 mod shake;
+mod xof;
 
 #[cfg(feature = "argon2")]
 pub(crate) use blake2b::Blake2bVar;
 
-pub(crate) use keccak::{KeccakF1600, Sponge};
+pub(crate) use {
+    hasher::Hasher,
+    keccak::{KeccakF1600, KeccakPermutation, Sponge},
+    xof::{Xof, XofReader},
+};
 
 pub use {
     blake2b::{Blake2b, Blake2b160, Blake2b256, Blake2b384, Blake2b512},

@@ -2,9 +2,10 @@
 use {
     crate::{
         Error,
-        elliptic_curves::Edwards,
+        elliptic_curves::{Edwards, EdwardsParams, EdwardsScalar, FieldElement},
+        hashes::Hasher,
         memory::wipe,
-        traits::{ByteArray, CryptoRng, EdwardsParams, EdwardsScalar, FieldElement, Hasher},
+        traits::{ByteArray, CryptoRng},
     },
     core::{marker::PhantomData, ops::Neg},
 };

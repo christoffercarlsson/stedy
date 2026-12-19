@@ -1,9 +1,10 @@
 use {
     crate::{
         Error,
+        hashes::Hasher,
         macs::Hmac,
         memory::wipe,
-        traits::{ByteArray, CryptoRng, Hasher, Sealed},
+        traits::{ByteArray, CryptoRng, Sealed},
     },
     core::array::TryFromSliceError,
 };

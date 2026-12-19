@@ -1,17 +1,16 @@
 #[cfg(feature = "hazmat")]
-use crate::{
-    elliptic_curves::{Field25519With, MontgomeryLadder},
-    traits::FieldArithmetic,
-};
+use crate::elliptic_curves::{Field25519With, FieldArithmetic, MontgomeryLadder};
 use {
     crate::{
         Error,
-        elliptic_curves::Curve25519,
-        hashes::{KeccakF1600, Sha3_256With, Sha3_512With, Shake128With, Shake256With},
-        kems::{MlKem, MlKem768Params, MlKemNtt},
+        elliptic_curves::{Curve25519, EllipticCurve},
+        hashes::{
+            KeccakF1600, KeccakPermutation, Sha3_256With, Sha3_512With, Shake128With, Shake256With,
+        },
+        kems::{MlKem, MlKem768Params, MlKemArithmetic, MlKemNtt},
         key_exchange::Ecdh,
         memory::wipe,
-        traits::{self, CryptoRng, EllipticCurve, KeccakPermutation, MlKemArithmetic, Sealed},
+        traits::{self, CryptoRng, Sealed},
     },
     core::marker::PhantomData,
 };

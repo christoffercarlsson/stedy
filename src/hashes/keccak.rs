@@ -1,7 +1,8 @@
-use {
-    crate::{memory::Block, traits::KeccakPermutation},
-    core::marker::PhantomData,
-};
+use {crate::memory::Block, core::marker::PhantomData};
+
+pub trait KeccakPermutation {
+    fn permute(lanes: &mut [u64; 25]);
+}
 
 pub struct KeccakF1600;
 

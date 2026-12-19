@@ -1,7 +1,7 @@
 use crate::{
-    ciphers::{AesCtr, multiply},
+    ciphers::{AesCtr, SeekableStreamCipher, multiply},
+    macs::Authenticator,
     memory::constant_time_eq,
-    traits::{Authenticator, SeekableStreamCipher},
 };
 
 pub struct GHash {

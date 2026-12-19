@@ -2,7 +2,7 @@ use {
     super::P521,
     crate::{
         constant_time::Choice,
-        traits::{ByteOrder, FieldElement, WeierstrassParams},
+        elliptic_curves::{ByteOrder, FieldElement, WeierstrassParams},
     },
     core::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign},
 };

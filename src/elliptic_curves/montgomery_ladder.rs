@@ -2,7 +2,8 @@ use {
     crate::{
         Error,
         constant_time::Choice,
-        traits::{ByteArray, EllipticCurve, FieldElement, MontgomeryParams},
+        elliptic_curves::{EllipticCurve, FieldElement, MontgomeryParams},
+        traits::ByteArray,
     },
     core::marker::PhantomData,
 };
