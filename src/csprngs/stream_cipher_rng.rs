@@ -104,3 +104,35 @@ where
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use {
+        super::*,
+        crate::{ciphers::ChaCha20, hashes::Blake2b384},
+    };
+
+    type Rng = StreamCipherRng<ChaCha20, Blake2b384>;
+
+    #[test]
+    fn test_stream_cipher_rng_wipes_output_on_exhaustion() {
+        let mut rng = Rng::from(&[0u8; 96]);
+        rng.cipher.seek(u32::MAX);
+        let mut output = [0xffu8; 32];
+        rng.fill(&mut output).unwrap();
+        assert_ne!(output, [0u8; 32]);
+        let mut output = [0xffu8; 65];
+        assert_eq!(rng.fill(&mut output), Err(Error::LimitExceeded));
+        assert_eq!(output, [0u8; 65]);
+    }
+
+    #[test]
+    fn test_stream_cipher_rng_wipes_partial_output_on_rekey_failure() {
+        let mut rng = Rng::from(&[0u8; 96]);
+        rng.cipher.seek(u32::MAX);
+        rng.produced = Rng::REKEY_INTERVAL - 32;
+        let mut output = [0xffu8; 64];
+        assert_eq!(rng.fill(&mut output), Err(Error::LimitExceeded));
+        assert_eq!(output, [0u8; 64]);
+    }
+}

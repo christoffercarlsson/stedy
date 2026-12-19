@@ -705,4 +705,15 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn test_argon2_wipes_output_on_error() {
+        let params = Argon2Params::new(Argon2Variant::Argon2id).memory(32);
+        let mut output = [0xffu8; 32];
+        assert_eq!(
+            Argon2::derive(params, &[1u8; 32], &[2u8; 4], None, None, &mut output),
+            Err(Error::Misuse)
+        );
+        assert_eq!(output, [0u8; 32]);
+    }
 }

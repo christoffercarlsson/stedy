@@ -116,3 +116,20 @@ where
         mac.finalize_into(self.v.as_mut());
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use {super::*, crate::hashes::Sha256};
+
+    #[test]
+    fn test_hmac_drbg_wipes_output_at_reseed_limit() {
+        let mut rng = HmacDrbg::<Sha256>::new(&[0u8; 32]);
+        let mut output = [0xffu8; 48];
+        rng.fill(&mut output).unwrap();
+        assert_ne!(output, [0u8; 48]);
+        rng.reseed_counter = HmacDrbg::<Sha256>::RESEED_INTERVAL + 1;
+        let mut output = [0xffu8; 48];
+        assert_eq!(rng.fill(&mut output), Err(Error::LimitExceeded));
+        assert_eq!(output, [0u8; 48]);
+    }
+}
