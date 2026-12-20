@@ -2,6 +2,7 @@ use {
     crate::{
         constant_time::Choice,
         elliptic_curves::{EdwardsParams, EdwardsScalar, FieldElement},
+        memory::{Wipe, Wiped},
     },
     core::{
         array::from_fn,
@@ -38,6 +39,19 @@ where
     F: FieldElement + EdwardsParams<F>,
     S: EdwardsScalar,
 {
+}
+
+impl<F, S> Wipe for Edwards<F, S>
+where
+    F: FieldElement + EdwardsParams<F>,
+    S: EdwardsScalar,
+{
+    fn wipe(&mut self) {
+        self.x.wipe();
+        self.y.wipe();
+        self.t.wipe();
+        self.z.wipe();
+    }
 }
 
 impl<F, S> Edwards<F, S>
@@ -112,7 +126,7 @@ where
     }
 
     pub(crate) fn mul_base(scalar: &S) -> Self {
-        let bits = scalar.as_signed_bits();
+        let bits = Wiped::new(scalar.as_signed_bits());
         let bits = bits.as_ref();
         let spacing = bits.len();
         let low = &F::BASE_COMB_LOW;

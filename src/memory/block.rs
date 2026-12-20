@@ -1,7 +1,15 @@
+use crate::memory::Wipe;
+
 #[derive(Clone)]
 pub struct Block<const BLOCK_SIZE: usize> {
     buffer: [u8; BLOCK_SIZE],
     buffer_size: u32,
+}
+
+impl<const BLOCK_SIZE: usize> Drop for Block<BLOCK_SIZE> {
+    fn drop(&mut self) {
+        self.buffer.wipe();
+    }
 }
 
 impl<const BLOCK_SIZE: usize> Block<BLOCK_SIZE> {

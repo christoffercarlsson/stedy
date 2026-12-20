@@ -1,6 +1,7 @@
 use crate::{
     Error,
     ciphers::{SeekableStreamCipher, StreamCipher},
+    memory::{Wipe, Wiped},
 };
 
 #[cfg_attr(
@@ -37,6 +38,13 @@ pub struct AesCtr<const KEY_SIZE: usize> {
     keystream: [u8; 16],
     offset: u8,
     blocks: u64,
+}
+
+impl<const KEY_SIZE: usize> Drop for AesCtr<KEY_SIZE> {
+    fn drop(&mut self) {
+        self.round_keys.wipe();
+        self.keystream.wipe();
+    }
 }
 
 impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
@@ -209,7 +217,7 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
 
     fn expand_key(key: &[u8; KEY_SIZE], round_keys: &mut [[u8; 16]; 15]) {
         let nk = KEY_SIZE / 4;
-        let mut words = [0u32; 60];
+        let mut words = Wiped::new([0u32; 60]);
         let (chunks, _) = key.as_chunks::<4>();
         for (i, chunk) in chunks.iter().enumerate() {
             words[i] = u32::from_le_bytes(*chunk);

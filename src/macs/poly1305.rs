@@ -3,7 +3,7 @@ use {
         Error,
         ciphers::{ChaCha20, SeekableStreamCipher, XChaCha20, XSalsa20},
         macs::Authenticator,
-        memory::{Block, constant_time_eq},
+        memory::{Block, Wipe, Wiped, constant_time_eq},
     },
     field::Poly1305FieldElement,
 };
@@ -15,11 +15,19 @@ pub struct Poly1305 {
     block: Block<{ Self::BLOCK_SIZE }>,
 }
 
+impl Drop for Poly1305 {
+    fn drop(&mut self) {
+        self.a.wipe();
+        self.r.wipe();
+        self.s.wipe();
+    }
+}
+
 impl Poly1305 {
     pub fn new(key: &[u8; 32]) -> Self {
         let (halves, _) = key.as_chunks::<16>();
         let mut r = Poly1305FieldElement::from(&halves[0]);
-        r &= Poly1305FieldElement::R;
+        r &= &Poly1305FieldElement::R;
         Self {
             a: Poly1305FieldElement::ZERO,
             r,
@@ -41,17 +49,17 @@ impl Poly1305 {
         let remaining = self.block.remaining();
         if !remaining.is_empty() {
             let n = Self::read_block(remaining);
-            self.process_element(n);
+            self.process_element(&n);
         }
         self.a.canonical();
-        self.a.add_truncating(self.s);
-        *code = self.a.into();
+        self.a.add_truncating(&self.s);
+        *code = (&self.a).into();
     }
 
     pub fn verify(self, code: &[u8; 16]) -> Result<(), Error> {
-        let mut computed = [0u8; 16];
+        let mut computed = Wiped::new([0u8; 16]);
         self.finalize_into(&mut computed);
-        if constant_time_eq(&computed, code) {
+        if constant_time_eq(computed.as_ref(), code) {
             Ok(())
         } else {
             Err(Error::Verification)
@@ -99,9 +107,9 @@ impl Authenticator<XSalsa20> for Poly1305 {
     type Output = [u8; 16];
 
     fn new(cipher: &mut XSalsa20) -> Self {
-        let mut key = [0u8; 32];
+        let mut key = Wiped::new([0u8; 32]);
         cipher
-            .apply_keystream(&mut key)
+            .apply_keystream(key.as_mut())
             .expect("the first keystream block is always available");
         Self::new(&key)
     }
@@ -122,7 +130,7 @@ impl Poly1305 {
 
     fn process_block(&mut self, block: &[u8]) {
         let n = Self::read_block(block);
-        self.process_element(n);
+        self.process_element(&n);
     }
 
     fn read_block(block: &[u8]) -> Poly1305FieldElement {
@@ -132,18 +140,18 @@ impl Poly1305 {
         Poly1305FieldElement::from(&bytes)
     }
 
-    fn process_element(&mut self, n: Poly1305FieldElement) {
+    fn process_element(&mut self, n: &Poly1305FieldElement) {
         self.a += n;
-        self.a *= self.r;
+        self.a *= &self.r;
     }
 
     fn create_mac<C>(cipher: &mut C) -> Self
     where
         C: SeekableStreamCipher<Key = [u8; 32]>,
     {
-        let mut key = [0u8; 32];
+        let mut key = Wiped::new([0u8; 32]);
         cipher
-            .apply_keystream(&mut key)
+            .apply_keystream(key.as_mut())
             .expect("the first keystream block is always available");
         cipher.seek(1);
         Self::new(&key)

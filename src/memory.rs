@@ -4,6 +4,9 @@ mod block;
 mod constant_time_eq;
 mod wipe;
 
-pub(crate) use block::*;
+pub(crate) use {
+    block::*,
+    wipe::{Wipe, Wiped},
+};
 
 pub use {constant_time_eq::constant_time_eq, wipe::wipe};

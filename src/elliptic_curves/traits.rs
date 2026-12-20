@@ -2,6 +2,7 @@ use {
     crate::{
         Error,
         constant_time::{Choice, is_zero, less_than},
+        memory::Wipe,
         traits::ByteArray,
     },
     core::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign},
@@ -62,7 +63,7 @@ pub trait EdwardsScalar:
 }
 
 pub trait EllipticCurve {
-    type Point;
+    type Point: Wipe;
     type Scalar;
     type PointBytes: ByteArray;
     type ScalarBytes: ByteArray;
@@ -84,6 +85,7 @@ pub trait EllipticCurve {
 pub trait FieldElement:
     Sized
     + Copy
+    + Wipe
     + Add<Output = Self>
     + AddAssign
     + Sub<Output = Self>
@@ -147,6 +149,15 @@ pub trait FieldElement:
             }
         }
         Self::from(&bytes)
+    }
+}
+
+impl<F, const N: usize> Wipe for [F; N]
+where
+    F: FieldElement,
+{
+    fn wipe(&mut self) {
+        self.as_mut_slice().wipe();
     }
 }
 

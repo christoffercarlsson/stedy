@@ -1,6 +1,11 @@
 use {
     crate::{
-        Error, constant_time::xor, hashes::Hasher, macs::Hmac, memory::wipe, traits::ByteArray,
+        Error,
+        constant_time::xor,
+        hashes::Hasher,
+        macs::Hmac,
+        memory::{Wiped, wipe},
+        traits::ByteArray,
     },
     core::marker::PhantomData,
 };
@@ -39,7 +44,7 @@ where
     H: Hasher + Clone,
 {
     fn f(prf: &Hmac<H>, salt: &[u8], iterations: usize, i: u32, chunk: &mut [u8]) {
-        let mut u = H::Output::new();
+        let mut u = Wiped::new(H::Output::new());
         let mut p = prf.clone();
         p.update(salt);
         p.update(&(i + 1).to_be_bytes());

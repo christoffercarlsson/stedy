@@ -2,7 +2,7 @@ use {
     crate::{
         Error,
         hashes::{Blake2b512, Blake2bVar, Hasher},
-        memory::wipe,
+        memory::{Wipe, Wiped, wipe},
     },
     core::ops::{BitXorAssign, Index, IndexMut},
 };
@@ -60,7 +60,7 @@ impl Argon2 {
             return Err(Error::Misuse);
         }
         let memory = &mut memory[..params.blocks()];
-        let h0 = params.initial_hash(password, salt, secret, associated_data, output);
+        let h0 = Wiped::new(params.initial_hash(password, salt, secret, associated_data, output));
         params.fill_first_blocks(memory, &h0);
         params.fill_memory(memory);
         params.calculate_output(memory, output);
@@ -210,12 +210,12 @@ impl Argon2Params {
 
     fn fill_first_blocks(&self, memory: &mut [Argon2Block], h0: &[u8; 64]) {
         let lane_length = self.lane_length();
-        let mut bytes = [0u8; Argon2Block::SIZE];
+        let mut bytes = Wiped::new([0u8; Argon2Block::SIZE]);
         for lane in 0..self.lanes {
             for column in 0u32..2 {
                 Self::hash_variable(
                     &[h0, &column.to_le_bytes(), &lane.to_le_bytes()],
-                    &mut bytes,
+                    bytes.as_mut(),
                 );
                 memory[(lane as usize) * lane_length + column as usize].read_bytes(&bytes);
             }
@@ -403,11 +403,11 @@ impl Argon2Params {
     fn calculate_output(&self, memory: &[Argon2Block], output: &mut [u8]) {
         let lanes = self.lanes as usize;
         let lane_length = self.lane_length();
-        let mut c = memory[lane_length - 1].clone();
+        let mut c = Wiped::new(memory[lane_length - 1].clone());
         for lane in 1..lanes {
-            c ^= &memory[lane * lane_length + lane_length - 1];
+            *c ^= &memory[lane * lane_length + lane_length - 1];
         }
-        let mut bytes = [0u8; Argon2Block::SIZE];
+        let mut bytes = Wiped::new([0u8; Argon2Block::SIZE]);
         c.write_bytes(&mut bytes);
         Self::hash_variable(&[bytes.as_ref()], output);
     }
@@ -417,14 +417,14 @@ impl Argon2Params {
             Self::hash_prefixed(inputs, output.len(), output);
             return;
         }
-        let mut v = [0u8; 64];
-        Self::hash_prefixed(inputs, output.len(), &mut v);
+        let mut v = Wiped::new([0u8; 64]);
+        Self::hash_prefixed(inputs, output.len(), v.as_mut());
         let halves = (output.len() - 33) / 32;
         let (head, tail) = output.split_at_mut(32 * halves);
         for (i, chunk) in head.chunks_mut(32).enumerate() {
             if i > 0 {
                 let mut hasher = Blake2b512::default();
-                hasher.update(&v);
+                hasher.update(v.as_ref());
                 hasher.finalize_into(&mut v);
             }
             chunk.copy_from_slice(&v[..32]);
@@ -447,6 +447,12 @@ impl Argon2Params {
 #[derive(Clone)]
 struct Argon2Block([u64; Self::WORDS]);
 
+impl Wipe for Argon2Block {
+    fn wipe(&mut self) {
+        self.0.wipe();
+    }
+}
+
 impl Argon2Block {
     const ZERO: Self = Self([0; Self::WORDS]);
 }
@@ -458,6 +464,12 @@ impl Default for Argon2Block {
 }
 
 struct Argon2Memory(Vec<Argon2Block>);
+
+impl Drop for Argon2Memory {
+    fn drop(&mut self) {
+        self.0.as_mut_slice().wipe();
+    }
+}
 
 impl TryFrom<Argon2Params> for Argon2Memory {
     type Error = Error;

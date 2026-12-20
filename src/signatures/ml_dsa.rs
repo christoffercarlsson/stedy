@@ -5,7 +5,7 @@ use {
         Error,
         constant_time::{Choice, Choices},
         hashes::{Shake128, Shake256, Xof, XofReader},
-        memory::{constant_time_eq, wipe},
+        memory::{Wiped, constant_time_eq, wipe},
         traits::{ByteArray, CryptoRng, Sealed, SignatureScheme},
     },
     core::marker::PhantomData,
@@ -1170,12 +1170,12 @@ where
         rng: &mut impl CryptoRng,
         signature: &mut P::Signature,
     ) -> Result<(), Error> {
-        let mut rnd = [0u8; 32];
+        let mut rnd = Wiped::new([0u8; 32]);
         rng.fill(rnd.as_mut())?;
         Self::sign_internal(
             private_key.as_ref(),
             &[&[0, 0], message],
-            &rnd,
+            rnd.as_ref(),
             signature.as_mut(),
         );
         Ok(())
@@ -1202,12 +1202,12 @@ where
         signature: &mut P::Signature,
     ) -> Result<(), Error> {
         let domain = Self::domain(context).ok_or(Error::Misuse)?;
-        let mut rnd = [0u8; 32];
+        let mut rnd = Wiped::new([0u8; 32]);
         rng.fill(rnd.as_mut())?;
         Self::sign_internal(
             private_key.as_ref(),
             &[&domain, context, message],
-            &rnd,
+            rnd.as_ref(),
             signature.as_mut(),
         );
         Ok(())
@@ -1236,9 +1236,9 @@ where
         rng: &mut impl CryptoRng,
         signature: &mut P::Signature,
     ) -> Result<(), Error> {
-        let mut rnd = [0u8; 32];
+        let mut rnd = Wiped::new([0u8; 32]);
         rng.fill(rnd.as_mut())?;
-        Self::sign_internal_mu(private_key.as_ref(), mu, &rnd, signature.as_mut());
+        Self::sign_internal_mu(private_key.as_ref(), mu, rnd.as_ref(), signature.as_mut());
         Ok(())
     }
 
@@ -1291,22 +1291,22 @@ where
 
     // Algorithm 6
     fn key_gen_internal(xi: &[u8], pk: &mut [u8], sk: &mut [u8]) {
-        let mut seeds = [0u8; 128];
+        let mut seeds = Wiped::new([0u8; 128]);
         let mut xof = H::new();
         xof.update(xi);
         xof.update(&[K as u8, L as u8]);
         xof.finalize_into(seeds.as_mut());
         let (rho, rest) = seeds.split_at(32);
         let (rho_prime, k) = rest.split_at(64);
-        let mut s1 = [[0i32; 256]; L];
-        let mut s2 = [[0i32; 256]; K];
+        let mut s1 = Wiped::new([[0i32; 256]; L]);
+        let mut s2 = Wiped::new([[0i32; 256]; K]);
         Self::expand_s(rho_prime, &mut s1, &mut s2);
         let [rho_bytes, k_bytes, tr_bytes, s1_bytes, s2_bytes, t0_bytes] = Self::sk_parts_mut(sk);
         rho_bytes.copy_from_slice(rho);
         k_bytes.copy_from_slice(k);
         Self::pack_s(&s1, s1_bytes);
         Self::pack_s(&s2, s2_bytes);
-        let mut t = [[0i32; 256]; K];
+        let mut t = Wiped::new([[0i32; 256]; K]);
         Self::compute_t(rho, &mut s1, &s2, &mut t);
         let mut t1 = [0i32; 256];
         Self::pk_encode(rho, &mut t, &mut t1, pk);
@@ -1346,23 +1346,23 @@ where
 
     #[allow(clippy::too_many_lines)]
     fn sign_internal_mu(sk: &[u8], mu: &[u8; 64], rnd: &[u8], signature: &mut [u8]) {
-        let mut product = [0i32; 256];
-        let mut operand = [0i32; 256];
-        let mut z = [[0i32; 256]; L];
-        let mut w = [[0i32; 256]; K];
+        let mut product = Wiped::new([0i32; 256]);
+        let mut operand = Wiped::new([0i32; 256]);
+        let mut z = Wiped::new([[0i32; 256]; L]);
+        let mut w = Wiped::new([[0i32; 256]; K]);
         let mut w1_bytes = [0u8; 192];
         let mut c_tilde = [0u8; 64];
         let mut c_hat = [0i32; 256];
         let mut h = [[0u8; 32]; K];
-        let mut negated_ct0 = [0i32; 256];
-        let mut r = [0i32; 256];
+        let mut negated_ct0 = Wiped::new([0i32; 256]);
+        let mut r = Wiped::new([0i32; 256]);
         let mut hints = [0u8; 256];
         let [rho, k, _, s1_bytes, s2_bytes, t0_bytes] = Self::sk_parts(sk);
-        let mut s1_hat = [[0u8; 768]; L];
-        let mut s2_hat = [[0u8; 768]; K];
+        let mut s1_hat = Wiped::new([[0u8; 768]; L]);
+        let mut s2_hat = Wiped::new([[0u8; 768]; K]);
         Self::unpack_s_ntt(s1_bytes, &mut product, &mut s1_hat);
         Self::unpack_s_ntt(s2_bytes, &mut product, &mut s2_hat);
-        let mut rho_double_prime = [0u8; 64];
+        let mut rho_double_prime = Wiped::new([0u8; 64]);
         let mut xof = H::new();
         xof.update(k);
         xof.update(rnd);
@@ -1374,18 +1374,18 @@ where
         let w1_size = Self::packed_size(Self::W1_BOUND);
         let t0_size = Self::packed_size((1 << Self::D) - 1);
         loop {
-            Self::expand_mask(&rho_double_prime, kappa, &mut z);
+            Self::expand_mask(rho_double_prime.as_ref(), kappa, &mut z);
             kappa += L as u16;
-            for y in &mut z {
+            for y in z.iter_mut() {
                 A::reduce_poly(y);
                 A::ntt(y);
             }
             Self::matrix_vector_ntt(&a_hat, &z, &mut w);
             let mut xof = H::new();
             xof.update(mu);
-            for w in &mut w {
+            for w in w.iter_mut() {
                 A::inverse_ntt(w);
-                let w1 = &mut product;
+                let w1 = &mut *product;
                 Self::high_bits(w, w1);
                 Self::simple_bit_pack(w1, Self::W1_BOUND, &mut w1_bytes[..w1_size]);
                 xof.update(&w1_bytes[..w1_size]);
@@ -1394,7 +1394,7 @@ where
             Self::sample_in_ball(&c_tilde[..P::LAMBDA / 4], &mut c_hat);
             A::reduce_poly(&mut c_hat);
             A::ntt(&mut c_hat);
-            for (z, s1) in z.iter_mut().zip(&s1_hat) {
+            for (z, s1) in z.iter_mut().zip(s1_hat.iter()) {
                 Self::unpack_poly(s1, &mut operand);
                 A::multiply_ntt(&c_hat, &operand, &mut product);
                 Self::add_ntt(z, &product);
@@ -1403,17 +1403,17 @@ where
             if Self::norm_exceeds(&z, P::GAMMA1 - P::BETA) {
                 continue;
             }
-            for (w, s2) in w.iter_mut().zip(&s2_hat) {
+            for (w, s2) in w.iter_mut().zip(s2_hat.iter()) {
                 Self::unpack_poly(s2, &mut operand);
                 A::multiply_ntt(&c_hat, &operand, &mut product);
                 A::inverse_ntt(&mut product);
-                for (w, &cs2) in w.iter_mut().zip(&product) {
+                for (w, &cs2) in w.iter_mut().zip(product.iter()) {
                     *w -= cs2;
                 }
             }
             let mut r0_bound = Choice::FALSE;
-            for w in &w {
-                let r0 = &mut operand;
+            for w in w.iter() {
+                let r0 = &mut *operand;
                 Self::low_bits(w, r0);
                 A::reduce_poly(r0);
                 r0_bound |= Self::norm_exceeds_poly(r0, P::GAMMA2 - P::BETA);
@@ -1423,12 +1423,16 @@ where
             }
             let mut ones = 0;
             let mut ct0_bound = Choice::FALSE;
-            for ((h, t0), w) in h.iter_mut().zip(t0_bytes.chunks_exact(t0_size)).zip(&w) {
-                let t0_hat = &mut operand;
+            for ((h, t0), w) in h
+                .iter_mut()
+                .zip(t0_bytes.chunks_exact(t0_size))
+                .zip(w.iter())
+            {
+                let t0_hat = &mut *operand;
                 Self::bit_unpack(t0, (1 << (Self::D - 1)) - 1, 1 << (Self::D - 1), t0_hat);
                 A::reduce_poly(t0_hat);
                 A::ntt(t0_hat);
-                let ct0 = &mut product;
+                let ct0 = &mut *product;
                 A::multiply_ntt(&c_hat, t0_hat, ct0);
                 A::inverse_ntt(ct0);
                 *h = [0; 32];
@@ -1450,7 +1454,7 @@ where
                 break;
             }
         }
-        for z in &mut z {
+        for z in z.iter_mut() {
             Self::centered(z);
         }
         Self::sig_encode(&c_tilde[..P::LAMBDA / 4], &z, &h, signature);
@@ -1844,7 +1848,7 @@ where
     // Algorithm 34
     fn expand_mask(rho: &[u8], mu: u16, y: &mut [[i32; 256]; L]) {
         let c = 1 + Self::bitlen(P::GAMMA1 - 1);
-        let mut v = [0u8; 640];
+        let mut v = Wiped::new([0u8; 640]);
         for (r, y) in y.iter_mut().enumerate() {
             let mut xof = H::new();
             xof.update(rho);

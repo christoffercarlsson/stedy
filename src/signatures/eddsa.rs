@@ -4,7 +4,7 @@ use {
         Error,
         elliptic_curves::{Edwards, EdwardsParams, EdwardsScalar, FieldElement},
         hashes::Hasher,
-        memory::wipe,
+        memory::{Wiped, wipe},
         traits::{ByteArray, CryptoRng},
     },
     core::{marker::PhantomData, ops::Neg},
@@ -138,19 +138,20 @@ where
     ) {
         let (seed, A) = Self::read_private_key(private_key);
         let (a, prefix) = Self::expand(seed);
+        let prefix = Wiped::new(prefix);
         let mut state = Self::hasher(phflag, context);
         state.update(prefix.as_ref());
         state.update(message);
-        let mut digest = E::WideBytes::new();
+        let mut digest = Wiped::new(E::WideBytes::new());
         state.finalize_into(&mut digest);
-        let r = E::from(&digest);
+        let r = E::from(&*digest);
         let R = Edwards::<F, E>::mul_base(&r).compress();
         let mut state = Self::hasher(phflag, context);
         state.update(R.as_ref());
         state.update(A);
         state.update(message);
         state.finalize_into(&mut digest);
-        let k = E::from(&digest);
+        let k = E::from(&*digest);
         let s = E::Bytes::from(&(r + k * a));
         Self::write_signature(&R, &s, signature);
     }
@@ -195,14 +196,14 @@ where
     }
 
     fn expand(seed: &[u8]) -> (E, E::SecretBytes) {
-        let mut digest = E::WideBytes::new();
+        let mut digest = Wiped::new(E::WideBytes::new());
         let mut state = H::new();
         state.update(seed);
         state.finalize_into(&mut digest);
         let (a, prefix) = E::split(&digest);
-        let mut a = a;
+        let mut a = Wiped::new(a);
         E::clamp(&mut a);
-        (E::from(&a), prefix)
+        (E::from(&*a), prefix)
     }
 
     fn complete_key_pair(private_key: &mut S, public_key: &mut F::Bytes) {

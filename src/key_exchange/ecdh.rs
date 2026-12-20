@@ -1,5 +1,10 @@
 use {
-    crate::{Error, elliptic_curves::EllipticCurve, memory::wipe, traits::CryptoRng},
+    crate::{
+        Error,
+        elliptic_curves::EllipticCurve,
+        memory::{Wiped, wipe},
+        traits::CryptoRng,
+    },
     core::marker::PhantomData,
 };
 
@@ -54,7 +59,7 @@ where
     ) -> Result<(), Error> {
         let scalar = C::scalar_from_bytes(private_key)?;
         let point = C::point_from_bytes(public_key)?;
-        let product = C::scalar_mult(&scalar, &point)?;
+        let product = Wiped::new(C::scalar_mult(&scalar, &point)?);
         *shared_secret = C::shared_secret_bytes(&product);
         Ok(())
     }

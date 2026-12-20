@@ -1,7 +1,7 @@
 use crate::{
     Error,
     hashes::Hasher,
-    memory::{Block, constant_time_eq},
+    memory::{Block, Wipe, constant_time_eq},
     traits::{HashFunction, Sealed},
 };
 
@@ -124,6 +124,12 @@ struct Blake2sCore {
     h: [u32; 8],
     t: u64,
     block: Block<64>,
+}
+
+impl Drop for Blake2sCore {
+    fn drop(&mut self) {
+        self.h.wipe();
+    }
 }
 
 impl Blake2sCore {

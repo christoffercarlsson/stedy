@@ -2,6 +2,7 @@ use crate::{
     Error,
     ciphers::{SeekableStreamCipher, StreamCipher},
     constant_time::Word,
+    memory::{Wipe, Wiped},
 };
 
 pub struct Salsa20 {
@@ -10,11 +11,18 @@ pub struct Salsa20 {
     offset: u8,
 }
 
+impl Drop for Salsa20 {
+    fn drop(&mut self) {
+        self.state.wipe();
+        self.keystream.wipe();
+    }
+}
+
 impl Salsa20 {
     #[allow(clippy::trivially_copy_pass_by_ref)]
     pub fn new(key: &[u8; 32], nonce: &[u8; 8]) -> Self {
-        let mut words = [0u32; 8];
-        Self::read(key, &mut words);
+        let mut words = Wiped::new([0u32; 8]);
+        Self::read(key, words.as_mut_slice());
         Self::init(&words, Self::read_nonce(*nonce))
     }
 
@@ -76,10 +84,10 @@ pub struct XSalsa20 {
 
 impl XSalsa20 {
     pub fn new(key: &[u8; 32], nonce: &[u8; 24]) -> Self {
-        let mut words = [0u32; 8];
-        Salsa20::read(key, &mut words);
+        let mut words = Wiped::new([0u32; 8]);
+        Salsa20::read(key, words.as_mut_slice());
         let (n1, n2) = Self::read_nonce(nonce);
-        let mut subkey = [0u32; 8];
+        let mut subkey = Wiped::new([0u32; 8]);
         Self::calculate_subkey(&words, &n1, &mut subkey);
         Self {
             inner: Salsa20::init(&subkey, n2),
@@ -289,7 +297,7 @@ impl XSalsa20 {
     }
 
     fn calculate_subkey(key: &[u32; 8], nonce: &[u32; 4], subkey: &mut [u32; 8]) {
-        let mut state = [0u32; 16];
+        let mut state = Wiped::new([0u32; 16]);
         Salsa20::state(key, nonce, &mut state);
         Salsa20::rounds(&mut state);
         for (word, i) in subkey.iter_mut().zip([0, 5, 10, 15, 6, 7, 8, 9]) {

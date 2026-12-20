@@ -9,7 +9,7 @@ use {
         },
         kems::{MlKem, MlKem768Params, MlKemArithmetic, MlKemNtt},
         key_exchange::Ecdh,
-        memory::wipe,
+        memory::{Wiped, wipe},
         traits::{self, CryptoRng, Sealed},
     },
     core::marker::PhantomData,
@@ -246,8 +246,8 @@ where
     }
 
     pub(crate) fn public_key(private_key: &[u8; 32], public_key: &mut [u8; 1216]) {
-        let mut ml_kem_private_key = [0u8; 2400];
-        let mut x25519_private_key = [0u8; 32];
+        let mut ml_kem_private_key = Wiped::new([0u8; 2400]);
+        let mut x25519_private_key = Wiped::new([0u8; 32]);
         Self::expand(
             private_key,
             &mut ml_kem_private_key,
@@ -262,8 +262,8 @@ where
         shared_secret: &mut [u8; 32],
         ciphertext: &mut [u8; 1120],
     ) -> Result<(), Error> {
-        let mut eseed = [0u8; 64];
-        rng.fill(&mut eseed)
+        let mut eseed = Wiped::new([0u8; 64]);
+        rng.fill(eseed.as_mut())
             .inspect_err(|_| wipe(shared_secret.as_mut_slice()))?;
         Self::encapsulate_derand(public_key, &eseed, shared_secret, ciphertext)
             .inspect_err(|_| wipe(shared_secret.as_mut_slice()))
@@ -274,8 +274,8 @@ where
         ciphertext: &[u8; 1120],
         shared_secret: &mut [u8; 32],
     ) {
-        let mut ml_kem_private_key = [0u8; 2400];
-        let mut x25519_private_key = [0u8; 32];
+        let mut ml_kem_private_key = Wiped::new([0u8; 2400]);
+        let mut x25519_private_key = Wiped::new([0u8; 32]);
         let mut public_key = [0u8; 1216];
         Self::expand(
             private_key,
@@ -287,13 +287,13 @@ where
         let x25519_ciphertext = x25519_ciphertext
             .try_into()
             .expect("X25519 ciphertext is 32 bytes");
-        let mut ml_kem_shared_secret = [0u8; 32];
+        let mut ml_kem_shared_secret = Wiped::new([0u8; 32]);
         Kem::<A, P>::decaps_internal(
-            &ml_kem_private_key,
+            ml_kem_private_key.as_ref(),
             ml_kem_ciphertext,
-            &mut ml_kem_shared_secret,
+            ml_kem_shared_secret.as_mut(),
         );
-        let mut x25519_shared_secret = [0u8; 32];
+        let mut x25519_shared_secret = Wiped::new([0u8; 32]);
         Self::x25519(
             &x25519_private_key,
             x25519_ciphertext,
@@ -330,17 +330,17 @@ where
             .try_into()
             .expect("X25519 ciphertext is 32 bytes");
         Self::x25519_public_key(x25519_ephemeral_key, x25519_ciphertext);
-        let mut x25519_shared_secret = [0u8; 32];
+        let mut x25519_shared_secret = Wiped::new([0u8; 32]);
         Self::x25519(
             x25519_ephemeral_key,
             x25519_public_key,
             &mut x25519_shared_secret,
         );
-        let mut ml_kem_shared_secret = [0u8; 32];
+        let mut ml_kem_shared_secret = Wiped::new([0u8; 32]);
         Kem::<A, P>::encaps_internal(
             ml_kem_public_key,
             m,
-            &mut ml_kem_shared_secret,
+            ml_kem_shared_secret.as_mut(),
             ml_kem_ciphertext,
         );
         Self::combine(
@@ -359,8 +359,8 @@ where
         x25519_private_key: &mut [u8; 32],
         public_key: &mut [u8; 1216],
     ) {
-        let mut expanded = [0u8; 96];
-        Shake256With::<P>::digest(seed, &mut expanded);
+        let mut expanded = Wiped::new([0u8; 96]);
+        Shake256With::<P>::digest(seed, expanded.as_mut());
         let (ml_kem_seed, x25519_seed) = expanded.split_at(64);
         let ml_kem_seed = ml_kem_seed.try_into().expect("ML-KEM seed is 64 bytes");
         x25519_private_key.copy_from_slice(x25519_seed);

@@ -18,6 +18,16 @@ where
     reseed_counter: u64,
 }
 
+impl<H> Drop for HmacDrbg<H>
+where
+    H: Hasher,
+{
+    fn drop(&mut self) {
+        wipe(self.k.as_mut());
+        wipe(self.v.as_mut());
+    }
+}
+
 impl<H> HmacDrbg<H>
 where
     H: Hasher,

@@ -2,6 +2,7 @@ use {
     crate::{
         constant_time::Choice,
         elliptic_curves::{MontgomeryFormParams, WeierstrassScalar},
+        memory::Wipe,
     },
     core::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign},
 };
@@ -34,6 +35,18 @@ impl MontgomeryFormParams<4> for ScalarP256Params {
 
 #[derive(Clone)]
 pub struct ScalarP256(ScalarP256Inner);
+
+impl Wipe for ScalarP256 {
+    fn wipe(&mut self) {
+        self.0.wipe();
+    }
+}
+
+impl Drop for ScalarP256 {
+    fn drop(&mut self) {
+        self.wipe();
+    }
+}
 
 const HALF_MOD_N: [u8; 32] = [
     127, 255, 255, 255, 128, 0, 0, 0, 127, 255, 255, 255, 255, 255, 255, 255, 222, 115, 125, 86,

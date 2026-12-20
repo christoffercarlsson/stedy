@@ -1,6 +1,6 @@
 use crate::{
     hashes::Hasher,
-    memory::Block,
+    memory::{Block, Wipe},
     traits::{HashFunction, Sealed},
 };
 
@@ -9,6 +9,12 @@ pub struct Sha384 {
     h: [u64; 8],
     block: Block<128>,
     total_size: u64,
+}
+
+impl Drop for Sha384 {
+    fn drop(&mut self) {
+        self.h.wipe();
+    }
 }
 
 impl Sha384 {

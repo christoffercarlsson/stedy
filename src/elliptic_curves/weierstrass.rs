@@ -3,6 +3,7 @@ use {
         Error,
         constant_time::Choice,
         elliptic_curves::{EllipticCurve, FieldElement, WeierstrassParams, WeierstrassScalar},
+        memory::{Wipe, Wiped},
         traits::ByteArray,
     },
     core::{
@@ -39,6 +40,18 @@ where
     F: FieldElement + WeierstrassParams<F>,
     S: WeierstrassScalar,
 {
+}
+
+impl<F, S> Wipe for Weierstrass<F, S>
+where
+    F: FieldElement + WeierstrassParams<F>,
+    S: WeierstrassScalar,
+{
+    fn wipe(&mut self) {
+        self.x.wipe();
+        self.y.wipe();
+        self.z.wipe();
+    }
 }
 
 impl<F, S> Weierstrass<F, S>
@@ -84,7 +97,7 @@ where
     }
 
     pub(crate) fn mul_base(scalar: &S) -> Self {
-        let bits = scalar.as_signed_bits();
+        let bits = Wiped::new(scalar.as_signed_bits());
         let bits = bits.as_ref();
         let columns = S::Bytes::SIZE;
         let low = &F::BASE_COMB_LOW;

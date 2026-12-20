@@ -5,7 +5,7 @@ use {
         Error,
         constant_time::{Choice, Choices},
         hashes::{Hasher, Sha3_256, Sha3_512, Shake128, Shake256, Xof, XofReader},
-        memory::{constant_time_eq, wipe},
+        memory::{Wiped, constant_time_eq, wipe},
         traits::{ByteArray, CryptoRng, Kem, Sealed},
     },
     core::marker::PhantomData,
@@ -869,7 +869,7 @@ where
         private_key: &mut P::PrivateKey,
         public_key: &mut P::PublicKey,
     ) -> Result<(), Error> {
-        let mut seed = P::Seed::new();
+        let mut seed = Wiped::new(P::Seed::new());
         rng.fill(seed.as_mut())
             .inspect_err(|_| wipe(private_key.as_mut()))?;
         Self::key_pair(&seed, private_key, public_key);
@@ -901,7 +901,7 @@ where
             wipe(shared_secret.as_mut());
             return Err(Error::InvalidKey);
         }
-        let mut m = [0u8; 32];
+        let mut m = Wiped::new([0u8; 32]);
         rng.fill(m.as_mut())
             .inspect_err(|_| wipe(shared_secret.as_mut()))?;
         Self::encaps_internal(
@@ -1032,12 +1032,12 @@ where
 
     // Algorithm 13
     fn k_pke_key_gen(d: &[u8], ek_pke: &mut [u8], dk_pke: &mut [u8]) {
-        let mut s = [[0i16; 256]; K];
+        let mut s = Wiped::new([[0i16; 256]; K]);
         let mut row = [[0i16; 256]; K];
-        let seeds = Self::g(d, &[K as u8]);
+        let seeds = Wiped::new(Self::g(d, &[K as u8]));
         let (rho, sigma) = seeds.split_at(32);
         let mut n = 0;
-        for poly in &mut s {
+        for poly in s.iter_mut() {
             Self::sample_poly(P::ETA1, sigma, &mut n, poly);
             A::reduce_poly(poly);
             A::ntt(poly);
@@ -1050,7 +1050,7 @@ where
             }
             let mut t = [0i16; 256];
             A::multiply_accumulate_ntt(&row, &s, &mut t);
-            let mut e = [0i16; 256];
+            let mut e = Wiped::new([0i16; 256]);
             Self::sample_poly(P::ETA1, sigma, &mut n, &mut e);
             A::reduce_poly(&mut e);
             A::ntt(&mut e);
@@ -1067,12 +1067,12 @@ where
     // Algorithm 14
     #[allow(clippy::chunks_exact_to_as_chunks)]
     fn k_pke_encrypt(ek_pke: &[u8], m: &[u8], r: &[u8], c: &mut [u8]) {
-        let mut y = [[0i16; 256]; K];
+        let mut y = Wiped::new([[0i16; 256]; K]);
         let mut row = [[0i16; 256]; K];
         let mut n = 0;
         let (t_bytes, rho) = ek_pke.split_at(384 * K);
         let (t_bytes, _) = t_bytes.as_chunks::<384>();
-        for poly in &mut y {
+        for poly in y.iter_mut() {
             Self::sample_poly(P::ETA1, r, &mut n, poly);
             A::reduce_poly(poly);
             A::ntt(poly);
@@ -1085,23 +1085,23 @@ where
             let mut u = [0i16; 256];
             A::multiply_accumulate_ntt(&row, &y, &mut u);
             A::inverse_ntt(&mut u);
-            let mut e1 = [0i16; 256];
+            let mut e1 = Wiped::new([0i16; 256]);
             Self::sample_poly(P::ETA2, r, &mut n, &mut e1);
             Self::add_poly(&mut u, &e1);
             Self::compress(P::DU, &mut u);
             Self::byte_encode(P::DU, &u, bytes);
         }
-        let mut e2 = [0i16; 256];
+        let mut e2 = Wiped::new([0i16; 256]);
         Self::sample_poly(P::ETA2, r, &mut n, &mut e2);
-        let mut mu = [0i16; 256];
+        let mut mu = Wiped::new([0i16; 256]);
         Self::byte_decode(1, m, &mut mu);
-        for x in &mut mu {
+        for x in mu.iter_mut() {
             *x = Self::decompress(1, *x);
         }
         for (t, bytes) in row.iter_mut().zip(t_bytes) {
             Self::byte_decode(12, bytes, t);
         }
-        let mut v = [0i16; 256];
+        let mut v = Wiped::new([0i16; 256]);
         A::multiply_accumulate_ntt(&row, &y, &mut v);
         A::inverse_ntt(&mut v);
         Self::add_poly(&mut v, &e2);
@@ -1112,8 +1112,8 @@ where
 
     // Algorithm 15
     #[allow(clippy::chunks_exact_to_as_chunks)]
-    fn k_pke_decrypt(dk_pke: &[u8], c: &[u8]) -> [u8; 32] {
-        let mut s = [[0i16; 256]; K];
+    fn k_pke_decrypt(dk_pke: &[u8], c: &[u8], m: &mut [u8; 32]) {
+        let mut s = Wiped::new([[0i16; 256]; K]);
         let mut u = [[0i16; 256]; K];
         let (c1, c2) = c.split_at(32 * P::DU * K);
         let (s_chunks, _) = dk_pke.as_chunks::<384>();
@@ -1126,7 +1126,7 @@ where
             A::ntt(u);
             Self::byte_decode(12, s_bytes, &mut s[j]);
         }
-        let mut w = [0i16; 256];
+        let mut w = Wiped::new([0i16; 256]);
         A::multiply_accumulate_ntt(&s, &u, &mut w);
         A::inverse_ntt(&mut w);
         let mut v = [0i16; 256];
@@ -1138,9 +1138,7 @@ where
             *w = *v - *w;
         }
         Self::compress(1, &mut w);
-        let mut m = [0u8; 32];
         Self::byte_encode(1, &w, m.as_mut());
-        m
     }
 
     // Algorithm 16
@@ -1160,7 +1158,7 @@ where
     pub(crate) fn encaps_internal(ek: &[u8], m: &[u8], key: &mut [u8], c: &mut [u8]) {
         let mut h = [0u8; 32];
         H::digest(ek, &mut h);
-        let derived = Self::g(m, &h);
+        let derived = Wiped::new(Self::g(m, &h));
         let (k, r) = derived.split_at(32);
         key.copy_from_slice(k);
         Self::k_pke_encrypt(ek, m, r, c);
@@ -1171,10 +1169,11 @@ where
         let (dk_pke, rest) = dk.split_at(384 * K);
         let (ek_pke, rest) = rest.split_at(384 * K + 32);
         let (h, z) = rest.split_at(32);
-        let m = Self::k_pke_decrypt(dk_pke, c);
-        let derived = Self::g(m.as_ref(), h);
+        let mut m = Wiped::new([0u8; 32]);
+        Self::k_pke_decrypt(dk_pke, c, &mut m);
+        let derived = Wiped::new(Self::g(m.as_ref(), h));
         let (k, r) = derived.split_at(32);
-        let k_bar = Self::j(z, c);
+        let k_bar = Wiped::new(Self::j(z, c));
         let mut c_prime = P::Ciphertext::new();
         Self::k_pke_encrypt(ek_pke, m.as_ref(), r, c_prime.as_mut());
         let reject = !Choice::eq_slice(c, c_prime.as_ref());
@@ -1207,7 +1206,8 @@ where
     }
 
     fn sample_poly(eta: usize, seed: &[u8], n: &mut u8, f: &mut [i16; 256]) {
-        Self::sample_poly_cbd(eta, Self::prf(eta, seed, *n).as_ref(), f);
+        let bytes = Wiped::new(Self::prf(eta, seed, *n));
+        Self::sample_poly_cbd(eta, bytes.as_ref(), f);
         *n += 1;
     }
 

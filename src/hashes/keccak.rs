@@ -1,4 +1,7 @@
-use {crate::memory::Block, core::marker::PhantomData};
+use {
+    crate::memory::{Block, Wipe},
+    core::marker::PhantomData,
+};
 
 pub trait KeccakPermutation {
     fn permute(lanes: &mut [u64; 25]);
@@ -13,6 +16,15 @@ where
     lanes: [u64; 25],
     block: Block<RATE>,
     _marker: PhantomData<P>,
+}
+
+impl<const RATE: usize, P> Drop for Sponge<RATE, P>
+where
+    P: KeccakPermutation,
+{
+    fn drop(&mut self) {
+        self.lanes.wipe();
+    }
 }
 
 impl<const RATE: usize, P> Clone for Sponge<RATE, P>

@@ -2,6 +2,7 @@ use {
     crate::{
         constant_time::Choice,
         elliptic_curves::{EdwardsScalar, MontgomeryFormParams},
+        memory::Wipe,
     },
     core::ops::{Add, AddAssign, Mul, MulAssign, Neg},
 };
@@ -39,6 +40,18 @@ impl MontgomeryFormParams<4> for Scalar25519Params {
 
 #[derive(Clone)]
 pub struct Scalar25519(Scalar25519Inner);
+
+impl Wipe for Scalar25519 {
+    fn wipe(&mut self) {
+        self.0.wipe();
+    }
+}
+
+impl Drop for Scalar25519 {
+    fn drop(&mut self) {
+        self.wipe();
+    }
+}
 
 const ORDER: [u8; 32] = [
     237, 211, 245, 92, 26, 99, 18, 88, 214, 156, 247, 162, 222, 249, 222, 20, 0, 0, 0, 0, 0, 0, 0,

@@ -1,6 +1,10 @@
 use {
     crate::{
-        Error, ciphers::SeekableStreamCipher, hashes::Hasher, memory::wipe, traits::ByteArray,
+        Error,
+        ciphers::SeekableStreamCipher,
+        hashes::Hasher,
+        memory::{Wiped, wipe},
+        traits::ByteArray,
     },
     core::{array::TryFromSliceError, marker::PhantomData},
 };
@@ -85,7 +89,7 @@ where
         for part in parts {
             hasher.update(part);
         }
-        let mut seed = C::Seed::new();
+        let mut seed = Wiped::new(C::Seed::new());
         hasher.finalize_into(&mut seed);
         Self {
             cipher: C::seed(&seed),
@@ -95,7 +99,7 @@ where
     }
 
     fn rekey(&mut self) -> Result<(), Error> {
-        let mut seed = C::Seed::new();
+        let mut seed = Wiped::new(C::Seed::new());
         self.cipher.apply_keystream(seed.as_mut())?;
         self.cipher = C::seed(&seed);
         self.produced = 0;

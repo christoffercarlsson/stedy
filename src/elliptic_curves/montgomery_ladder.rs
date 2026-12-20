@@ -3,6 +3,7 @@ use {
         Error,
         constant_time::Choice,
         elliptic_curves::{EllipticCurve, FieldElement, MontgomeryParams},
+        memory::{Wipe, Wiped},
         traits::ByteArray,
     },
     core::marker::PhantomData,
@@ -19,6 +20,15 @@ where
 pub struct MontgomeryScalar<F>(F::PointBytes)
 where
     F: FieldElement + MontgomeryParams<F>;
+
+impl<F> Drop for MontgomeryScalar<F>
+where
+    F: FieldElement + MontgomeryParams<F>,
+{
+    fn drop(&mut self) {
+        self.0.wipe();
+    }
+}
 
 impl<F> MontgomeryLadder<F>
 where
@@ -49,14 +59,13 @@ where
                 "the scalar bits fit in the encoding"
             );
         }
-        let mut scalar = scalar.0.clone();
+        let mut scalar = Wiped::new(scalar.0.clone());
         Self::clamp(&mut scalar);
-        let scalar = &scalar;
         let x1 = *point;
-        let mut x2 = F::ONE;
-        let mut z2 = F::ZERO;
-        let mut x3 = *point;
-        let mut z3 = F::ONE;
+        let mut x2 = Wiped::new(F::ONE);
+        let mut z2 = Wiped::new(F::ZERO);
+        let mut x3 = Wiped::new(*point);
+        let mut z3 = Wiped::new(F::ONE);
         let mut swap = Choice::FALSE;
         for i in (0..F::BITS).rev() {
             let bit = Choice::nonzero((scalar[i / 8] >> (i % 8)) & 1);
@@ -64,23 +73,23 @@ where
             F::swap(&mut x2, &mut x3, swap);
             F::swap(&mut z2, &mut z3, swap);
             swap = bit;
-            let a = x2 + z2;
+            let a = *x2 + *z2;
             let aa = a.square();
-            let b = x2 - z2;
+            let b = *x2 - *z2;
             let bb = b.square();
             let e = aa - bb;
-            let c = x3 + z3;
-            let d = x3 - z3;
+            let c = *x3 + *z3;
+            let d = *x3 - *z3;
             let da = d * a;
             let cb = c * b;
-            x3 = (da + cb).square();
-            z3 = x1 * (da - cb).square();
-            x2 = aa * bb;
-            z2 = e * (aa + F::mul_a24(e));
+            *x3 = (da + cb).square();
+            *z3 = x1 * (da - cb).square();
+            *x2 = aa * bb;
+            *z2 = e * (aa + F::mul_a24(e));
         }
         F::swap(&mut x2, &mut x3, swap);
         F::swap(&mut z2, &mut z3, swap);
-        x2 * z2.invert()
+        *x2 * z2.invert()
     }
 }
 

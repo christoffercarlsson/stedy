@@ -2,7 +2,7 @@ use crate::{
     Error,
     constant_time::xor,
     hashes::Hasher,
-    memory::constant_time_eq,
+    memory::{Wiped, constant_time_eq},
     traits::{ByteArray, HashFunction, Mac, Sealed},
 };
 
@@ -26,18 +26,18 @@ where
                 "the digest fits within a block"
             );
         }
-        let mut k = H::Block::new();
+        let mut k = Wiped::new(H::Block::new());
         if key.len() > H::BLOCK_SIZE {
             let mut hasher = H::new();
             hasher.update(key);
-            let mut digest = H::Output::new();
+            let mut digest = Wiped::new(H::Output::new());
             hasher.finalize_into(&mut digest);
             k.as_mut()[..H::OUTPUT_SIZE].copy_from_slice(digest.as_ref());
         } else {
             k.as_mut()[..key.len()].copy_from_slice(key);
         }
-        let mut inner_key = H::Block::new();
-        let mut outer_key = H::Block::new();
+        let mut inner_key = Wiped::new(H::Block::new());
+        let mut outer_key = Wiped::new(H::Block::new());
         inner_key.as_mut().fill(54);
         outer_key.as_mut().fill(92);
         xor(inner_key.as_mut(), k.as_ref());
@@ -54,14 +54,14 @@ where
     }
 
     pub fn finalize_into(mut self, code: &mut H::Output) {
-        let mut digest = H::Output::new();
+        let mut digest = Wiped::new(H::Output::new());
         self.inner.finalize_into(&mut digest);
         self.outer.update(digest.as_ref());
         self.outer.finalize_into(code);
     }
 
     pub fn verify(self, code: &H::Output) -> Result<(), Error> {
-        let mut computed = H::Output::new();
+        let mut computed = Wiped::new(H::Output::new());
         self.finalize_into(&mut computed);
         if constant_time_eq(code.as_ref(), computed.as_ref()) {
             Ok(())

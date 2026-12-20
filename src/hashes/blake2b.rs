@@ -1,7 +1,7 @@
 use crate::{
     Error,
     hashes::Hasher,
-    memory::{Block, constant_time_eq},
+    memory::{Block, Wipe, constant_time_eq},
     traits::{HashFunction, Sealed},
 };
 
@@ -156,6 +156,12 @@ struct Blake2bCore {
     h: [u64; 8],
     t: [u64; 2],
     block: Block<128>,
+}
+
+impl Drop for Blake2bCore {
+    fn drop(&mut self) {
+        self.h.wipe();
+    }
 }
 
 impl Blake2bCore {

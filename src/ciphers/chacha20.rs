@@ -2,6 +2,7 @@ use crate::{
     Error,
     ciphers::{SeekableStreamCipher, StreamCipher},
     constant_time::Word,
+    memory::{Wipe, Wiped},
 };
 
 pub struct ChaCha20 {
@@ -11,10 +12,17 @@ pub struct ChaCha20 {
     blocks: u64,
 }
 
+impl Drop for ChaCha20 {
+    fn drop(&mut self) {
+        self.state.wipe();
+        self.keystream.wipe();
+    }
+}
+
 impl ChaCha20 {
     pub fn new(key: &[u8; 32], nonce: &[u8; 12]) -> Self {
-        let mut words = [0u32; 8];
-        Self::read(key, &mut words);
+        let mut words = Wiped::new([0u32; 8]);
+        Self::read(key, words.as_mut_slice());
         Self::init(&words, &Self::read_nonce(nonce))
     }
 
@@ -79,10 +87,10 @@ pub struct XChaCha20 {
 
 impl XChaCha20 {
     pub fn new(key: &[u8; 32], nonce: &[u8; 24]) -> Self {
-        let mut words = [0u32; 8];
-        ChaCha20::read(key, &mut words);
+        let mut words = Wiped::new([0u32; 8]);
+        ChaCha20::read(key, words.as_mut_slice());
         let (n1, n2) = Self::read_nonce(nonce);
-        let mut subkey = [0u32; 8];
+        let mut subkey = Wiped::new([0u32; 8]);
         Self::calculate_subkey(&words, &n1, &mut subkey);
         Self {
             inner: ChaCha20::init(&subkey, &n2),
@@ -293,7 +301,7 @@ impl XChaCha20 {
     }
 
     fn calculate_subkey(key: &[u32; 8], nonce: &[u32; 4], subkey: &mut [u32; 8]) {
-        let mut state = [0u32; 16];
+        let mut state = Wiped::new([0u32; 16]);
         state[0..4].copy_from_slice(&ChaCha20::SIGMA);
         state[4..12].copy_from_slice(key);
         state[12..16].copy_from_slice(nonce);

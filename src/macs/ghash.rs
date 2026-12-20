@@ -1,13 +1,21 @@
 use crate::{
     ciphers::{AesCtr, SeekableStreamCipher, multiply},
     macs::Authenticator,
-    memory::constant_time_eq,
+    memory::{Wipe, Wiped, constant_time_eq},
 };
 
 pub struct GHash {
     h: u128,
     y: u128,
     mask: [u8; 16],
+}
+
+impl Drop for GHash {
+    fn drop(&mut self) {
+        self.h.wipe();
+        self.y.wipe();
+        self.mask.wipe();
+    }
 }
 
 impl<const KEY_SIZE: usize> Authenticator<AesCtr<KEY_SIZE>> for GHash
@@ -17,7 +25,7 @@ where
     type Output = [u8; 16];
 
     fn new(cipher: &mut AesCtr<KEY_SIZE>) -> Self {
-        let mut hash_subkey = [0u8; 16];
+        let mut hash_subkey = Wiped::new([0u8; 16]);
         cipher.hash_subkey(&mut hash_subkey);
         let mut mac = Self {
             h: Self::element(&hash_subkey),
@@ -38,9 +46,9 @@ where
 
     fn verify(mut self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &Self::Output) -> bool {
         self.calculate_tag(ciphertext, aad);
-        let mut computed = [0u8; 16];
+        let mut computed = Wiped::new([0u8; 16]);
         self.finalize_into(&mut computed);
-        constant_time_eq(&computed, tag)
+        constant_time_eq(computed.as_ref(), tag)
     }
 }
 
@@ -58,7 +66,7 @@ impl GHash {
     fn update(&mut self, message: &[u8]) {
         let (batches, remaining) = message.as_chunks::<128>();
         if !batches.is_empty() {
-            let mut powers = [self.h; 8];
+            let mut powers = Wiped::new([self.h; 8]);
             self.powers(&mut powers);
             let mut x = [0u128; 8];
             for batch in batches {

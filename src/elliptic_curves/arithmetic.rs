@@ -19,6 +19,15 @@ macro_rules! impl_field_arithmetic {
         {
         }
 
+        impl<A> $crate::memory::Wipe for $field<A>
+        where
+            A: $crate::elliptic_curves::FieldArithmetic<Bytes = [u8; $size]>,
+        {
+            fn wipe(&mut self) {
+                $crate::memory::Wipe::wipe(&mut self.0);
+            }
+        }
+
         impl<A> $field<A>
         where
             A: $crate::elliptic_curves::FieldArithmetic<Bytes = [u8; $size]>,

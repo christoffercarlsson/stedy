@@ -6,7 +6,7 @@ use {
         csprngs::HmacDrbg,
         elliptic_curves::{FieldElement, Weierstrass, WeierstrassParams, WeierstrassScalar},
         hashes::Hasher,
-        memory::wipe,
+        memory::{Wiped, wipe},
         traits::{ByteArray, CryptoRng},
     },
     core::{cmp::Ordering, marker::PhantomData},
@@ -53,7 +53,7 @@ where
     pub fn sign(private_key: &S::Bytes, message: &[u8], signature: &mut B) -> Result<(), Error> {
         let d = S::from_canonical(private_key).ok_or(Error::InvalidKey)?;
         let e = Self::message_representative(message);
-        let d_bytes = S::Bytes::from(&d);
+        let d_bytes = Wiped::new(S::Bytes::from(&d));
         let e_bytes = S::Bytes::from(&e);
         let mut drbg = HmacDrbg::<H>::instantiate(d_bytes.as_ref(), e_bytes.as_ref());
         loop {
@@ -97,9 +97,9 @@ where
 
     fn next_scalar(rng: &mut impl CryptoRng) -> Result<S, Error> {
         loop {
-            let mut bytes = S::Bytes::new();
+            let mut bytes = Wiped::new(S::Bytes::new());
             rng.fill(bytes.as_mut())?;
-            let mut candidate = S::Bytes::new();
+            let mut candidate = Wiped::new(S::Bytes::new());
             Self::bits2octets(bytes.as_ref(), &mut candidate);
             if let Some(scalar) = S::from_canonical(&candidate) {
                 return Ok(scalar);
@@ -108,7 +108,7 @@ where
     }
 
     fn try_sign(k: &S, d: &S, e: &S, signature: &mut B) -> bool {
-        let point = Weierstrass::<F, S>::mul_base(k);
+        let point = Wiped::new(Weierstrass::<F, S>::mul_base(k));
         let r = Self::affine_x_mod_order(&point);
         let s = k.clone().invert() * (e.clone() + r.clone() * d.clone());
         let valid = (!r.is_zero() & !s.is_zero()).to_bool();

@@ -3,7 +3,7 @@ use {
         Error,
         constant_time::Choice,
         elliptic_curves::{ByteOrder, FieldElement},
-        memory::wipe,
+        memory::{Wipe, Wiped, wipe},
         traits::{ByteArray, CryptoRng},
     },
     core::{
@@ -79,7 +79,7 @@ where
                 return Err(error);
             }
         }
-        let mut chunk = F::Bytes::new();
+        let mut chunk = Wiped::new(F::Bytes::new());
         for i in 0..columns {
             Self::encode_chunk(secret, i, &mut chunk);
             Self::split_chunk::<K, N>(share_size, i, &chunk, output);
@@ -119,7 +119,7 @@ where
         secret: &F::Bytes,
         output: &mut [u8],
     ) {
-        let mut coefficients = [F::ZERO; K];
+        let mut coefficients = Wiped::new([F::ZERO; K]);
         Self::calculate_coefficients::<K>(share_size, index, secret, output, &mut coefficients);
         for i in 0..N {
             let x = (i + 1) as u32;
@@ -137,25 +137,25 @@ where
         output: &[u8],
         coefficients: &mut [F; K],
     ) {
-        let mut bytes = secret.clone();
+        let mut bytes = Wiped::new(secret.clone());
         Self::reverse_if_big_endian(&mut bytes);
-        coefficients[0] = F::from(&bytes);
+        coefficients[0] = F::from(&*bytes);
         let offset = 4 + index * Self::ELEMENT_SIZE;
         for (i, coefficient) in coefficients.iter_mut().enumerate().skip(1) {
             let begin = i * share_size + offset;
             let end = begin + Self::ELEMENT_SIZE;
             bytes.as_mut().copy_from_slice(&output[begin..end]);
-            *coefficient = F::from(&bytes);
+            *coefficient = F::from(&*bytes);
         }
     }
 
     fn calculate_share<const K: usize>(x: u32, coefficients: &[F; K]) -> F::Bytes {
         let x = F::from_u32(x);
-        let mut t = F::ZERO;
+        let mut t = Wiped::new(F::ZERO);
         for &coefficient in coefficients.iter().rev() {
-            t = t * x + coefficient;
+            *t = *t * x + coefficient;
         }
-        t.into()
+        (*t).into()
     }
 
     fn calculate_columns<const K: usize>(
@@ -186,7 +186,7 @@ where
     }
 
     fn combine_column<const K: usize>(pairs: [(F, F); K], output: &mut F::Bytes) {
-        let mut secret = F::ZERO;
+        let mut secret = Wiped::new(F::ZERO);
         for (j, &pair) in pairs.iter().enumerate().take(K) {
             let (xj, yj) = pair;
             let mut lambda = F::ONE;
@@ -197,9 +197,9 @@ where
                 let (xm, _) = pair;
                 lambda *= xm * (xm - xj).invert();
             }
-            secret += yj * lambda;
+            *secret += yj * lambda;
         }
-        *output = (secret).into();
+        *output = (*secret).into();
         Self::reverse_if_big_endian(output);
     }
 
@@ -208,7 +208,7 @@ where
         secret: &mut [u8],
     ) -> Result<usize, Error> {
         let columns = Self::calculate_columns(shares, secret)?;
-        let mut column = F::Bytes::new();
+        let mut column = Wiped::new(F::Bytes::new());
         for i in 0..columns {
             let begin = 4 + i * Self::ELEMENT_SIZE;
             let end = begin + Self::ELEMENT_SIZE;
@@ -241,6 +241,12 @@ where
 
 #[derive(Clone, Copy)]
 struct Gf256(u8);
+
+impl Wipe for Gf256 {
+    fn wipe(&mut self) {
+        self.0.wipe();
+    }
+}
 
 impl Gf256 {
     const POLYNOMIAL: u8 = 0x1b;

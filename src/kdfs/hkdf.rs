@@ -2,7 +2,7 @@ use crate::{
     Error,
     hashes::Hasher,
     macs::Hmac,
-    memory::wipe,
+    memory::{Wipe, Wiped, wipe},
     traits::{ByteArray, HashFunction, Kdf, Sealed},
 };
 
@@ -11,6 +11,15 @@ where
     H: Hasher,
 {
     prk: H::Output,
+}
+
+impl<H> Drop for Hkdf<H>
+where
+    H: Hasher,
+{
+    fn drop(&mut self) {
+        self.prk.wipe();
+    }
 }
 
 impl<H> Hkdf<H>
@@ -63,7 +72,7 @@ where
 
     fn expand(self, info: Option<&[u8]>, output: &mut [u8]) {
         let info = info.unwrap_or_default();
-        let mut t = H::Output::new();
+        let mut t = Wiped::new(H::Output::new());
         for (i, chunk) in output.chunks_mut(H::OUTPUT_SIZE).enumerate() {
             let mut mac = Hmac::<H>::new(self.prk.as_ref());
             if i > 0 {

@@ -1,9 +1,12 @@
 use {
-    crate::constant_time::{Choice, unsigned_mul as m},
+    crate::{
+        constant_time::{Choice, unsigned_mul as m},
+        memory::Wipe,
+    },
     core::ops::{AddAssign, BitAndAssign, Index, IndexMut, MulAssign},
 };
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct Poly1305FieldElement([u64; 3]);
 
 impl Poly1305FieldElement {
@@ -28,7 +31,7 @@ impl Poly1305FieldElement {
         self[1] &= Self::MASK;
     }
 
-    pub fn add_truncating(&mut self, rhs: Self) {
+    pub fn add_truncating(&mut self, rhs: &Self) {
         self[0] += rhs[0];
         self[1] += rhs[1];
         self[2] += rhs[2];
@@ -39,7 +42,7 @@ impl Poly1305FieldElement {
     pub fn canonical(&mut self) {
         self.reduce();
         self.reduce();
-        let mut reduced = *self;
+        let mut reduced = self.clone();
         reduced[0] += 5;
         reduced.carry();
         reduced[2] = reduced[2].wrapping_sub(1 << 42);
@@ -47,6 +50,12 @@ impl Poly1305FieldElement {
         reduced[2] &= Self::TOP_MASK;
         borrow.assign(&mut reduced.0, &self.0);
         *self = reduced;
+    }
+}
+
+impl Wipe for Poly1305FieldElement {
+    fn wipe(&mut self) {
+        self.0.wipe();
     }
 }
 
@@ -64,24 +73,24 @@ impl IndexMut<usize> for Poly1305FieldElement {
     }
 }
 
-impl AddAssign for Poly1305FieldElement {
-    fn add_assign(&mut self, rhs: Self) {
+impl AddAssign<&Self> for Poly1305FieldElement {
+    fn add_assign(&mut self, rhs: &Self) {
         self[0] += rhs[0];
         self[1] += rhs[1];
         self[2] += rhs[2];
     }
 }
 
-impl BitAndAssign for Poly1305FieldElement {
-    fn bitand_assign(&mut self, rhs: Self) {
+impl BitAndAssign<&Self> for Poly1305FieldElement {
+    fn bitand_assign(&mut self, rhs: &Self) {
         self[0] &= rhs[0];
         self[1] &= rhs[1];
         self[2] &= rhs[2];
     }
 }
 
-impl MulAssign for Poly1305FieldElement {
-    fn mul_assign(&mut self, rhs: Self) {
+impl MulAssign<&Self> for Poly1305FieldElement {
+    fn mul_assign(&mut self, rhs: &Self) {
         let s1 = rhs[1] * 20;
         let s2 = rhs[2] * 20;
         let d0 = m(self[0], rhs[0]) + m(self[1], s2) + m(self[2], s1);
@@ -119,8 +128,8 @@ impl From<&[u8; 16]> for Poly1305FieldElement {
     }
 }
 
-impl From<Poly1305FieldElement> for [u8; 16] {
-    fn from(fe: Poly1305FieldElement) -> Self {
+impl From<&Poly1305FieldElement> for [u8; 16] {
+    fn from(fe: &Poly1305FieldElement) -> Self {
         (u128::from(fe[0]) | u128::from(fe[1]) << 44 | u128::from(fe[2]) << 88).to_le_bytes()
     }
 }
