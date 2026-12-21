@@ -25,6 +25,8 @@ mod constant_time;
 pub mod csprngs;
 mod elliptic_curves;
 mod error;
+#[cfg(stedy_ffi)]
+mod ffi;
 pub mod hashes;
 pub mod kdfs;
 pub mod kems;

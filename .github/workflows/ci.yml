@@ -87,6 +87,7 @@ jobs:
           - --no-default-features --features aes,hazmat
           - --features aes,std
           - --features argon2
+          - --features argon2,std
           - --features secret_sharing
           - --features hazmat
           - --all-features
@@ -94,6 +95,40 @@ jobs:
       - uses: actions/checkout@v6
       - run: rustup update stable --no-self-update && rustup default stable
       - run: cargo test ${{ matrix.flags }}
+
+  ffi:
+    name: ffi / ${{ matrix.runner }} ${{ matrix.features }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-latest }
+          - { runner: ubuntu-latest, features: 'aes,argon2,secret_sharing,std' }
+          - { runner: ubuntu-latest, features: 'aes,argon2,hazmat,secret_sharing' }
+          - { runner: ubuntu-latest, features: 'aes,argon2,hazmat,secret_sharing,std' }
+          - { runner: ubuntu-24.04-arm }
+          - { runner: macos-latest }
+    steps:
+      - uses: actions/checkout@v6
+      - run: rustup update stable --no-self-update && rustup default stable
+      - run: rustup toolchain install nightly --profile minimal --component rust-src --no-self-update
+      - run: make test ${{ matrix.features && format('FFI_FEATURES={0}', matrix.features) || '' }}
+
+  ffi-embedded:
+    name: ffi / ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - thumbv7em-none-eabihf
+          - riscv32imc-unknown-none-elf
+    steps:
+      - uses: actions/checkout@v6
+      - run: rustup update stable --no-self-update && rustup default stable
+      - run: rustup toolchain install nightly --profile minimal --component rust-src --no-self-update
+      - run: make ffi FFI_TARGET=${{ matrix.target }}
 
   wycheproof:
     name: wycheproof / ${{ matrix.flags }}
@@ -145,10 +180,12 @@ jobs:
           - { flags: '--no-default-features --features aes,hazmat' }
           - { flags: '--features aes,std' }
           - { flags: --features argon2 }
+          - { flags: '--features argon2,std' }
           - { flags: --features secret_sharing }
           - { flags: --features hazmat }
           - { flags: --all-features }
           - { flags: --all-features, rustflags: '-C target-feature=+aes,+pclmulqdq' }
+          - { flags: --all-features, rustflags: --cfg stedy_ffi }
           - { target: i686-unknown-linux-gnu, apt: gcc-multilib, flags: --no-default-features }
           - { target: i686-unknown-linux-gnu, apt: gcc-multilib, flags: --all-features }
           - { target: i686-unknown-linux-gnu, apt: gcc-multilib, flags: --all-features, rustflags: '-C target-feature=+aes,+pclmulqdq' }

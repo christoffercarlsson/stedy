@@ -30,6 +30,36 @@ impl Shamir {
     ) -> Result<&'a [u8], Error> {
         ShamirWith::<Gf256>::combine(shares, secret)
     }
+
+    #[cfg(stedy_ffi)]
+    pub(crate) fn split_into(
+        rng: &mut impl CryptoRng,
+        threshold: usize,
+        count: usize,
+        secret: &[u8],
+        output: &mut [u8],
+    ) -> Result<usize, Error> {
+        if threshold > ShamirWith::<Gf256>::MAX_SHARES {
+            wipe(output);
+            return Err(Error::Misuse);
+        }
+        let mut coefficients = Wiped::new([Gf256::ZERO; ShamirWith::<Gf256>::MAX_SHARES]);
+        ShamirWith::<Gf256>::split_into(rng, count, secret, output, &mut coefficients[..threshold])
+    }
+
+    #[cfg(stedy_ffi)]
+    pub(crate) fn combine_into<'s>(
+        threshold: usize,
+        share: &impl Fn(usize) -> &'s [u8],
+        secret: &mut [u8],
+    ) -> Result<usize, Error> {
+        if threshold > ShamirWith::<Gf256>::MAX_SHARES {
+            wipe(secret);
+            return Err(Error::Misuse);
+        }
+        let mut pairs = [(Gf256::ZERO, Gf256::ZERO); ShamirWith::<Gf256>::MAX_SHARES];
+        ShamirWith::<Gf256>::combine_into(share, &mut pairs[..threshold], secret)
+    }
 }
 
 struct ShamirWith<F>
@@ -63,27 +93,9 @@ where
             );
         }
         const { assert!(K <= N, "the threshold is at most the number of shares") }
-        let columns = secret.len().div_ceil(Self::CHUNK_SIZE);
-        let share_size = 4 + columns * Self::ELEMENT_SIZE;
-        if N * share_size > output.len() {
-            wipe(output);
-            return Err(Error::Misuse);
-        }
-        for (i, share) in output.chunks_mut(share_size).take(N).enumerate() {
-            let x = (i + 1) as u32;
-            share[..4].copy_from_slice(&x.to_be_bytes());
-        }
-        for share in output.chunks_mut(share_size).take(K).skip(1) {
-            if let Err(error) = rng.fill(&mut share[4..]) {
-                wipe(output);
-                return Err(error);
-            }
-        }
-        let mut chunk = Wiped::new(F::Bytes::new());
-        for i in 0..columns {
-            Self::encode_chunk(secret, i, &mut chunk);
-            Self::split_chunk::<K, N>(share_size, i, &chunk, output);
-        }
+        let mut coefficients = Wiped::new([F::ZERO; K]);
+        let share_size = Self::split_into(rng, N, secret, output, coefficients.as_mut_slice())?;
+        let output = &*output;
         let shares: [&'a [u8]; N] = from_fn(|i| {
             let begin = i * share_size;
             let end = begin + share_size;
@@ -92,17 +104,57 @@ where
         Ok(shares)
     }
 
+    fn split_into(
+        rng: &mut impl CryptoRng,
+        count: usize,
+        secret: &[u8],
+        output: &mut [u8],
+        coefficients: &mut [F],
+    ) -> Result<usize, Error> {
+        let threshold = coefficients.len();
+        let columns = secret.len().div_ceil(Self::CHUNK_SIZE);
+        let share_size = 4 + columns * Self::ELEMENT_SIZE;
+        if threshold == 0
+            || threshold > count
+            || count > Self::MAX_SHARES
+            || count * share_size > output.len()
+        {
+            wipe(output);
+            return Err(Error::Misuse);
+        }
+        for (i, share) in output.chunks_mut(share_size).take(count).enumerate() {
+            let x = (i + 1) as u32;
+            share[..4].copy_from_slice(&x.to_be_bytes());
+        }
+        for share in output.chunks_mut(share_size).take(threshold).skip(1) {
+            if let Err(error) = rng.fill(&mut share[4..]) {
+                wipe(output);
+                return Err(error);
+            }
+        }
+        let mut chunk = Wiped::new(F::Bytes::new());
+        for i in 0..columns {
+            Self::encode_chunk(secret, i, &mut chunk);
+            Self::split_chunk(share_size, i, &chunk, count, output, coefficients);
+        }
+        Ok(share_size)
+    }
+
     fn combine<'a, const K: usize>(
         shares: [&[u8]; K],
         secret: &'a mut [u8],
     ) -> Result<&'a [u8], Error> {
-        match Self::combine_secret(shares, secret) {
-            Ok(size) => Ok(&secret[..size]),
-            Err(error) => {
-                wipe(secret);
-                Err(error)
-            }
-        }
+        let mut pairs = [(F::ZERO, F::ZERO); K];
+        let size = Self::combine_into(&|i| shares[i], &mut pairs, secret)?;
+        Ok(&secret[..size])
+    }
+
+    fn combine_into<'s>(
+        share: &impl Fn(usize) -> &'s [u8],
+        pairs: &mut [(F, F)],
+        secret: &mut [u8],
+    ) -> Result<usize, Error> {
+        Self::combine_secret(share, pairs, secret).inspect_err(|_| wipe(secret))
     }
 
     fn encode_chunk(secret: &[u8], index: usize, bytes: &mut F::Bytes) {
@@ -113,29 +165,30 @@ where
         bytes.as_mut()[..chunk.len()].copy_from_slice(chunk);
     }
 
-    fn split_chunk<const K: usize, const N: usize>(
+    fn split_chunk(
         share_size: usize,
         index: usize,
         secret: &F::Bytes,
+        count: usize,
         output: &mut [u8],
+        coefficients: &mut [F],
     ) {
-        let mut coefficients = Wiped::new([F::ZERO; K]);
-        Self::calculate_coefficients::<K>(share_size, index, secret, output, &mut coefficients);
-        for i in 0..N {
+        Self::calculate_coefficients(share_size, index, secret, output, coefficients);
+        for i in 0..count {
             let x = (i + 1) as u32;
-            let sub_share = Self::calculate_share(x, &coefficients);
+            let sub_share = Self::calculate_share(x, coefficients);
             let begin = i * share_size + (4 + index * Self::ELEMENT_SIZE);
             let end = begin + Self::ELEMENT_SIZE;
             output[begin..end].copy_from_slice(sub_share.as_ref());
         }
     }
 
-    fn calculate_coefficients<const K: usize>(
+    fn calculate_coefficients(
         share_size: usize,
         index: usize,
         secret: &F::Bytes,
         output: &[u8],
-        coefficients: &mut [F; K],
+        coefficients: &mut [F],
     ) {
         let mut bytes = Wiped::new(secret.clone());
         Self::reverse_if_big_endian(&mut bytes);
@@ -149,7 +202,7 @@ where
         }
     }
 
-    fn calculate_share<const K: usize>(x: u32, coefficients: &[F; K]) -> F::Bytes {
+    fn calculate_share(x: u32, coefficients: &[F]) -> F::Bytes {
         let x = F::from_u32(x);
         let mut t = Wiped::new(F::ZERO);
         for &coefficient in coefficients.iter().rev() {
@@ -158,11 +211,15 @@ where
         (*t).into()
     }
 
-    fn calculate_columns<const K: usize>(
-        shares: [&[u8]; K],
+    fn calculate_columns<'s>(
+        share: &impl Fn(usize) -> &'s [u8],
+        threshold: usize,
         secret: &[u8],
     ) -> Result<usize, Error> {
-        let share_size = shares[0].len();
+        if threshold == 0 {
+            return Err(Error::Misuse);
+        }
+        let share_size = share(0).len();
         if share_size < 4 {
             return Err(Error::Encoding);
         }
@@ -170,11 +227,11 @@ where
         if !payload_size.is_multiple_of(Self::ELEMENT_SIZE) {
             return Err(Error::Encoding);
         }
-        let valid = |share: &&[u8]| {
+        let valid = |share: &[u8]| {
             share.len() == share_size
                 && (1..=Self::MAX_SHARES).contains(&(Self::index(share) as usize))
         };
-        if !shares.iter().all(valid) {
+        if !(0..threshold).all(|i| valid(share(i))) {
             return Err(Error::Encoding);
         }
         let columns = payload_size / Self::ELEMENT_SIZE;
@@ -185,12 +242,12 @@ where
         }
     }
 
-    fn combine_column<const K: usize>(pairs: [(F, F); K], output: &mut F::Bytes) {
+    fn combine_column(pairs: &[(F, F)], output: &mut F::Bytes) {
         let mut secret = Wiped::new(F::ZERO);
-        for (j, &pair) in pairs.iter().enumerate().take(K) {
+        for (j, &pair) in pairs.iter().enumerate() {
             let (xj, yj) = pair;
             let mut lambda = F::ONE;
-            for (m, &pair) in pairs.iter().enumerate().take(K) {
+            for (m, &pair) in pairs.iter().enumerate() {
                 if m == j {
                     continue;
                 }
@@ -203,23 +260,22 @@ where
         Self::reverse_if_big_endian(output);
     }
 
-    fn combine_secret<const K: usize>(
-        shares: [&[u8]; K],
+    fn combine_secret<'s>(
+        share: &impl Fn(usize) -> &'s [u8],
+        pairs: &mut [(F, F)],
         secret: &mut [u8],
     ) -> Result<usize, Error> {
-        let columns = Self::calculate_columns(shares, secret)?;
+        let columns = Self::calculate_columns(share, pairs.len(), secret)?;
         let mut column = Wiped::new(F::Bytes::new());
         for i in 0..columns {
             let begin = 4 + i * Self::ELEMENT_SIZE;
             let end = begin + Self::ELEMENT_SIZE;
-            let pairs: [(F, F); K] = from_fn(|j| {
-                let share = shares[j];
+            for (j, pair) in pairs.iter_mut().enumerate() {
+                let share = share(j);
                 let bytes = F::Bytes::try_from_slice(&share[begin..end])
                     .expect("Each secret column is one field element");
-                let x = F::from_u32(Self::index(share));
-                let y = F::from(&bytes);
-                (x, y)
-            });
+                *pair = (F::from_u32(Self::index(share)), F::from(&bytes));
+            }
             Self::combine_column(pairs, &mut column);
             let offset = i * Self::CHUNK_SIZE;
             secret[offset..offset + Self::CHUNK_SIZE]

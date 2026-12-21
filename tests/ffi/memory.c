@@ -1,0 +1,23 @@
+#include <stedy/memory.h>
+
+#include <stddef.h>
+
+#include "test.h"
+
+int main(void) {
+  uint8_t a[16] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
+  uint8_t b[16] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
+  uint8_t c[16] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17};
+  size_t i;
+  assert(stedy_constant_time_eq(a, sizeof a, b, sizeof b));
+  assert(!stedy_constant_time_eq(a, sizeof a, c, sizeof c));
+  assert(stedy_constant_time_eq(NULL, 0, NULL, 0));
+  stedy_wipe(a, 8);
+  for (i = 0; i < 8; i++) {
+    assert(a[i] == 0);
+  }
+  for (i = 8; i < 16; i++) {
+    assert(a[i] == b[i]);
+  }
+  return 0;
+}

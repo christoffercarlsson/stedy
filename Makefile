@@ -1,4 +1,4 @@
-.PHONY: bench cctv clean docs wycheproof
+.PHONY: bench cctv clean docs ffi install test uninstall wycheproof
 
 CRATE := $(shell awk -F'"' '/^\[package\]/ { p = 1 } p && /^name = / { print $$2; exit }' Cargo.toml | tr - _)
 
@@ -8,6 +8,38 @@ AES_FEATURES := +aes,+pclmulqdq
 else ifneq ($(filter aarch64 arm64,$(ARCH)),)
 AES_FEATURES := +aes
 endif
+
+PREFIX ?= /usr/local
+LIBDIR ?= $(PREFIX)/lib
+INCLUDEDIR ?= $(PREFIX)/include
+
+FFI_TARGET ?= $(shell rustc -vV | sed -n 's/^host: //p')
+FFI_FEATURES ?= aes,argon2,secret_sharing
+FFI_RUSTFLAGS ?=
+FFI_CFLAGS ?= -std=c99 -Wall -Wextra -Werror -pedantic
+FFI_CXXFLAGS ?= -std=c++11 -Wall -Wextra -Werror -pedantic
+FFI_DIR := $(CURDIR)/target/$(FFI_TARGET)/ffi
+FFI_LIB := $(FFI_DIR)/libstedy.a
+FFI_HEADERS := $(wildcard include/stedy/*.h)
+FFI_TESTS := $(wildcard tests/ffi/*.c)
+
+ifneq ($(findstring std,$(FFI_FEATURES)),)
+FFI_BUILD_STD := std,panic_abort
+FFI_CFG := --cfg stedy_ffi
+FFI_DEFINES := -DSTEDY_STD
+FFI_LIBS := -lpthread -ldl -lm
+else
+FFI_BUILD_STD := core
+FFI_CFG := --cfg stedy_ffi --cfg stedy_ffi_panic_handler
+endif
+ifneq ($(findstring hazmat,$(FFI_FEATURES)),)
+FFI_DEFINES += -DSTEDY_HAZMAT
+endif
+FFI_BUILD = RUSTFLAGS="$(FFI_CFG) $(FFI_RUSTFLAGS)" cargo +nightly rustc --quiet --lib \
+	-Z build-std=$(FFI_BUILD_STD) --profile ffi --target $(FFI_TARGET) \
+	--features "$(FFI_FEATURES)" --crate-type staticlib
+FFI_TEST_CC := $(CC) $(FFI_CFLAGS) $(FFI_DEFINES) -Iinclude
+FFI_TEST_CXX := $(CXX) $(FFI_CXXFLAGS) $(FFI_DEFINES) -Iinclude
 
 CCTV_REF := main
 CCTV_URL := https://raw.githubusercontent.com/C2SP/CCTV/$(CCTV_REF)
@@ -83,6 +115,31 @@ clean:
 docs:
 	@RUSTDOCFLAGS="--cfg docsrs" cargo +nightly doc --quiet --features docs
 	@echo "$${CARGO_TARGET_DIR:-target}/doc/$(CRATE)/index.html"
+
+ffi:
+	@$(FFI_BUILD)
+	@echo "$(FFI_LIB)"
+
+install: ffi
+	@install -d $(DESTDIR)$(LIBDIR) $(DESTDIR)$(INCLUDEDIR)/stedy
+	@install -m 644 $(FFI_LIB) $(DESTDIR)$(LIBDIR)
+	@install -m 644 $(FFI_HEADERS) $(DESTDIR)$(INCLUDEDIR)/stedy
+
+test:
+	@cargo test --quiet --all-features
+	@$(FFI_BUILD)
+	@for header in $(FFI_HEADERS); do \
+		$(FFI_TEST_CXX) -fsyntax-only -x c++ $$header || exit 1; \
+	done
+	@for test in $(FFI_TESTS); do \
+		binary=$(FFI_DIR)/$$(basename $$test .c); \
+		$(FFI_TEST_CC) -o $$binary $$test $(FFI_LIB) $(FFI_LIBS) && $$binary || exit 1; \
+	done
+	@echo "tests/ffi: $(words $(FFI_TESTS)) programs passed"
+
+uninstall:
+	@rm -f $(DESTDIR)$(LIBDIR)/libstedy.a
+	@rm -rf $(DESTDIR)$(INCLUDEDIR)/stedy
 
 wycheproof:
 	@mkdir -p $(WYCHEPROOF_DIR)

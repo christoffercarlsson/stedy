@@ -1,0 +1,522 @@
+use {
+    crate::{
+        Error,
+        csprngs::{ChaCha20Rng, HmacDrbg},
+        hashes::{Sha256, Sha384, Sha512},
+    },
+    core::{ffi::c_int, slice},
+};
+
+#[cfg(feature = "aes")]
+use crate::csprngs::{Aes128CtrRng, Aes256CtrRng};
+
+#[repr(C)]
+pub struct StedyCsprng {
+    opaque: [u64; 19],
+}
+
+const _: () = assert!(
+    size_of::<ChaCha20Rng>() <= size_of::<StedyCsprng>()
+        && align_of::<ChaCha20Rng>() <= align_of::<StedyCsprng>()
+);
+
+#[cfg(feature = "aes")]
+#[repr(C)]
+pub struct StedyAes128CtrCsprng {
+    opaque: [u64; 37],
+}
+
+#[cfg(feature = "aes")]
+const _: () = assert!(
+    size_of::<Aes128CtrRng>() <= size_of::<StedyAes128CtrCsprng>()
+        && align_of::<Aes128CtrRng>() <= align_of::<StedyAes128CtrCsprng>()
+);
+
+#[cfg(feature = "aes")]
+#[repr(C)]
+pub struct StedyAes256CtrCsprng {
+    opaque: [u64; 37],
+}
+
+#[cfg(feature = "aes")]
+const _: () = assert!(
+    size_of::<Aes256CtrRng>() <= size_of::<StedyAes256CtrCsprng>()
+        && align_of::<Aes256CtrRng>() <= align_of::<StedyAes256CtrCsprng>()
+);
+
+#[repr(C)]
+pub struct StedyHmacDrbgSha256 {
+    opaque: [u64; 9],
+}
+
+const _: () = assert!(
+    size_of::<HmacDrbg<Sha256>>() <= size_of::<StedyHmacDrbgSha256>()
+        && align_of::<HmacDrbg<Sha256>>() <= align_of::<StedyHmacDrbgSha256>()
+);
+
+#[repr(C)]
+pub struct StedyHmacDrbgSha384 {
+    opaque: [u64; 13],
+}
+
+const _: () = assert!(
+    size_of::<HmacDrbg<Sha384>>() <= size_of::<StedyHmacDrbgSha384>()
+        && align_of::<HmacDrbg<Sha384>>() <= align_of::<StedyHmacDrbgSha384>()
+);
+
+#[repr(C)]
+pub struct StedyHmacDrbgSha512 {
+    opaque: [u64; 17],
+}
+
+const _: () = assert!(
+    size_of::<HmacDrbg<Sha512>>() <= size_of::<StedyHmacDrbgSha512>()
+        && align_of::<HmacDrbg<Sha512>>() <= align_of::<StedyHmacDrbgSha512>()
+);
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_csprng_from(seed: *const u8, csprng: *mut StedyCsprng) -> c_int {
+    let seed = &*seed.cast::<[u8; 96]>();
+    csprng.cast::<ChaCha20Rng>().write(ChaCha20Rng::from(seed));
+    0
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_csprng_fill(
+    csprng: *mut StedyCsprng,
+    bytes: *mut u8,
+    bytes_size: usize,
+) -> c_int {
+    let csprng = &mut *csprng.cast::<ChaCha20Rng>();
+    let bytes = if bytes_size == 0 {
+        &mut []
+    } else if bytes.is_null() {
+        return Error::Misuse.code();
+    } else {
+        slice::from_raw_parts_mut(bytes, bytes_size)
+    };
+    Error::status(csprng.fill(bytes))
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_csprng_next_u32(csprng: *mut StedyCsprng, value: *mut u32) -> c_int {
+    let csprng = &mut *csprng.cast::<ChaCha20Rng>();
+    let value = &mut *value;
+    match csprng.next_u32() {
+        Ok(next) => {
+            *value = next;
+            0
+        }
+        Err(error) => error.code(),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_csprng_next_u64(csprng: *mut StedyCsprng, value: *mut u64) -> c_int {
+    let csprng = &mut *csprng.cast::<ChaCha20Rng>();
+    let value = &mut *value;
+    match csprng.next_u64() {
+        Ok(next) => {
+            *value = next;
+            0
+        }
+        Err(error) => error.code(),
+    }
+}
+
+#[cfg(feature = "aes")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_aes128_ctr_csprng_from(
+    seed: *const u8,
+    csprng: *mut StedyAes128CtrCsprng,
+) -> c_int {
+    let seed = &*seed.cast::<[u8; 64]>();
+    csprng
+        .cast::<Aes128CtrRng>()
+        .write(Aes128CtrRng::from(seed));
+    0
+}
+
+#[cfg(feature = "aes")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_aes128_ctr_csprng_fill(
+    csprng: *mut StedyAes128CtrCsprng,
+    bytes: *mut u8,
+    bytes_size: usize,
+) -> c_int {
+    let csprng = &mut *csprng.cast::<Aes128CtrRng>();
+    let bytes = if bytes_size == 0 {
+        &mut []
+    } else if bytes.is_null() {
+        return Error::Misuse.code();
+    } else {
+        slice::from_raw_parts_mut(bytes, bytes_size)
+    };
+    Error::status(csprng.fill(bytes))
+}
+
+#[cfg(feature = "aes")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_aes128_ctr_csprng_next_u32(
+    csprng: *mut StedyAes128CtrCsprng,
+    value: *mut u32,
+) -> c_int {
+    let csprng = &mut *csprng.cast::<Aes128CtrRng>();
+    let value = &mut *value;
+    match csprng.next_u32() {
+        Ok(next) => {
+            *value = next;
+            0
+        }
+        Err(error) => error.code(),
+    }
+}
+
+#[cfg(feature = "aes")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_aes128_ctr_csprng_next_u64(
+    csprng: *mut StedyAes128CtrCsprng,
+    value: *mut u64,
+) -> c_int {
+    let csprng = &mut *csprng.cast::<Aes128CtrRng>();
+    let value = &mut *value;
+    match csprng.next_u64() {
+        Ok(next) => {
+            *value = next;
+            0
+        }
+        Err(error) => error.code(),
+    }
+}
+
+#[cfg(feature = "aes")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_aes256_ctr_csprng_from(
+    seed: *const u8,
+    csprng: *mut StedyAes256CtrCsprng,
+) -> c_int {
+    let seed = &*seed.cast::<[u8; 96]>();
+    csprng
+        .cast::<Aes256CtrRng>()
+        .write(Aes256CtrRng::from(seed));
+    0
+}
+
+#[cfg(feature = "aes")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_aes256_ctr_csprng_fill(
+    csprng: *mut StedyAes256CtrCsprng,
+    bytes: *mut u8,
+    bytes_size: usize,
+) -> c_int {
+    let csprng = &mut *csprng.cast::<Aes256CtrRng>();
+    let bytes = if bytes_size == 0 {
+        &mut []
+    } else if bytes.is_null() {
+        return Error::Misuse.code();
+    } else {
+        slice::from_raw_parts_mut(bytes, bytes_size)
+    };
+    Error::status(csprng.fill(bytes))
+}
+
+#[cfg(feature = "aes")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_aes256_ctr_csprng_next_u32(
+    csprng: *mut StedyAes256CtrCsprng,
+    value: *mut u32,
+) -> c_int {
+    let csprng = &mut *csprng.cast::<Aes256CtrRng>();
+    let value = &mut *value;
+    match csprng.next_u32() {
+        Ok(next) => {
+            *value = next;
+            0
+        }
+        Err(error) => error.code(),
+    }
+}
+
+#[cfg(feature = "aes")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_aes256_ctr_csprng_next_u64(
+    csprng: *mut StedyAes256CtrCsprng,
+    value: *mut u64,
+) -> c_int {
+    let csprng = &mut *csprng.cast::<Aes256CtrRng>();
+    let value = &mut *value;
+    match csprng.next_u64() {
+        Ok(next) => {
+            *value = next;
+            0
+        }
+        Err(error) => error.code(),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_hmac_drbg_sha256_from(
+    seed: *const u8,
+    csprng: *mut StedyHmacDrbgSha256,
+) -> c_int {
+    let seed = &*seed.cast::<[u8; 32]>();
+    csprng
+        .cast::<HmacDrbg<Sha256>>()
+        .write(HmacDrbg::<Sha256>::new(seed));
+    0
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_hmac_drbg_sha256_instantiate(
+    entropy: *const u8,
+    entropy_size: usize,
+    nonce: *const u8,
+    nonce_size: usize,
+    csprng: *mut StedyHmacDrbgSha256,
+) -> c_int {
+    let entropy = if entropy_size == 0 {
+        &[]
+    } else if entropy.is_null() {
+        return Error::Misuse.code();
+    } else {
+        slice::from_raw_parts(entropy, entropy_size)
+    };
+    let nonce = if nonce_size == 0 {
+        &[]
+    } else if nonce.is_null() {
+        return Error::Misuse.code();
+    } else {
+        slice::from_raw_parts(nonce, nonce_size)
+    };
+    csprng
+        .cast::<HmacDrbg<Sha256>>()
+        .write(HmacDrbg::<Sha256>::instantiate(entropy, nonce));
+    0
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_hmac_drbg_sha256_fill(
+    csprng: *mut StedyHmacDrbgSha256,
+    bytes: *mut u8,
+    bytes_size: usize,
+) -> c_int {
+    let csprng = &mut *csprng.cast::<HmacDrbg<Sha256>>();
+    let bytes = if bytes_size == 0 {
+        &mut []
+    } else if bytes.is_null() {
+        return Error::Misuse.code();
+    } else {
+        slice::from_raw_parts_mut(bytes, bytes_size)
+    };
+    Error::status(csprng.fill(bytes))
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_hmac_drbg_sha256_next_u32(
+    csprng: *mut StedyHmacDrbgSha256,
+    value: *mut u32,
+) -> c_int {
+    let csprng = &mut *csprng.cast::<HmacDrbg<Sha256>>();
+    let value = &mut *value;
+    match csprng.next_u32() {
+        Ok(next) => {
+            *value = next;
+            0
+        }
+        Err(error) => error.code(),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_hmac_drbg_sha256_next_u64(
+    csprng: *mut StedyHmacDrbgSha256,
+    value: *mut u64,
+) -> c_int {
+    let csprng = &mut *csprng.cast::<HmacDrbg<Sha256>>();
+    let value = &mut *value;
+    match csprng.next_u64() {
+        Ok(next) => {
+            *value = next;
+            0
+        }
+        Err(error) => error.code(),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_hmac_drbg_sha384_from(
+    seed: *const u8,
+    csprng: *mut StedyHmacDrbgSha384,
+) -> c_int {
+    let seed = &*seed.cast::<[u8; 48]>();
+    csprng
+        .cast::<HmacDrbg<Sha384>>()
+        .write(HmacDrbg::<Sha384>::new(seed));
+    0
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_hmac_drbg_sha384_instantiate(
+    entropy: *const u8,
+    entropy_size: usize,
+    nonce: *const u8,
+    nonce_size: usize,
+    csprng: *mut StedyHmacDrbgSha384,
+) -> c_int {
+    let entropy = if entropy_size == 0 {
+        &[]
+    } else if entropy.is_null() {
+        return Error::Misuse.code();
+    } else {
+        slice::from_raw_parts(entropy, entropy_size)
+    };
+    let nonce = if nonce_size == 0 {
+        &[]
+    } else if nonce.is_null() {
+        return Error::Misuse.code();
+    } else {
+        slice::from_raw_parts(nonce, nonce_size)
+    };
+    csprng
+        .cast::<HmacDrbg<Sha384>>()
+        .write(HmacDrbg::<Sha384>::instantiate(entropy, nonce));
+    0
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_hmac_drbg_sha384_fill(
+    csprng: *mut StedyHmacDrbgSha384,
+    bytes: *mut u8,
+    bytes_size: usize,
+) -> c_int {
+    let csprng = &mut *csprng.cast::<HmacDrbg<Sha384>>();
+    let bytes = if bytes_size == 0 {
+        &mut []
+    } else if bytes.is_null() {
+        return Error::Misuse.code();
+    } else {
+        slice::from_raw_parts_mut(bytes, bytes_size)
+    };
+    Error::status(csprng.fill(bytes))
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_hmac_drbg_sha384_next_u32(
+    csprng: *mut StedyHmacDrbgSha384,
+    value: *mut u32,
+) -> c_int {
+    let csprng = &mut *csprng.cast::<HmacDrbg<Sha384>>();
+    let value = &mut *value;
+    match csprng.next_u32() {
+        Ok(next) => {
+            *value = next;
+            0
+        }
+        Err(error) => error.code(),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_hmac_drbg_sha384_next_u64(
+    csprng: *mut StedyHmacDrbgSha384,
+    value: *mut u64,
+) -> c_int {
+    let csprng = &mut *csprng.cast::<HmacDrbg<Sha384>>();
+    let value = &mut *value;
+    match csprng.next_u64() {
+        Ok(next) => {
+            *value = next;
+            0
+        }
+        Err(error) => error.code(),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_hmac_drbg_sha512_from(
+    seed: *const u8,
+    csprng: *mut StedyHmacDrbgSha512,
+) -> c_int {
+    let seed = &*seed.cast::<[u8; 64]>();
+    csprng
+        .cast::<HmacDrbg<Sha512>>()
+        .write(HmacDrbg::<Sha512>::new(seed));
+    0
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_hmac_drbg_sha512_instantiate(
+    entropy: *const u8,
+    entropy_size: usize,
+    nonce: *const u8,
+    nonce_size: usize,
+    csprng: *mut StedyHmacDrbgSha512,
+) -> c_int {
+    let entropy = if entropy_size == 0 {
+        &[]
+    } else if entropy.is_null() {
+        return Error::Misuse.code();
+    } else {
+        slice::from_raw_parts(entropy, entropy_size)
+    };
+    let nonce = if nonce_size == 0 {
+        &[]
+    } else if nonce.is_null() {
+        return Error::Misuse.code();
+    } else {
+        slice::from_raw_parts(nonce, nonce_size)
+    };
+    csprng
+        .cast::<HmacDrbg<Sha512>>()
+        .write(HmacDrbg::<Sha512>::instantiate(entropy, nonce));
+    0
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_hmac_drbg_sha512_fill(
+    csprng: *mut StedyHmacDrbgSha512,
+    bytes: *mut u8,
+    bytes_size: usize,
+) -> c_int {
+    let csprng = &mut *csprng.cast::<HmacDrbg<Sha512>>();
+    let bytes = if bytes_size == 0 {
+        &mut []
+    } else if bytes.is_null() {
+        return Error::Misuse.code();
+    } else {
+        slice::from_raw_parts_mut(bytes, bytes_size)
+    };
+    Error::status(csprng.fill(bytes))
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_hmac_drbg_sha512_next_u32(
+    csprng: *mut StedyHmacDrbgSha512,
+    value: *mut u32,
+) -> c_int {
+    let csprng = &mut *csprng.cast::<HmacDrbg<Sha512>>();
+    let value = &mut *value;
+    match csprng.next_u32() {
+        Ok(next) => {
+            *value = next;
+            0
+        }
+        Err(error) => error.code(),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_hmac_drbg_sha512_next_u64(
+    csprng: *mut StedyHmacDrbgSha512,
+    value: *mut u64,
+) -> c_int {
+    let csprng = &mut *csprng.cast::<HmacDrbg<Sha512>>();
+    let value = &mut *value;
+    match csprng.next_u64() {
+        Ok(next) => {
+            *value = next;
+            0
+        }
+        Err(error) => error.code(),
+    }
+}

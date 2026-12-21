@@ -6,6 +6,7 @@ use {
     },
     core::ops::{BitXorAssign, Index, IndexMut},
 };
+#[cfg(feature = "std")]
 use {
     core::ops::{Deref, DerefMut},
     std::thread,
@@ -14,6 +15,7 @@ use {
 pub struct Argon2;
 
 impl Argon2 {
+    #[cfg(feature = "std")]
     pub fn derive(
         params: Argon2Params,
         password: &[u8],
@@ -32,7 +34,7 @@ impl Argon2 {
             )
             .inspect_err(|_| wipe(output))?;
         let mut memory = Argon2Memory::try_from(params).inspect_err(|_| wipe(output))?;
-        Self::derive_with_memory(
+        Self::derive_into(
             params,
             password,
             salt,
@@ -44,7 +46,29 @@ impl Argon2 {
         .inspect_err(|_| wipe(output))
     }
 
-    fn derive_with_memory(
+    pub fn derive_with_memory(
+        params: Argon2Params,
+        password: &[u8],
+        salt: &[u8],
+        secret: Option<&[u8]>,
+        associated_data: Option<&[u8]>,
+        memory: &mut [Argon2Block],
+        output: &mut [u8],
+    ) -> Result<(), Error> {
+        let result = Self::derive_into(
+            params,
+            password,
+            salt,
+            secret,
+            associated_data,
+            memory,
+            output,
+        );
+        memory.wipe();
+        result.inspect_err(|_| wipe(output))
+    }
+
+    fn derive_into(
         params: Argon2Params,
         password: &[u8],
         salt: &[u8],
@@ -118,7 +142,7 @@ impl Argon2Params {
         self
     }
 
-    const fn blocks(&self) -> usize {
+    pub const fn blocks(&self) -> usize {
         let lanes = self.lanes as usize;
         if lanes == 0 {
             return 0;
@@ -223,6 +247,7 @@ impl Argon2Params {
     }
 
     fn fill_memory(&self, memory: &mut [Argon2Block]) {
+        #[cfg(feature = "std")]
         if self.threads > 1 {
             return self.fill_memory_parallel(memory);
         }
@@ -247,6 +272,7 @@ impl Argon2Params {
         }
     }
 
+    #[cfg(feature = "std")]
     fn fill_memory_parallel(&self, memory: &mut [Argon2Block]) {
         let lanes = self.lanes as usize;
         let passes = self.passes as usize;
@@ -445,7 +471,8 @@ impl Argon2Params {
 }
 
 #[derive(Clone)]
-struct Argon2Block([u64; Self::WORDS]);
+#[repr(transparent)]
+pub struct Argon2Block([u64; Self::WORDS]);
 
 impl Wipe for Argon2Block {
     fn wipe(&mut self) {
@@ -455,6 +482,10 @@ impl Wipe for Argon2Block {
 
 impl Argon2Block {
     const ZERO: Self = Self([0; Self::WORDS]);
+
+    pub const fn new() -> Self {
+        Self::ZERO
+    }
 }
 
 impl Default for Argon2Block {
@@ -463,14 +494,17 @@ impl Default for Argon2Block {
     }
 }
 
+#[cfg(feature = "std")]
 struct Argon2Memory(Vec<Argon2Block>);
 
+#[cfg(feature = "std")]
 impl Drop for Argon2Memory {
     fn drop(&mut self) {
         self.0.as_mut_slice().wipe();
     }
 }
 
+#[cfg(feature = "std")]
 impl TryFrom<Argon2Params> for Argon2Memory {
     type Error = Error;
 
@@ -484,6 +518,7 @@ impl TryFrom<Argon2Params> for Argon2Memory {
     }
 }
 
+#[cfg(feature = "std")]
 impl Deref for Argon2Memory {
     type Target = [Argon2Block];
 
@@ -492,6 +527,7 @@ impl Deref for Argon2Memory {
     }
 }
 
+#[cfg(feature = "std")]
 impl DerefMut for Argon2Memory {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.0
@@ -510,6 +546,7 @@ enum Argon2ReferenceArea<'a> {
         before: &'a [Argon2Block],
         after: &'a [Argon2Block],
     },
+    #[cfg(feature = "std")]
     Finished(&'a [Option<&'a [Argon2Block]>]),
 }
 
@@ -528,6 +565,7 @@ impl Argon2Segment<'_> {
                     &after[index - (self.segment_index + 1) * self.segment_length]
                 }
             }
+            #[cfg(feature = "std")]
             Argon2ReferenceArea::Finished(finished) => {
                 let segment = finished[segment].expect("in-progress segments are never referenced");
                 &segment[offset]
@@ -637,6 +675,7 @@ impl BitXorAssign<&Argon2Block> for Argon2Block {
 }
 
 #[cfg(test)]
+#[allow(clippy::large_stack_arrays)]
 mod tests {
     use {super::*, hex_literal::hex};
 
@@ -650,13 +689,15 @@ mod tests {
         let secret = [3u8; 8];
         let associated_data = [4u8; 12];
         for params in [params.threads(1), params] {
+            let mut memory = [const { Argon2Block::new() }; 32];
             let mut output = [0u8; 32];
-            Argon2::derive(
+            Argon2::derive_with_memory(
                 params,
                 &password,
                 &salt,
                 Some(&secret),
                 Some(&associated_data),
+                &mut memory,
                 &mut output,
             )
             .unwrap();
@@ -664,6 +705,23 @@ mod tests {
                 output,
                 hex!("512b391b6f1162975371d30919734294f868e3be3984f3c1a13a4db9fabe4acb")
             );
+            #[cfg(feature = "std")]
+            {
+                let mut output = [0u8; 32];
+                Argon2::derive(
+                    params,
+                    &password,
+                    &salt,
+                    Some(&secret),
+                    Some(&associated_data),
+                    &mut output,
+                )
+                .unwrap();
+                assert_eq!(
+                    output,
+                    hex!("512b391b6f1162975371d30919734294f868e3be3984f3c1a13a4db9fabe4acb")
+                );
+            }
         }
     }
 
@@ -675,13 +733,15 @@ mod tests {
         let secret = [3u8; 8];
         let associated_data = [4u8; 12];
         for params in [params.threads(1), params] {
+            let mut memory = [const { Argon2Block::new() }; 32];
             let mut output = [0u8; 32];
-            Argon2::derive(
+            Argon2::derive_with_memory(
                 params,
                 &password,
                 &salt,
                 Some(&secret),
                 Some(&associated_data),
+                &mut memory,
                 &mut output,
             )
             .unwrap();
@@ -689,6 +749,23 @@ mod tests {
                 output,
                 hex!("c814d9d1dc7f37aa13f0d77f2494bda1c8de6b016dd388d29952a4c4672b6ce8")
             );
+            #[cfg(feature = "std")]
+            {
+                let mut output = [0u8; 32];
+                Argon2::derive(
+                    params,
+                    &password,
+                    &salt,
+                    Some(&secret),
+                    Some(&associated_data),
+                    &mut output,
+                )
+                .unwrap();
+                assert_eq!(
+                    output,
+                    hex!("c814d9d1dc7f37aa13f0d77f2494bda1c8de6b016dd388d29952a4c4672b6ce8")
+                );
+            }
         }
     }
 
@@ -700,13 +777,15 @@ mod tests {
         let secret = [3u8; 8];
         let associated_data = [4u8; 12];
         for params in [params.threads(1), params] {
+            let mut memory = [const { Argon2Block::new() }; 32];
             let mut output = [0u8; 32];
-            Argon2::derive(
+            Argon2::derive_with_memory(
                 params,
                 &password,
                 &salt,
                 Some(&secret),
                 Some(&associated_data),
+                &mut memory,
                 &mut output,
             )
             .unwrap();
@@ -714,9 +793,27 @@ mod tests {
                 output,
                 hex!("0d640df58d78766c08c037a34a8b53c9d01ef0452d75b65eb52520e96b01e659")
             );
+            #[cfg(feature = "std")]
+            {
+                let mut output = [0u8; 32];
+                Argon2::derive(
+                    params,
+                    &password,
+                    &salt,
+                    Some(&secret),
+                    Some(&associated_data),
+                    &mut output,
+                )
+                .unwrap();
+                assert_eq!(
+                    output,
+                    hex!("0d640df58d78766c08c037a34a8b53c9d01ef0452d75b65eb52520e96b01e659")
+                );
+            }
         }
     }
 
+    #[cfg(feature = "std")]
     #[test]
     fn test_argon2_wipes_output_on_error() {
         let params = Argon2Params::new(Argon2Variant::Argon2id).memory(32);
@@ -726,5 +823,57 @@ mod tests {
             Err(Error::Misuse)
         );
         assert_eq!(output, [0u8; 32]);
+    }
+
+    #[test]
+    fn test_argon2_with_memory_wipes_output_on_error() {
+        let params = Argon2Params::new(Argon2Variant::Argon2id).memory(32);
+        let mut memory = [const { Argon2Block::new() }; 32];
+        let mut output = [0xffu8; 32];
+        assert_eq!(
+            Argon2::derive_with_memory(
+                params,
+                &[1u8; 32],
+                &[2u8; 4],
+                None,
+                None,
+                &mut memory,
+                &mut output
+            ),
+            Err(Error::Misuse)
+        );
+        assert_eq!(output, [0u8; 32]);
+        let mut output = [0xffu8; 32];
+        assert_eq!(
+            Argon2::derive_with_memory(
+                params,
+                &[1u8; 32],
+                &[2u8; 16],
+                None,
+                None,
+                &mut memory[..31],
+                &mut output
+            ),
+            Err(Error::Misuse)
+        );
+        assert_eq!(output, [0u8; 32]);
+    }
+
+    #[test]
+    fn test_argon2_with_memory_wipes_memory() {
+        let params = Argon2Params::new(Argon2Variant::Argon2id).memory(32);
+        let mut memory = [const { Argon2Block::new() }; 32];
+        let mut output = [0u8; 32];
+        Argon2::derive_with_memory(
+            params,
+            &[1u8; 32],
+            &[2u8; 16],
+            None,
+            None,
+            &mut memory,
+            &mut output,
+        )
+        .unwrap();
+        assert!(memory.iter().all(|block| block.0 == [0u64; 128]));
     }
 }

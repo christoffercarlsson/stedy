@@ -31,6 +31,7 @@ where
             wipe(output);
             return Err(Error::Misuse);
         }
+        output.fill(0);
         let prf = Hmac::<H>::new(password);
         for (i, chunk) in output.chunks_mut(H::OUTPUT_SIZE).enumerate() {
             Self::f(&prf, salt, iterations, i as u32, chunk);
@@ -173,6 +174,15 @@ mod tests {
                 "d197b1b33db0143e018b12f3d1d1479e6cdebdcc97c5c0f87f6902e072f457b5143f30602641b3d55cd335988cb36b84376060ecd532e039b742a239434af2d5"
             )
         );
+    }
+
+    #[test]
+    fn test_pbkdf2_overwrites_output() {
+        let mut expected = [0u8; 40];
+        Pbkdf2::<Sha256>::derive(b"password", b"salt", 2, &mut expected).unwrap();
+        let mut output = [0xffu8; 40];
+        Pbkdf2::<Sha256>::derive(b"password", b"salt", 2, &mut output).unwrap();
+        assert_eq!(output, expected);
     }
 
     #[test]
