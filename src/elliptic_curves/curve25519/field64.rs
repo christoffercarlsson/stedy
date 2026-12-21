@@ -50,6 +50,10 @@ impl Field25519 {
         selected
     }
 
+    pub(super) fn assign(&mut self, other: &Self, condition: Choice) {
+        condition.assign(&mut self.0, &other.0);
+    }
+
     pub(super) fn square(self) -> Self {
         Self::reduce_wide(self.square_wide())
     }

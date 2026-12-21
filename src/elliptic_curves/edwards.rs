@@ -153,9 +153,14 @@ where
         let mut t = AffineNiels::<F>::IDENTITY;
         for (j, entry) in table.iter().enumerate() {
             let is_index = Choice::eq(j, usize::from(index));
-            t = AffineNiels::<F>::select(&t, &AffineNiels::from(entry), is_index);
+            t.y_plus_x.assign(&entry[0], is_index);
+            t.y_minus_x.assign(&entry[1], is_index);
+            t.t2d.assign(&entry[2], is_index);
         }
-        AffineNiels::<F>::select(&t, &t.neg(), !high)
+        F::swap(&mut t.y_plus_x, &mut t.y_minus_x, !high);
+        let negated = t.t2d.neg();
+        t.t2d.assign(&negated, !high);
+        t
     }
 
     fn niels_terms(x1: F, y1: F, y_plus_x: F, y_minus_x: F) -> (F, F) {
@@ -481,14 +486,6 @@ where
         y_minus_x: F::ONE,
         t2d: F::ZERO,
     };
-
-    fn select(a: &Self, b: &Self, condition: Choice) -> Self {
-        Self {
-            y_plus_x: F::select(&a.y_plus_x, &b.y_plus_x, condition),
-            y_minus_x: F::select(&a.y_minus_x, &b.y_minus_x, condition),
-            t2d: F::select(&a.t2d, &b.t2d, condition),
-        }
-    }
 }
 
 impl<F> Neg for AffineNiels<F>

@@ -192,6 +192,10 @@ impl FieldElement for Field25519 {
         Self::select(a, b, condition)
     }
 
+    fn assign(&mut self, other: &Self, condition: Choice) {
+        Self::assign(self, other, condition);
+    }
+
     fn ct_eq(&self, other: &Self) -> Choice {
         self.ct_eq(other)
     }
