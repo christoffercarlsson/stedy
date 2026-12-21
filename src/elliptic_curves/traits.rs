@@ -213,6 +213,7 @@ where
     const BASE_COMB_HIGH: [[F; 2]; 8];
 
     type PointBytes: ByteArray;
+    type UncompressedBytes: ByteArray;
 }
 
 pub trait WeierstrassScalar:

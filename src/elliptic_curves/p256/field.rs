@@ -201,4 +201,5 @@ impl WeierstrassParams<FieldP256> for FieldP256 {
     const BASE_COMB_HIGH: [[FieldP256; 2]; 8] = FieldP256::table_from_bytes(&P256::BASE_COMB_HIGH);
 
     type PointBytes = [u8; 33];
+    type UncompressedBytes = [u8; 65];
 }

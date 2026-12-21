@@ -34,6 +34,22 @@ impl P256 {
         Ecdh::<P256Curve>::key_exchange(private_key, public_key, shared_secret)?;
         Ok(())
     }
+
+    pub fn compress_public_key(
+        uncompressed: &[u8; 65],
+        public_key: &mut [u8; 33],
+    ) -> Result<(), Error> {
+        *public_key = P256Curve::compress(uncompressed)?;
+        Ok(())
+    }
+
+    pub fn decompress_public_key(
+        public_key: &[u8; 33],
+        uncompressed: &mut [u8; 65],
+    ) -> Result<(), Error> {
+        *uncompressed = P256Curve::decompress(public_key)?;
+        Ok(())
+    }
 }
 
 impl KeyExchange for P256 {
@@ -175,6 +191,18 @@ mod tests {
         6, 150, 12, 239, 78, 38, 20, 118, 28, 80, 242, 37, 238,
     ];
 
+    const BASE_POINT: [u8; 33] =
+        hex!("036b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296");
+    const BASE_POINT_UNCOMPRESSED: [u8; 65] = hex!(
+        "046b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5"
+    );
+    const ALICE_PUBLIC_KEY_UNCOMPRESSED: [u8; 65] = hex!(
+        "04eb72df8d977165de80499532a268530cd607775d160ebb588832ff518697656147741e19ab55fe615232386b74224b7ef5fade207808b6cd13731cf5273f6402"
+    );
+    const BOB_PUBLIC_KEY_UNCOMPRESSED: [u8; 65] = hex!(
+        "042b3fb81950b8731b16fc7488265920510e88395128013741f181d9027c53dd29af7721c97541796c360be23f99733aaf5ec57151a0870517f817110a5c2b5d48"
+    );
+
     #[test]
     fn test_ecdh_p256_public_key() {
         let mut computed = [0u8; 33];
@@ -224,6 +252,132 @@ mod tests {
                 &hex!("02ffffffff00000001000000000000000000000001000000000000000000000004"),
                 &mut computed
             ),
+            Err(Error::InvalidKey)
+        );
+    }
+
+    #[test]
+    fn test_ecdh_p256_compress_public_key() {
+        let mut computed = [0u8; 33];
+        P256::compress_public_key(&BASE_POINT_UNCOMPRESSED, &mut computed).unwrap();
+        assert_eq!(computed, BASE_POINT);
+        let mut computed = [0u8; 33];
+        P256::compress_public_key(&ALICE_PUBLIC_KEY_UNCOMPRESSED, &mut computed).unwrap();
+        assert_eq!(computed, ALICE_PUBLIC_KEY);
+        let mut computed = [0u8; 33];
+        P256::compress_public_key(&BOB_PUBLIC_KEY_UNCOMPRESSED, &mut computed).unwrap();
+        assert_eq!(computed, BOB_PUBLIC_KEY);
+    }
+
+    #[test]
+    fn test_ecdh_p256_decompress_public_key() {
+        let mut computed = [0u8; 65];
+        P256::decompress_public_key(&BASE_POINT, &mut computed).unwrap();
+        assert_eq!(computed, BASE_POINT_UNCOMPRESSED);
+        let mut computed = [0u8; 65];
+        P256::decompress_public_key(&ALICE_PUBLIC_KEY, &mut computed).unwrap();
+        assert_eq!(computed, ALICE_PUBLIC_KEY_UNCOMPRESSED);
+        let mut computed = [0u8; 65];
+        P256::decompress_public_key(&BOB_PUBLIC_KEY, &mut computed).unwrap();
+        assert_eq!(computed, BOB_PUBLIC_KEY_UNCOMPRESSED);
+    }
+
+    #[test]
+    fn test_ecdh_p256_rejects_uncompressed_point_not_on_curve() {
+        let mut uncompressed = [0u8; 65];
+        uncompressed[0] = 4;
+        uncompressed[64] = 1;
+        let mut computed = [0u8; 33];
+        assert_eq!(
+            P256::compress_public_key(&uncompressed, &mut computed),
+            Err(Error::InvalidKey)
+        );
+        let mut uncompressed = BASE_POINT_UNCOMPRESSED;
+        uncompressed[64] ^= 1;
+        assert_eq!(
+            P256::compress_public_key(&uncompressed, &mut computed),
+            Err(Error::InvalidKey)
+        );
+        let mut uncompressed = BASE_POINT_UNCOMPRESSED;
+        uncompressed[32] ^= 1;
+        assert_eq!(
+            P256::compress_public_key(&uncompressed, &mut computed),
+            Err(Error::InvalidKey)
+        );
+        assert_eq!(
+            P256::compress_public_key(&[0u8; 65], &mut computed),
+            Err(Error::InvalidKey)
+        );
+    }
+
+    #[test]
+    fn test_ecdh_p256_rejects_uncompressed_invalid_prefix() {
+        for prefix in [0, 1, 2, 3, 5, 6, 7, 255] {
+            let mut uncompressed = BASE_POINT_UNCOMPRESSED;
+            uncompressed[0] = prefix;
+            let mut computed = [0u8; 33];
+            assert_eq!(
+                P256::compress_public_key(&uncompressed, &mut computed),
+                Err(Error::InvalidKey)
+            );
+        }
+    }
+
+    #[test]
+    fn test_ecdh_p256_rejects_uncompressed_non_canonical_coordinate() {
+        let mut computed = [0u8; 33];
+        P256::compress_public_key(
+            &hex!(
+                "04000000000000000000000000000000000000000000000000000000000000000066485c780e2f83d72433bd5d84a06bb6541c2af31dae871728bf856a174f93f4"
+            ),
+            &mut computed,
+        )
+        .unwrap();
+        assert_eq!(
+            P256::compress_public_key(
+                &hex!(
+                    "04ffffffff00000001000000000000000000000000ffffffffffffffffffffffff66485c780e2f83d72433bd5d84a06bb6541c2af31dae871728bf856a174f93f4"
+                ),
+                &mut computed
+            ),
+            Err(Error::InvalidKey)
+        );
+        P256::compress_public_key(
+            &hex!(
+                "046916fac45e568b6b9e2e2ecd611b282e5fcc40a3067d601057f879ce5a8a73cc0000000000000000000000000000000000000000000000000000000000000001"
+            ),
+            &mut computed,
+        )
+        .unwrap();
+        assert_eq!(
+            P256::compress_public_key(
+                &hex!(
+                    "046916fac45e568b6b9e2e2ecd611b282e5fcc40a3067d601057f879ce5a8a73ccffffffff00000001000000000000000000000001000000000000000000000000"
+                ),
+                &mut computed
+            ),
+            Err(Error::InvalidKey)
+        );
+    }
+
+    #[test]
+    fn test_ecdh_p256_rejects_invalid_compressed_public_key() {
+        let mut computed = [0u8; 65];
+        assert_eq!(
+            P256::decompress_public_key(
+                &hex!("02ffffffff00000001000000000000000000000001000000000000000000000004"),
+                &mut computed
+            ),
+            Err(Error::InvalidKey)
+        );
+        let mut public_key = BASE_POINT;
+        public_key[0] = 4;
+        assert_eq!(
+            P256::decompress_public_key(&public_key, &mut computed),
+            Err(Error::InvalidKey)
+        );
+        assert_eq!(
+            P256::decompress_public_key(&[0u8; 33], &mut computed),
             Err(Error::InvalidKey)
         );
     }

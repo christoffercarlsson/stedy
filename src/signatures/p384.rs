@@ -1,6 +1,6 @@
 use crate::{
     Error,
-    elliptic_curves::{FieldP384, ScalarP384},
+    elliptic_curves::{FieldP384, P384 as P384Curve, ScalarP384},
     hashes::Sha384,
     signatures::Ecdsa,
     traits::{CryptoRng, Sealed, SignatureScheme},
@@ -48,6 +48,22 @@ impl P384 {
         signature: &[u8; 96],
     ) -> Result<(), Error> {
         Ecdsa::<FieldP384, Sha384, ScalarP384, [u8; 96]>::verify(public_key, message, signature)
+    }
+
+    pub fn compress_public_key(
+        uncompressed: &[u8; 97],
+        public_key: &mut [u8; 49],
+    ) -> Result<(), Error> {
+        *public_key = P384Curve::compress(uncompressed)?;
+        Ok(())
+    }
+
+    pub fn decompress_public_key(
+        public_key: &[u8; 49],
+        uncompressed: &mut [u8; 97],
+    ) -> Result<(), Error> {
+        *uncompressed = P384Curve::decompress(public_key)?;
+        Ok(())
     }
 }
 
@@ -213,6 +229,14 @@ mod tests {
         224, 106, 115, 159, 4, 6, 73, 166, 103, 191, 59, 130, 130, 70, 186, 165, 165,
     ];
 
+    const PUBLIC_KEY_UNCOMPRESSED: [u8; 97] = [
+        4, 236, 58, 78, 65, 91, 78, 25, 164, 86, 134, 24, 2, 159, 66, 127, 165, 218, 154, 139, 196,
+        174, 146, 224, 46, 6, 170, 229, 40, 107, 48, 12, 100, 222, 248, 240, 234, 144, 85, 134, 96,
+        100, 162, 84, 81, 84, 128, 188, 19, 128, 21, 217, 183, 45, 125, 87, 36, 78, 168, 239, 154,
+        192, 198, 33, 137, 103, 8, 165, 147, 103, 249, 223, 185, 245, 76, 168, 75, 63, 28, 157,
+        177, 40, 139, 35, 28, 58, 224, 212, 254, 115, 68, 253, 37, 51, 38, 71, 32,
+    ];
+
     #[test]
     fn test_ecdsa_p384_public_key() {
         let mut computed = [0u8; 49];
@@ -253,6 +277,30 @@ mod tests {
         assert_eq!(
             P384::verify(&public_key, b"another message", &signature),
             Err(Error::Verification)
+        );
+    }
+
+    #[test]
+    fn test_ecdsa_p384_compress_public_key() {
+        let mut computed = [0u8; 49];
+        P384::compress_public_key(&PUBLIC_KEY_UNCOMPRESSED, &mut computed).unwrap();
+        assert_eq!(computed, PUBLIC_KEY);
+        let mut uncompressed = PUBLIC_KEY_UNCOMPRESSED;
+        uncompressed[96] ^= 1;
+        assert_eq!(
+            P384::compress_public_key(&uncompressed, &mut computed),
+            Err(Error::InvalidKey)
+        );
+    }
+
+    #[test]
+    fn test_ecdsa_p384_decompress_public_key() {
+        let mut computed = [0u8; 97];
+        P384::decompress_public_key(&PUBLIC_KEY, &mut computed).unwrap();
+        assert_eq!(computed, PUBLIC_KEY_UNCOMPRESSED);
+        assert_eq!(
+            P384::decompress_public_key(&[0u8; 49], &mut computed),
+            Err(Error::InvalidKey)
         );
     }
 }

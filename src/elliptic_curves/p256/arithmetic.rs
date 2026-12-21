@@ -69,4 +69,5 @@ where
         FieldP256With::table_from_bytes(&P256::BASE_COMB_HIGH);
 
     type PointBytes = [u8; 33];
+    type UncompressedBytes = [u8; 65];
 }

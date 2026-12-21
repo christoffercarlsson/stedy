@@ -20,10 +20,10 @@ struct Case {
 type Exchange = fn(&[u8], &[u8]) -> Option<Vec<u8>>;
 
 macro_rules! ecdh {
-    ($ecdh:ty, $scalar:literal, $point:literal) => {
+    ($ecdh:ty, $scalar:literal) => {
         |private_key: &[u8], public_key: &[u8]| {
             let private_key = pad_scalar::<$scalar>(private_key)?;
-            let public_key = compress_point::<$point>(public_key)?;
+            let public_key = compress_point(public_key, <$ecdh>::compress_public_key)?;
             let mut shared_secret = ByteArray::new();
             <$ecdh>::key_exchange(&private_key, &public_key, &mut shared_secret).ok()?;
             Some(shared_secret.to_vec())
@@ -101,7 +101,7 @@ fn ecdh_p256() {
     run_ecdh(
         "ecdh_secp256r1_ecpoint",
         include_str!("vectors/ecdh_secp256r1_ecpoint_test.json"),
-        ecdh!(P256, 32, 33),
+        ecdh!(P256, 32),
     );
 }
 
@@ -110,7 +110,7 @@ fn ecdh_p384() {
     run_ecdh(
         "ecdh_secp384r1_ecpoint",
         include_str!("vectors/ecdh_secp384r1_ecpoint_test.json"),
-        ecdh!(P384, 48, 49),
+        ecdh!(P384, 48),
     );
 }
 
@@ -119,6 +119,6 @@ fn ecdh_p521() {
     run_ecdh(
         "ecdh_secp521r1_ecpoint",
         include_str!("vectors/ecdh_secp521r1_ecpoint_test.json"),
-        ecdh!(P521, 66, 67),
+        ecdh!(P521, 66),
     );
 }

@@ -70,4 +70,5 @@ where
         FieldP384With::table_from_bytes(&P384::BASE_COMB_HIGH);
 
     type PointBytes = [u8; 49];
+    type UncompressedBytes = [u8; 97];
 }

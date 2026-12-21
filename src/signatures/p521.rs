@@ -1,6 +1,6 @@
 use crate::{
     Error,
-    elliptic_curves::{FieldP521, ScalarP521},
+    elliptic_curves::{FieldP521, P521 as P521Curve, ScalarP521},
     hashes::Sha512,
     signatures::Ecdsa,
     traits::{CryptoRng, Sealed, SignatureScheme},
@@ -48,6 +48,22 @@ impl P521 {
         signature: &[u8; 132],
     ) -> Result<(), Error> {
         Ecdsa::<FieldP521, Sha512, ScalarP521, [u8; 132]>::verify(public_key, message, signature)
+    }
+
+    pub fn compress_public_key(
+        uncompressed: &[u8; 133],
+        public_key: &mut [u8; 67],
+    ) -> Result<(), Error> {
+        *public_key = P521Curve::compress(uncompressed)?;
+        Ok(())
+    }
+
+    pub fn decompress_public_key(
+        public_key: &[u8; 67],
+        uncompressed: &mut [u8; 133],
+    ) -> Result<(), Error> {
+        *uncompressed = P521Curve::decompress(public_key)?;
+        Ok(())
     }
 }
 
@@ -219,6 +235,16 @@ mod tests {
         77, 19, 186, 244, 233, 172, 96, 117, 47, 123, 21, 94, 45, 228, 220, 227,
     ];
 
+    const PUBLIC_KEY_UNCOMPRESSED: [u8; 133] = [
+        4, 1, 137, 69, 80, 208, 120, 89, 50, 224, 14, 170, 35, 182, 148, 242, 19, 248, 195, 18, 31,
+        134, 220, 151, 160, 78, 90, 113, 103, 219, 78, 91, 205, 55, 17, 35, 212, 110, 69, 219, 107,
+        93, 83, 112, 167, 242, 15, 182, 51, 21, 93, 56, 255, 161, 109, 43, 215, 97, 220, 172, 71,
+        75, 154, 47, 80, 35, 164, 0, 73, 49, 1, 201, 98, 205, 77, 47, 221, 247, 130, 40, 94, 100,
+        88, 65, 57, 194, 249, 27, 71, 248, 127, 248, 35, 84, 214, 99, 15, 116, 106, 40, 160, 219,
+        37, 116, 27, 91, 52, 168, 40, 0, 139, 34, 172, 194, 63, 146, 79, 170, 251, 212, 211, 63,
+        129, 234, 102, 149, 109, 254, 170, 43, 253, 252, 245,
+    ];
+
     #[test]
     fn test_ecdsa_p521_public_key() {
         let mut computed = [0u8; 67];
@@ -259,6 +285,30 @@ mod tests {
         assert_eq!(
             P521::verify(&public_key, b"another message", &signature),
             Err(Error::Verification)
+        );
+    }
+
+    #[test]
+    fn test_ecdsa_p521_compress_public_key() {
+        let mut computed = [0u8; 67];
+        P521::compress_public_key(&PUBLIC_KEY_UNCOMPRESSED, &mut computed).unwrap();
+        assert_eq!(computed, PUBLIC_KEY);
+        let mut uncompressed = PUBLIC_KEY_UNCOMPRESSED;
+        uncompressed[132] ^= 1;
+        assert_eq!(
+            P521::compress_public_key(&uncompressed, &mut computed),
+            Err(Error::InvalidKey)
+        );
+    }
+
+    #[test]
+    fn test_ecdsa_p521_decompress_public_key() {
+        let mut computed = [0u8; 133];
+        P521::decompress_public_key(&PUBLIC_KEY, &mut computed).unwrap();
+        assert_eq!(computed, PUBLIC_KEY_UNCOMPRESSED);
+        assert_eq!(
+            P521::decompress_public_key(&[0u8; 67], &mut computed),
+            Err(Error::InvalidKey)
         );
     }
 }

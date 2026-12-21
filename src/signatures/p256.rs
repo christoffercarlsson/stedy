@@ -1,6 +1,6 @@
 use crate::{
     Error,
-    elliptic_curves::{FieldP256, ScalarP256},
+    elliptic_curves::{FieldP256, P256 as P256Curve, ScalarP256},
     hashes::Sha256,
     signatures::Ecdsa,
     traits::{CryptoRng, Sealed, SignatureScheme},
@@ -48,6 +48,22 @@ impl P256 {
         signature: &[u8; 64],
     ) -> Result<(), Error> {
         Ecdsa::<FieldP256, Sha256, ScalarP256, [u8; 64]>::verify(public_key, message, signature)
+    }
+
+    pub fn compress_public_key(
+        uncompressed: &[u8; 65],
+        public_key: &mut [u8; 33],
+    ) -> Result<(), Error> {
+        *public_key = P256Curve::compress(uncompressed)?;
+        Ok(())
+    }
+
+    pub fn decompress_public_key(
+        public_key: &[u8; 33],
+        uncompressed: &mut [u8; 65],
+    ) -> Result<(), Error> {
+        *uncompressed = P256Curve::decompress(public_key)?;
+        Ok(())
     }
 }
 
@@ -209,6 +225,13 @@ mod tests {
         228, 111, 0, 131,
     ];
 
+    const PUBLIC_KEY_UNCOMPRESSED: [u8; 65] = [
+        4, 96, 254, 212, 186, 37, 90, 157, 49, 201, 97, 235, 116, 198, 53, 109, 104, 192, 73, 184,
+        146, 59, 97, 250, 108, 230, 105, 98, 46, 96, 242, 159, 182, 121, 3, 254, 16, 8, 184, 188,
+        153, 164, 26, 233, 233, 86, 40, 188, 100, 242, 241, 178, 12, 45, 126, 159, 81, 119, 163,
+        194, 148, 212, 70, 34, 153,
+    ];
+
     #[test]
     fn test_ecdsa_p256_public_key() {
         let mut computed = [0u8; 33];
@@ -249,6 +272,30 @@ mod tests {
         assert_eq!(
             P256::verify(&public_key, b"another message", &signature),
             Err(Error::Verification)
+        );
+    }
+
+    #[test]
+    fn test_ecdsa_p256_compress_public_key() {
+        let mut computed = [0u8; 33];
+        P256::compress_public_key(&PUBLIC_KEY_UNCOMPRESSED, &mut computed).unwrap();
+        assert_eq!(computed, PUBLIC_KEY);
+        let mut uncompressed = PUBLIC_KEY_UNCOMPRESSED;
+        uncompressed[64] ^= 1;
+        assert_eq!(
+            P256::compress_public_key(&uncompressed, &mut computed),
+            Err(Error::InvalidKey)
+        );
+    }
+
+    #[test]
+    fn test_ecdsa_p256_decompress_public_key() {
+        let mut computed = [0u8; 65];
+        P256::decompress_public_key(&PUBLIC_KEY, &mut computed).unwrap();
+        assert_eq!(computed, PUBLIC_KEY_UNCOMPRESSED);
+        assert_eq!(
+            P256::decompress_public_key(&[0u8; 33], &mut computed),
+            Err(Error::InvalidKey)
         );
     }
 }

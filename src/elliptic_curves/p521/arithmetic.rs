@@ -71,4 +71,5 @@ where
         FieldP521With::table_from_bytes(&P521::BASE_COMB_HIGH);
 
     type PointBytes = [u8; 67];
+    type UncompressedBytes = [u8; 133];
 }

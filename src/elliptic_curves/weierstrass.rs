@@ -82,10 +82,7 @@ where
         let prefix = bytes[0];
         let valid_prefix = Choice::eq(prefix, 2) | Choice::eq(prefix, 3);
         let sign = prefix & 1;
-        let encoded = F::Bytes::from_slice(&bytes[1..]);
-        let x = F::from(&encoded);
-        let canonical: F::Bytes = x.into();
-        let valid_x = Choice::eq_slice(encoded.as_ref(), canonical.as_ref());
+        let (x, valid_x) = Self::coordinate(&bytes[1..]);
         let x2 = x.square();
         let x3 = x2 * x;
         let rhs = x3 + F::A * x + F::B;
@@ -94,6 +91,41 @@ where
         let y = F::select(&y, &y.neg(), negate);
         let point = Self::new(x, y, F::ONE);
         (point, valid_prefix & valid_x & valid_sqrt)
+    }
+
+    pub(crate) fn from_uncompressed(bytes: &F::UncompressedBytes) -> (Self, Choice) {
+        const {
+            assert!(
+                F::UncompressedBytes::SIZE == 1 + 2 * F::Bytes::SIZE,
+                "the uncompressed encoding holds a prefix and two coordinates"
+            );
+        }
+        let valid_prefix = Choice::eq(bytes[0], 4);
+        let (xs, ys) = bytes[1..].split_at(F::Bytes::SIZE);
+        let (x, valid_x) = Self::coordinate(xs);
+        let (y, valid_y) = Self::coordinate(ys);
+        let rhs = x.square() * x + F::A * x + F::B;
+        let on_curve = y.square().ct_eq(&rhs);
+        let point = Self::new(x, y, F::ONE);
+        (point, valid_prefix & valid_x & valid_y & on_curve)
+    }
+
+    pub(crate) fn to_uncompressed(self) -> F::UncompressedBytes {
+        const {
+            assert!(
+                F::UncompressedBytes::SIZE == 1 + 2 * F::Bytes::SIZE,
+                "the uncompressed encoding holds a prefix and two coordinates"
+            );
+        }
+        let affine = Affine::<F>::from(self);
+        let xs: F::Bytes = affine.x.into();
+        let ys: F::Bytes = affine.y.into();
+        let mut bytes = F::UncompressedBytes::new();
+        bytes[0] = 4;
+        let (x, y) = bytes[1..].split_at_mut(F::Bytes::SIZE);
+        x.copy_from_slice(xs.as_ref());
+        y.copy_from_slice(ys.as_ref());
+        bytes
     }
 
     pub(crate) fn mul_base(scalar: &S) -> Self {
@@ -214,6 +246,14 @@ where
             r = r.add_mixed_complete(&point, is_identity);
         }
         Self::new(r.x * r.z, r.y, r.z * r.z.square())
+    }
+
+    fn coordinate(bytes: &[u8]) -> (F, Choice) {
+        let encoded = F::Bytes::from_slice(bytes);
+        let element = F::from(&encoded);
+        let canonical: F::Bytes = element.into();
+        let valid = Choice::eq_slice(encoded.as_ref(), canonical.as_ref());
+        (element, valid)
     }
 
     fn is_odd(f: &F) -> u8 {

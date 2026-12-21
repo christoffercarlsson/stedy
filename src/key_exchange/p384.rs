@@ -34,6 +34,22 @@ impl P384 {
         Ecdh::<P384Curve>::key_exchange(private_key, public_key, shared_secret)?;
         Ok(())
     }
+
+    pub fn compress_public_key(
+        uncompressed: &[u8; 97],
+        public_key: &mut [u8; 49],
+    ) -> Result<(), Error> {
+        *public_key = P384Curve::compress(uncompressed)?;
+        Ok(())
+    }
+
+    pub fn decompress_public_key(
+        public_key: &[u8; 49],
+        uncompressed: &mut [u8; 97],
+    ) -> Result<(), Error> {
+        *uncompressed = P384Curve::decompress(public_key)?;
+        Ok(())
+    }
 }
 
 impl KeyExchange for P384 {
@@ -180,6 +196,19 @@ mod tests {
         114, 7, 150, 130, 34, 157, 58, 210, 170, 74,
     ];
 
+    const BASE_POINT: [u8; 49] = hex!(
+        "03aa87ca22be8b05378eb1c71ef320ad746e1d3b628ba79b9859f741e082542a385502f25dbf55296c3a545e3872760ab7"
+    );
+    const BASE_POINT_UNCOMPRESSED: [u8; 97] = hex!(
+        "04aa87ca22be8b05378eb1c71ef320ad746e1d3b628ba79b9859f741e082542a385502f25dbf55296c3a545e3872760ab73617de4a96262c6f5d9e98bf9292dc29f8f41dbd289a147ce9da3113b5f0b8c00a60b1ce1d7e819d7a431d7c90ea0e5f"
+    );
+    const ALICE_PUBLIC_KEY_UNCOMPRESSED: [u8; 97] = hex!(
+        "049f1b6b6437d15b53b0048725edfaaafdd4094f34aed8012fc8d4100d4eb1b7d8b0458ae7627617ff36e604b42d844e9a5a4cdbb3c78382fdee8ef78ec10acad4a60b835a3eff5c90366017fcdc6dcdcfb3b04aa101e3e0735af2845e9e70a96d"
+    );
+    const BOB_PUBLIC_KEY_UNCOMPRESSED: [u8; 97] = hex!(
+        "043bc7c4a974e0ef7c5195b395f124442d4e56ac8b4d92844cfcb9c948223b321aaba6aabacf34964cd466e8386859a70080d0720aa73e9fa16b2dc962227231a771fd8040a74058e27270f6ca933a1e2607f4a723fb8860d227689602c96a27bd"
+    );
+
     #[test]
     fn test_ecdh_p384_public_key() {
         let mut computed = [0u8; 49];
@@ -231,6 +260,134 @@ mod tests {
                 ),
                 &mut computed
             ),
+            Err(Error::InvalidKey)
+        );
+    }
+
+    #[test]
+    fn test_ecdh_p384_compress_public_key() {
+        let mut computed = [0u8; 49];
+        P384::compress_public_key(&BASE_POINT_UNCOMPRESSED, &mut computed).unwrap();
+        assert_eq!(computed, BASE_POINT);
+        let mut computed = [0u8; 49];
+        P384::compress_public_key(&ALICE_PUBLIC_KEY_UNCOMPRESSED, &mut computed).unwrap();
+        assert_eq!(computed, ALICE_PUBLIC_KEY);
+        let mut computed = [0u8; 49];
+        P384::compress_public_key(&BOB_PUBLIC_KEY_UNCOMPRESSED, &mut computed).unwrap();
+        assert_eq!(computed, BOB_PUBLIC_KEY);
+    }
+
+    #[test]
+    fn test_ecdh_p384_decompress_public_key() {
+        let mut computed = [0u8; 97];
+        P384::decompress_public_key(&BASE_POINT, &mut computed).unwrap();
+        assert_eq!(computed, BASE_POINT_UNCOMPRESSED);
+        let mut computed = [0u8; 97];
+        P384::decompress_public_key(&ALICE_PUBLIC_KEY, &mut computed).unwrap();
+        assert_eq!(computed, ALICE_PUBLIC_KEY_UNCOMPRESSED);
+        let mut computed = [0u8; 97];
+        P384::decompress_public_key(&BOB_PUBLIC_KEY, &mut computed).unwrap();
+        assert_eq!(computed, BOB_PUBLIC_KEY_UNCOMPRESSED);
+    }
+
+    #[test]
+    fn test_ecdh_p384_rejects_uncompressed_point_not_on_curve() {
+        let mut uncompressed = [0u8; 97];
+        uncompressed[0] = 4;
+        uncompressed[96] = 1;
+        let mut computed = [0u8; 49];
+        assert_eq!(
+            P384::compress_public_key(&uncompressed, &mut computed),
+            Err(Error::InvalidKey)
+        );
+        let mut uncompressed = BASE_POINT_UNCOMPRESSED;
+        uncompressed[96] ^= 1;
+        assert_eq!(
+            P384::compress_public_key(&uncompressed, &mut computed),
+            Err(Error::InvalidKey)
+        );
+        let mut uncompressed = BASE_POINT_UNCOMPRESSED;
+        uncompressed[48] ^= 1;
+        assert_eq!(
+            P384::compress_public_key(&uncompressed, &mut computed),
+            Err(Error::InvalidKey)
+        );
+        assert_eq!(
+            P384::compress_public_key(&[0u8; 97], &mut computed),
+            Err(Error::InvalidKey)
+        );
+    }
+
+    #[test]
+    fn test_ecdh_p384_rejects_uncompressed_invalid_prefix() {
+        for prefix in [0, 1, 2, 3, 5, 6, 7, 255] {
+            let mut uncompressed = BASE_POINT_UNCOMPRESSED;
+            uncompressed[0] = prefix;
+            let mut computed = [0u8; 49];
+            assert_eq!(
+                P384::compress_public_key(&uncompressed, &mut computed),
+                Err(Error::InvalidKey)
+            );
+        }
+    }
+
+    #[test]
+    fn test_ecdh_p384_rejects_uncompressed_non_canonical_coordinate() {
+        let mut computed = [0u8; 49];
+        P384::compress_public_key(
+            &hex!(
+                "04000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c306610fb0ae5a159cf45c06069f22a6c5eb3641c602d42dea2c4b4f75550793406d80d2b91ad54f9048bd487af1ade1"
+            ),
+            &mut computed,
+        )
+        .unwrap();
+        assert_eq!(
+            P384::compress_public_key(
+                &hex!(
+                    "04fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeffffffff0000000000000000ffffffffc306610fb0ae5a159cf45c06069f22a6c5eb3641c602d42dea2c4b4f75550793406d80d2b91ad54f9048bd487af1ade1"
+                ),
+                &mut computed
+            ),
+            Err(Error::InvalidKey)
+        );
+        P384::compress_public_key(
+            &hex!(
+                "042261b2bf605c22f2f3aef6338719b2c486388ad5240719a5257315969ef01ba27f0a104c89704773a81fdabee6ab5c78000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001"
+            ),
+            &mut computed,
+        )
+        .unwrap();
+        assert_eq!(
+            P384::compress_public_key(
+                &hex!(
+                    "042261b2bf605c22f2f3aef6338719b2c486388ad5240719a5257315969ef01ba27f0a104c89704773a81fdabee6ab5c78fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeffffffff000000000000000100000000"
+                ),
+                &mut computed
+            ),
+            Err(Error::InvalidKey)
+        );
+    }
+
+    #[test]
+    fn test_ecdh_p384_rejects_invalid_compressed_public_key() {
+        let mut computed = [0u8; 97];
+        assert_eq!(
+            P384::decompress_public_key(
+                &hex!(
+                    "02fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeffffffff000000000000000100000001"
+                ),
+                &mut computed
+            ),
+            Err(Error::InvalidKey)
+        );
+        let mut public_key = BASE_POINT;
+        public_key[0] = 4;
+        assert_eq!(
+            P384::decompress_public_key(&public_key, &mut computed),
+            Err(Error::InvalidKey)
+        );
+        assert_eq!(
+            P384::decompress_public_key(&[0u8; 49], &mut computed),
             Err(Error::InvalidKey)
         );
     }

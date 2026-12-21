@@ -11,7 +11,10 @@ mod key_exchange;
 mod macs;
 mod signatures;
 
-use serde::{Deserialize, Deserializer, de::DeserializeOwned};
+use {
+    serde::{Deserialize, Deserializer, de::DeserializeOwned},
+    stedy::Error,
+};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -165,19 +168,17 @@ where
     Ok(Option::<Hex>::deserialize(deserializer)?.map(|hex| hex.0))
 }
 
-pub fn compress_point<const N: usize>(point: &[u8]) -> Option<[u8; N]> {
-    let mut compressed = [0u8; N];
-    match point.split_first()? {
-        (0x04, coordinates) if coordinates.len() == 2 * (N - 1) => {
-            let (x, y) = coordinates.split_at(N - 1);
-            compressed[0] = 0x02 | (y[N - 2] & 1);
-            compressed[1..].copy_from_slice(x);
+pub fn compress_point<const N: usize, const U: usize>(
+    point: &[u8],
+    compress: fn(&[u8; U], &mut [u8; N]) -> Result<(), Error>,
+) -> Option<[u8; N]> {
+    match point.first()? {
+        0x04 => {
+            let mut compressed = [0u8; N];
+            compress(point.try_into().ok()?, &mut compressed).ok()?;
             Some(compressed)
         }
-        (0x02 | 0x03, _) if point.len() == N => {
-            compressed.copy_from_slice(point);
-            Some(compressed)
-        }
+        0x02 | 0x03 => point.try_into().ok(),
         _ => None,
     }
 }

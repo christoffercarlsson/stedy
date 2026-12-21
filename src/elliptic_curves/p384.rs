@@ -17,6 +17,26 @@ pub struct P384;
 
 type Point = Weierstrass<FieldP384, ScalarP384>;
 
+impl P384 {
+    pub(crate) fn compress(uncompressed: &[u8; 97]) -> Result<[u8; 49], Error> {
+        let (point, valid) = Point::from_uncompressed(uncompressed);
+        if valid.to_bool() {
+            Ok(point.compress())
+        } else {
+            Err(Error::InvalidKey)
+        }
+    }
+
+    pub(crate) fn decompress(compressed: &[u8; 49]) -> Result<[u8; 97], Error> {
+        let (point, valid) = Point::decompress(compressed);
+        if valid.to_bool() {
+            Ok(point.to_uncompressed())
+        } else {
+            Err(Error::InvalidKey)
+        }
+    }
+}
+
 impl EllipticCurve for P384 {
     type Point = Point;
     type Scalar = ScalarP384;

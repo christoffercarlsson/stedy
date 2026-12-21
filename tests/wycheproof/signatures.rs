@@ -113,10 +113,10 @@ struct MlDsa {
 }
 
 macro_rules! ecdsa {
-    ($ecdsa:ty, $point:literal) => {
+    ($ecdsa:ty) => {
         |public_key: &[u8], message: &[u8], signature: &[u8]| {
             let verify = || {
-                let public_key = compress_point::<$point>(public_key)?;
+                let public_key = compress_point(public_key, <$ecdsa>::compress_public_key)?;
                 Some(<$ecdsa>::verify(&public_key, message, &signature.try_into().ok()?).is_ok())
             };
             verify().unwrap_or(false)
@@ -344,7 +344,7 @@ fn ecdsa_p256() {
         "ecdsa_secp256r1_sha256_p1363",
         include_str!("vectors/ecdsa_secp256r1_sha256_p1363_test.json"),
         |group: &EcdsaGroup| &group.public_key.uncompressed,
-        ecdsa!(P256, 33),
+        ecdsa!(P256),
     );
 }
 
@@ -354,7 +354,7 @@ fn ecdsa_p384() {
         "ecdsa_secp384r1_sha384_p1363",
         include_str!("vectors/ecdsa_secp384r1_sha384_p1363_test.json"),
         |group: &EcdsaGroup| &group.public_key.uncompressed,
-        ecdsa!(P384, 49),
+        ecdsa!(P384),
     );
 }
 
@@ -364,7 +364,7 @@ fn ecdsa_p521() {
         "ecdsa_secp521r1_sha512_p1363",
         include_str!("vectors/ecdsa_secp521r1_sha512_p1363_test.json"),
         |group: &EcdsaGroup| &group.public_key.uncompressed,
-        ecdsa!(P521, 67),
+        ecdsa!(P521),
     );
 }
 

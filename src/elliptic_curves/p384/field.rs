@@ -221,4 +221,5 @@ impl WeierstrassParams<FieldP384> for FieldP384 {
     const BASE_COMB_HIGH: [[FieldP384; 2]; 8] = FieldP384::table_from_bytes(&P384::BASE_COMB_HIGH);
 
     type PointBytes = [u8; 49];
+    type UncompressedBytes = [u8; 97];
 }
