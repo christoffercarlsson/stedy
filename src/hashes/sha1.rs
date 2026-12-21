@@ -24,6 +24,7 @@ impl Sha1 {
         hasher.finalize_into(digest);
     }
 
+    #[must_use]
     pub fn new() -> Self {
         Self {
             h: [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0],

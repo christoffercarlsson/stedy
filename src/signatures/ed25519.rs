@@ -187,6 +187,7 @@ where
 pub struct Ed25519ph(HashEddsa<Scalar25519, Field25519, Sha512, [u8; 64], Sha512>);
 
 impl Ed25519ph {
+    #[must_use]
     pub fn new() -> Self {
         Self(HashEddsa::new())
     }
@@ -234,6 +235,7 @@ where
     H: Hasher<Output = [u8; 64]>,
     P: Hasher<Output = [u8; 64]>,
 {
+    #[must_use]
     pub fn new() -> Self {
         Self(HashEddsa::new())
     }

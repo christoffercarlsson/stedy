@@ -41,6 +41,13 @@ std = []
 
 [lints.clippy]
 pedantic = { level = "warn", priority = -1 }
+cast_possible_truncation = "allow"
+cast_possible_wrap = "allow"
+cast_sign_loss = "allow"
+many_single_char_names = "allow"
+missing_errors_doc = "allow"
+similar_names = "allow"
+unreadable_literal = "allow"
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(stedy_ffi)", "cfg(stedy_ffi_panic_handler)"] }

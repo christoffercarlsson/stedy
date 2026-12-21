@@ -8,6 +8,7 @@ impl Shake128 {
         Shake::<168, KeccakF1600>::digest(message, output);
     }
 
+    #[must_use]
     pub fn new() -> Self {
         Self(Shake::<168, KeccakF1600>::new())
     }
@@ -20,6 +21,7 @@ impl Shake128 {
         self.0.finalize_into(output);
     }
 
+    #[must_use]
     pub fn finalize_xof(self) -> Shake128Reader {
         Shake128Reader(self.0.finalize_xof())
     }
@@ -39,6 +41,7 @@ impl Shake256 {
         Shake::<136, KeccakF1600>::digest(message, output);
     }
 
+    #[must_use]
     pub fn new() -> Self {
         Self(Shake::<136, KeccakF1600>::new())
     }
@@ -51,6 +54,7 @@ impl Shake256 {
         self.0.finalize_into(output);
     }
 
+    #[must_use]
     pub fn finalize_xof(self) -> Shake256Reader {
         Shake256Reader(self.0.finalize_xof())
     }
@@ -145,6 +149,7 @@ where
         Shake::<168, P>::digest(message, output);
     }
 
+    #[must_use]
     pub fn new() -> Self {
         Self(Shake::<168, P>::new())
     }
@@ -157,6 +162,7 @@ where
         self.0.finalize_into(output);
     }
 
+    #[must_use]
     pub fn finalize_xof(self) -> Shake128ReaderWith<P> {
         Shake128ReaderWith(self.0.finalize_xof())
     }
@@ -192,6 +198,7 @@ where
         Shake::<136, P>::digest(message, output);
     }
 
+    #[must_use]
     pub fn new() -> Self {
         Self(Shake::<136, P>::new())
     }
@@ -204,6 +211,7 @@ where
         self.0.finalize_into(output);
     }
 
+    #[must_use]
     pub fn finalize_xof(self) -> Shake256ReaderWith<P> {
         Shake256ReaderWith(self.0.finalize_xof())
     }
@@ -228,6 +236,7 @@ impl<const N: usize> Shake256Digest<N> {
         hasher.finalize_into(digest);
     }
 
+    #[must_use]
     pub fn new() -> Self {
         const { assert!(N >= 1, "SHAKE digests are at least 1 byte") }
         Self(Shake::<136, KeccakF1600>::new())
@@ -274,6 +283,7 @@ where
         hasher.finalize_into(digest);
     }
 
+    #[must_use]
     pub fn new() -> Self {
         const { assert!(N >= 1, "SHAKE digests are at least 1 byte") }
         Self(Shake::<136, P>::new())

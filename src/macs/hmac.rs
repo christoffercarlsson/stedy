@@ -19,6 +19,7 @@ impl<H> Hmac<H>
 where
     H: Hasher,
 {
+    #[must_use]
     pub fn new(key: &[u8]) -> Self {
         const {
             assert!(

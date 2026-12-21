@@ -63,6 +63,7 @@ pub trait ByteArray:
 
     fn new() -> Self;
 
+    #[must_use]
     fn from_slice(slice: &[u8]) -> Self {
         Self::try_from_slice(slice).expect("the given slice is exactly ByteArray::SIZE bytes")
     }

@@ -24,6 +24,7 @@ impl Sha256 {
         hasher.finalize_into(digest);
     }
 
+    #[must_use]
     pub fn new() -> Self {
         Self {
             h: [

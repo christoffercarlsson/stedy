@@ -11,6 +11,7 @@ impl Sha3_224 {
         Sha3::<144, 28, KeccakF1600>::digest(message, digest);
     }
 
+    #[must_use]
     pub fn new() -> Self {
         Self(Sha3::<144, 28, KeccakF1600>::new())
     }
@@ -85,6 +86,7 @@ impl Sha3_256 {
         Sha3::<136, 32, KeccakF1600>::digest(message, digest);
     }
 
+    #[must_use]
     pub fn new() -> Self {
         Self(Sha3::<136, 32, KeccakF1600>::new())
     }
@@ -159,6 +161,7 @@ impl Sha3_384 {
         Sha3::<104, 48, KeccakF1600>::digest(message, digest);
     }
 
+    #[must_use]
     pub fn new() -> Self {
         Self(Sha3::<104, 48, KeccakF1600>::new())
     }
@@ -233,6 +236,7 @@ impl Sha3_512 {
         Sha3::<72, 64, KeccakF1600>::digest(message, digest);
     }
 
+    #[must_use]
     pub fn new() -> Self {
         Self(Sha3::<72, 64, KeccakF1600>::new())
     }
@@ -323,6 +327,7 @@ where
         Sha3::<144, 28, P>::digest(message, digest);
     }
 
+    #[must_use]
     pub fn new() -> Self {
         Self(Sha3::<144, 28, P>::new())
     }
@@ -422,6 +427,7 @@ where
         Sha3::<136, 32, P>::digest(message, digest);
     }
 
+    #[must_use]
     pub fn new() -> Self {
         Self(Sha3::<136, 32, P>::new())
     }
@@ -521,6 +527,7 @@ where
         Sha3::<104, 48, P>::digest(message, digest);
     }
 
+    #[must_use]
     pub fn new() -> Self {
         Self(Sha3::<104, 48, P>::new())
     }
@@ -620,6 +627,7 @@ where
         Sha3::<72, 64, P>::digest(message, digest);
     }
 
+    #[must_use]
     pub fn new() -> Self {
         Self(Sha3::<72, 64, P>::new())
     }

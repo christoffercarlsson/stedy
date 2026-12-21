@@ -9,6 +9,7 @@ use crate::{
 pub struct Aes128Gcm;
 
 impl Aes128Gcm {
+    #[must_use]
     pub const fn is_accelerated() -> bool {
         AesCtr::<16>::is_accelerated()
     }
@@ -82,6 +83,7 @@ impl traits::Aead for Aes128Gcm {
 pub struct Aes256Gcm;
 
 impl Aes256Gcm {
+    #[must_use]
     pub const fn is_accelerated() -> bool {
         AesCtr::<32>::is_accelerated()
     }

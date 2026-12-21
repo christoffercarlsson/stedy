@@ -36,6 +36,7 @@ where
         Self::instantiate(seed.as_ref(), &[])
     }
 
+    #[must_use]
     pub fn instantiate(entropy: &[u8], nonce: &[u8]) -> Self {
         let mut k = H::Output::new();
         let mut v = H::Output::new();

@@ -20,6 +20,7 @@ impl Drop for Salsa20 {
 
 impl Salsa20 {
     #[allow(clippy::trivially_copy_pass_by_ref)]
+    #[must_use]
     pub fn new(key: &[u8; 32], nonce: &[u8; 8]) -> Self {
         let mut words = Wiped::new([0u32; 8]);
         Self::read(key, words.as_mut_slice());
@@ -83,6 +84,7 @@ pub struct XSalsa20 {
 }
 
 impl XSalsa20 {
+    #[must_use]
     pub fn new(key: &[u8; 32], nonce: &[u8; 24]) -> Self {
         let mut words = Wiped::new([0u32; 8]);
         Salsa20::read(key, words.as_mut_slice());

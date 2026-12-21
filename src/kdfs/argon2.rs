@@ -102,6 +102,7 @@ pub struct Argon2Params {
 }
 
 impl Argon2Params {
+    #[must_use]
     pub const fn new(variant: Argon2Variant) -> Self {
         Self {
             variant,
@@ -142,6 +143,7 @@ impl Argon2Params {
         self
     }
 
+    #[must_use]
     pub const fn blocks(&self) -> usize {
         let lanes = self.lanes as usize;
         if lanes == 0 {
@@ -483,6 +485,7 @@ impl Wipe for Argon2Block {
 impl Argon2Block {
     const ZERO: Self = Self([0; Self::WORDS]);
 
+    #[must_use]
     pub const fn new() -> Self {
         Self::ZERO
     }

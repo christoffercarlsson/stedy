@@ -20,6 +20,7 @@ impl Drop for ChaCha20 {
 }
 
 impl ChaCha20 {
+    #[must_use]
     pub fn new(key: &[u8; 32], nonce: &[u8; 12]) -> Self {
         let mut words = Wiped::new([0u32; 8]);
         Self::read(key, words.as_mut_slice());
@@ -86,6 +87,7 @@ pub struct XChaCha20 {
 }
 
 impl XChaCha20 {
+    #[must_use]
     pub fn new(key: &[u8; 32], nonce: &[u8; 24]) -> Self {
         let mut words = Wiped::new([0u32; 8]);
         ChaCha20::read(key, words.as_mut_slice());

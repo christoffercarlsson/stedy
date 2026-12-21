@@ -198,6 +198,7 @@ pub struct Ed448ph(
 );
 
 impl Ed448ph {
+    #[must_use]
     pub fn new() -> Self {
         Self(HashEddsa::new())
     }
@@ -245,6 +246,7 @@ where
     H: Hasher<Output = [u8; 114]>,
     P: Hasher<Output = [u8; 64]>,
 {
+    #[must_use]
     pub fn new() -> Self {
         Self(HashEddsa::new())
     }
