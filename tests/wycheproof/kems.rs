@@ -7,8 +7,8 @@ use {
     },
 };
 
-#[cfg(feature = "hazmat")]
-use stedy::csprngs::FixedRng;
+#[cfg(all(feature = "hazmat", stedy_wycheproof))]
+use stedy::csprngs::TestVectorRng;
 
 #[derive(Deserialize)]
 struct Case {
@@ -18,7 +18,7 @@ struct Case {
     ek: Option<Vec<u8>>,
     #[serde(default, deserialize_with = "crate::hex_opt")]
     dk: Option<Vec<u8>>,
-    #[cfg(feature = "hazmat")]
+    #[cfg(all(feature = "hazmat", stedy_wycheproof))]
     #[serde(default, deserialize_with = "crate::hex_opt")]
     m: Option<Vec<u8>>,
     #[serde(default, deserialize_with = "crate::hex_opt")]
@@ -28,19 +28,19 @@ struct Case {
 }
 
 type KeyPair = fn(&[u8]) -> Option<(Vec<u8>, Vec<u8>)>;
-#[cfg(feature = "hazmat")]
+#[cfg(all(feature = "hazmat", stedy_wycheproof))]
 type Encapsulate = fn(&[u8], &[u8]) -> Option<(Vec<u8>, Vec<u8>)>;
 type Decapsulate = fn(&[u8], &[u8]) -> Option<Vec<u8>>;
 
 struct MlKem {
     name: &'static str,
     basic_json: &'static str,
-    #[cfg(feature = "hazmat")]
+    #[cfg(all(feature = "hazmat", stedy_wycheproof))]
     encaps_json: &'static str,
     keygen_json: &'static str,
     decaps_json: &'static str,
     key_pair: KeyPair,
-    #[cfg(feature = "hazmat")]
+    #[cfg(all(feature = "hazmat", stedy_wycheproof))]
     encapsulate: Encapsulate,
     decapsulate: Decapsulate,
 }
@@ -50,7 +50,7 @@ macro_rules! ml_kem {
         MlKem {
             name: $name,
             basic_json: include_str!(concat!("vectors/", $name, "_test.json")),
-            #[cfg(feature = "hazmat")]
+            #[cfg(all(feature = "hazmat", stedy_wycheproof))]
             encaps_json: include_str!(concat!("vectors/", $name, "_encaps_test.json")),
             keygen_json: include_str!(concat!("vectors/", $name, "_keygen_seed_test.json")),
             decaps_json: include_str!(concat!(
@@ -64,14 +64,14 @@ macro_rules! ml_kem {
                 <$ml_kem>::key_pair(&seed.try_into().ok()?, &mut private_key, &mut public_key);
                 Some((private_key.to_vec(), public_key.to_vec()))
             },
-            #[cfg(feature = "hazmat")]
+            #[cfg(all(feature = "hazmat", stedy_wycheproof))]
             encapsulate: |public_key: &[u8], m: &[u8]| {
                 let public_key = public_key.try_into().ok()?;
                 let mut shared_secret = ByteArray::new();
                 let mut ciphertext = ByteArray::new();
                 <$ml_kem>::encapsulate(
                     &public_key,
-                    &mut FixedRng::from(m),
+                    &mut TestVectorRng::from(m),
                     &mut shared_secret,
                     &mut ciphertext,
                 )
@@ -121,7 +121,7 @@ fn run_basic(ml_kem: &MlKem) {
     summary.finish();
 }
 
-#[cfg(feature = "hazmat")]
+#[cfg(all(feature = "hazmat", stedy_wycheproof))]
 fn run_encaps(ml_kem: &MlKem) {
     let file: TestFile<NoGroup, Case> = load(ml_kem.encaps_json);
     let mut summary = Summary::new(&format!("{}_encaps", ml_kem.name), &file);
@@ -187,7 +187,7 @@ fn run_decaps(ml_kem: &MlKem) {
 
 fn run(ml_kem: &MlKem) {
     run_basic(ml_kem);
-    #[cfg(feature = "hazmat")]
+    #[cfg(all(feature = "hazmat", stedy_wycheproof))]
     run_encaps(ml_kem);
     run_keygen(ml_kem);
     run_decaps(ml_kem);

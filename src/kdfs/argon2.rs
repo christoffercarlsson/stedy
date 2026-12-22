@@ -1,10 +1,7 @@
-use {
-    crate::{
-        Error,
-        hashes::{Blake2b512, Blake2bVar, Hasher},
-        memory::{Wipe, Wiped, wipe},
-    },
-    core::ops::{BitXorAssign, Index, IndexMut},
+use crate::{
+    Error,
+    hashes::{Blake2b512, Blake2bVar, Hasher},
+    memory::{Wipe, Wiped, wipe},
 };
 #[cfg(feature = "std")]
 use {
@@ -329,7 +326,7 @@ impl Argon2Params {
             let j = if data_independent {
                 Self::next_address(&mut addresses, &mut input, start, index)
             } else {
-                view.block(previous)[0]
+                view.block(previous).0[0]
             };
             let reference = self.reference_block(j, pass, lane, slice, index);
             Argon2Block::compress(view.block(previous), view.block(reference), &mut block);
@@ -337,7 +334,7 @@ impl Argon2Params {
             if pass == 0 {
                 destination.0 = block.0;
             } else {
-                *destination ^= &block;
+                destination.xor(&block);
             }
         }
     }
@@ -352,12 +349,12 @@ impl Argon2Params {
 
     fn address_input(&self, pass: usize, lane: usize, slice: usize) -> Argon2Block {
         let mut input = Argon2Block::ZERO;
-        input[0] = pass as u64;
-        input[1] = lane as u64;
-        input[2] = slice as u64;
-        input[3] = self.blocks() as u64;
-        input[4] = u64::from(self.passes);
-        input[5] = self.variant as u64;
+        input.0[0] = pass as u64;
+        input.0[1] = lane as u64;
+        input.0[2] = slice as u64;
+        input.0[3] = self.blocks() as u64;
+        input.0[4] = u64::from(self.passes);
+        input.0[5] = self.variant as u64;
         input
     }
 
@@ -368,12 +365,12 @@ impl Argon2Params {
         index: usize,
     ) -> u64 {
         if index == start || index.is_multiple_of(Argon2Block::WORDS) {
-            input[6] += 1;
+            input.0[6] += 1;
             let mut first = Argon2Block::ZERO;
             Argon2Block::compress(&Argon2Block::ZERO, input, &mut first);
             Argon2Block::compress(&Argon2Block::ZERO, &first, addresses);
         }
-        addresses[index % Argon2Block::WORDS]
+        addresses.0[index % Argon2Block::WORDS]
     }
 
     fn reference_block(
@@ -433,7 +430,7 @@ impl Argon2Params {
         let lane_length = self.lane_length();
         let mut c = Wiped::new(memory[lane_length - 1].clone());
         for lane in 1..lanes {
-            *c ^= &memory[lane * lane_length + lane_length - 1];
+            c.xor(&memory[lane * lane_length + lane_length - 1]);
         }
         let mut bytes = Wiped::new([0u8; Argon2Block::SIZE]);
         c.write_bytes(&mut bytes);
@@ -589,20 +586,20 @@ impl Argon2Block {
     fn read_bytes(&mut self, bytes: &[u8; Self::SIZE]) {
         let (chunks, _) = bytes.as_chunks::<8>();
         for (i, chunk) in chunks.iter().enumerate() {
-            self[i] = u64::from_le_bytes(*chunk);
+            self.0[i] = u64::from_le_bytes(*chunk);
         }
     }
 
     fn write_bytes(&self, bytes: &mut [u8; Self::SIZE]) {
         let (chunks, _) = bytes.as_chunks_mut::<8>();
         for (i, chunk) in chunks.iter_mut().enumerate() {
-            chunk.copy_from_slice(&self[i].to_le_bytes());
+            chunk.copy_from_slice(&self.0[i].to_le_bytes());
         }
     }
 
     fn compress(x: &Self, y: &Self, q: &mut Self) {
         q.0 = x.0;
-        *q ^= y;
+        q.xor(y);
         let (chunks, _) = q.0.as_chunks_mut::<16>();
         for chunk in chunks {
             Self::permute(chunk);
@@ -610,17 +607,17 @@ impl Argon2Block {
         let mut v = [0u64; 16];
         for column in 0..8 {
             for k in 0..8 {
-                v[2 * k] = q[16 * k + 2 * column];
-                v[2 * k + 1] = q[16 * k + 2 * column + 1];
+                v[2 * k] = q.0[16 * k + 2 * column];
+                v[2 * k + 1] = q.0[16 * k + 2 * column + 1];
             }
             Self::permute(&mut v);
             for k in 0..8 {
-                q[16 * k + 2 * column] = v[2 * k];
-                q[16 * k + 2 * column + 1] = v[2 * k + 1];
+                q.0[16 * k + 2 * column] = v[2 * k];
+                q.0[16 * k + 2 * column + 1] = v[2 * k + 1];
             }
         }
-        *q ^= x;
-        *q ^= y;
+        q.xor(x);
+        q.xor(y);
     }
 
     fn permute(v: &mut [u64; 16]) {
@@ -653,24 +650,8 @@ impl Argon2Block {
         a.wrapping_add(b)
             .wrapping_add(((a & Self::MASK) * (b & Self::MASK)) << 1)
     }
-}
 
-impl Index<usize> for Argon2Block {
-    type Output = u64;
-
-    fn index(&self, index: usize) -> &Self::Output {
-        &self.0[index]
-    }
-}
-
-impl IndexMut<usize> for Argon2Block {
-    fn index_mut(&mut self, index: usize) -> &mut Self::Output {
-        &mut self.0[index]
-    }
-}
-
-impl BitXorAssign<&Argon2Block> for Argon2Block {
-    fn bitxor_assign(&mut self, rhs: &Self) {
+    fn xor(&mut self, rhs: &Self) {
         for (a, b) in self.0.iter_mut().zip(&rhs.0) {
             *a ^= b;
         }

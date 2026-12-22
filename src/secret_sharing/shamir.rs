@@ -17,11 +17,11 @@ pub struct Shamir;
 
 impl Shamir {
     pub fn split<'a, const K: usize, const N: usize>(
-        rng: &mut impl CryptoRng,
         secret: &[u8],
+        rng: &mut impl CryptoRng,
         output: &'a mut [u8],
     ) -> Result<[&'a [u8]; N], Error> {
-        ShamirWith::<Gf256>::split::<K, N>(rng, secret, output)
+        ShamirWith::<Gf256>::split::<K, N>(secret, rng, output)
     }
 
     pub fn combine<'a, const K: usize>(
@@ -82,8 +82,8 @@ where
     const ELEMENT_SIZE: usize = F::Bytes::SIZE;
 
     fn split<'a, const K: usize, const N: usize>(
-        rng: &mut impl CryptoRng,
         secret: &[u8],
+        rng: &mut impl CryptoRng,
         output: &'a mut [u8],
     ) -> Result<[&'a [u8]; N], Error> {
         const {
@@ -483,7 +483,7 @@ mod tests {
             ]
         );
         let mut output = [0u8; 108];
-        let shares = Shamir::split::<2, 3>(&mut rng, &secret, &mut output).unwrap();
+        let shares = Shamir::split::<2, 3>(&secret, &mut rng, &mut output).unwrap();
         assert_eq!(shares.len(), 3);
         assert_eq!(
             shares[0],
@@ -518,7 +518,7 @@ mod tests {
         rng.fill(&mut secret).unwrap();
         let mut output = [0u8; 204];
         let shares =
-            ShamirWith::<Field25519>::split::<2, 3>(&mut rng, &secret, &mut output).unwrap();
+            ShamirWith::<Field25519>::split::<2, 3>(&secret, &mut rng, &mut output).unwrap();
         assert_eq!(
             shares[0],
             [
@@ -569,7 +569,7 @@ mod tests {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
         let mut output = [0xffu8; 107];
         assert!(matches!(
-            Shamir::split::<2, 3>(&mut rng, &[1u8; 32], &mut output),
+            Shamir::split::<2, 3>(&[1u8; 32], &mut rng, &mut output),
             Err(Error::Misuse)
         ));
         assert_eq!(output, [0u8; 107]);
@@ -578,10 +578,10 @@ mod tests {
     #[cfg(feature = "hazmat")]
     #[test]
     fn test_shamir_wipes_shares_on_rng_error() {
-        let mut rng = crate::csprngs::FixedRng::from([0u8; 16].as_ref());
+        let mut rng = crate::csprngs::TestVectorRng::from([0u8; 16].as_ref());
         let mut output = [0xffu8; 108];
         assert!(matches!(
-            Shamir::split::<2, 3>(&mut rng, &[1u8; 32], &mut output),
+            Shamir::split::<2, 3>(&[1u8; 32], &mut rng, &mut output),
             Err(Error::LimitExceeded)
         ));
         assert_eq!(output, [0u8; 108]);

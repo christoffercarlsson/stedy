@@ -262,7 +262,7 @@ pub unsafe extern "C" fn stedy_hmac_drbg_sha256_from(
     let seed = &*seed.cast::<[u8; 32]>();
     csprng
         .cast::<HmacDrbg<Sha256>>()
-        .write(HmacDrbg::<Sha256>::new(seed));
+        .write(HmacDrbg::<Sha256>::from(seed));
     0
 }
 
@@ -351,7 +351,7 @@ pub unsafe extern "C" fn stedy_hmac_drbg_sha384_from(
     let seed = &*seed.cast::<[u8; 48]>();
     csprng
         .cast::<HmacDrbg<Sha384>>()
-        .write(HmacDrbg::<Sha384>::new(seed));
+        .write(HmacDrbg::<Sha384>::from(seed));
     0
 }
 
@@ -440,7 +440,7 @@ pub unsafe extern "C" fn stedy_hmac_drbg_sha512_from(
     let seed = &*seed.cast::<[u8; 64]>();
     csprng
         .cast::<HmacDrbg<Sha512>>()
-        .write(HmacDrbg::<Sha512>::new(seed));
+        .write(HmacDrbg::<Sha512>::from(seed));
     0
 }
 

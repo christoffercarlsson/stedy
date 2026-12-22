@@ -31,14 +31,14 @@ struct Pbkdf2Case {
     password: Vec<u8>,
     #[serde(deserialize_with = "crate::hex")]
     salt: Vec<u8>,
-    iteration_count: usize,
+    iteration_count: u32,
     dk_len: usize,
     #[serde(deserialize_with = "crate::hex")]
     dk: Vec<u8>,
 }
 
 type Expand = fn(&[u8], &[u8], &[u8], &mut [u8]) -> Result<(), Error>;
-type Derive = fn(&[u8], &[u8], usize, &mut [u8]) -> Result<(), Error>;
+type Derive = fn(&[u8], &[u8], u32, &mut [u8]) -> Result<(), Error>;
 
 macro_rules! hkdf {
     ($hash:ty) => {
@@ -50,7 +50,7 @@ macro_rules! hkdf {
 
 macro_rules! pbkdf2_hmac {
     ($hash:ty) => {
-        |password: &[u8], salt: &[u8], iterations: usize, output: &mut [u8]| {
+        |password: &[u8], salt: &[u8], iterations: u32, output: &mut [u8]| {
             Pbkdf2::<$hash>::derive(password, salt, iterations, output)
         }
     };

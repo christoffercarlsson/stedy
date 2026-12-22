@@ -7,8 +7,8 @@ use {
     },
 };
 
-#[cfg(feature = "hazmat")]
-use stedy::csprngs::FixedRng;
+#[cfg(all(feature = "hazmat", stedy_wycheproof))]
+use stedy::csprngs::TestVectorRng;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -74,7 +74,7 @@ struct MlDsaSignGroup {
 struct MlDsaSignCase {
     #[serde(default, deserialize_with = "crate::hex_opt")]
     msg: Option<Vec<u8>>,
-    #[cfg(feature = "hazmat")]
+    #[cfg(all(feature = "hazmat", stedy_wycheproof))]
     #[serde(default, deserialize_with = "crate::hex_opt")]
     mu: Option<Vec<u8>>,
     #[serde(default, deserialize_with = "crate::hex_opt")]
@@ -88,12 +88,12 @@ struct MlDsaSignCase {
 type Verify = fn(&[u8], &[u8], &[u8]) -> bool;
 type VerifyWithContext = fn(&[u8], &[u8], &[u8], &[u8]) -> bool;
 type KeyPair = fn(&[u8]) -> Option<(Vec<u8>, Vec<u8>)>;
-#[cfg(feature = "hazmat")]
+#[cfg(all(feature = "hazmat", stedy_wycheproof))]
 type Sign = fn(&[u8], &[u8]) -> Option<Vec<u8>>;
 type SignWithContext = fn(&[u8], &[u8], &[u8]) -> Option<Vec<u8>>;
-#[cfg(feature = "hazmat")]
+#[cfg(all(feature = "hazmat", stedy_wycheproof))]
 type SignHedged = fn(&[u8], &[u8], &[u8]) -> Option<Vec<u8>>;
-#[cfg(feature = "hazmat")]
+#[cfg(all(feature = "hazmat", stedy_wycheproof))]
 type SignHedgedWithContext = fn(&[u8], &[u8], &[u8], &[u8]) -> Option<Vec<u8>>;
 
 struct MlDsa {
@@ -103,11 +103,11 @@ struct MlDsa {
     sign_noseed_json: &'static str,
     key_pair: KeyPair,
     sign: SignWithContext,
-    #[cfg(feature = "hazmat")]
+    #[cfg(all(feature = "hazmat", stedy_wycheproof))]
     sign_mu: Sign,
-    #[cfg(feature = "hazmat")]
+    #[cfg(all(feature = "hazmat", stedy_wycheproof))]
     sign_hedged: SignHedgedWithContext,
-    #[cfg(feature = "hazmat")]
+    #[cfg(all(feature = "hazmat", stedy_wycheproof))]
     sign_mu_hedged: SignHedged,
     verify: VerifyWithContext,
 }
@@ -149,15 +149,15 @@ macro_rules! ml_dsa {
                 .ok()?;
                 Some(signature.to_vec())
             },
-            #[cfg(feature = "hazmat")]
+            #[cfg(all(feature = "hazmat", stedy_wycheproof))]
             sign_mu: |private_key: &[u8], mu: &[u8]| {
                 let private_key = private_key.try_into().ok()?;
                 let mu = mu.try_into().ok()?;
                 let mut signature = ByteArray::new();
-                <$ml_dsa>::sign_external_mu_deterministic(&private_key, &mu, &mut signature);
+                <$ml_dsa>::sign_deterministic_external_mu(&private_key, &mu, &mut signature);
                 Some(signature.to_vec())
             },
-            #[cfg(feature = "hazmat")]
+            #[cfg(all(feature = "hazmat", stedy_wycheproof))]
             sign_hedged: |private_key: &[u8], message: &[u8], context: &[u8], rnd: &[u8]| {
                 let private_key = private_key.try_into().ok()?;
                 let mut signature = ByteArray::new();
@@ -165,13 +165,13 @@ macro_rules! ml_dsa {
                     &private_key,
                     message,
                     context,
-                    &mut FixedRng::from(rnd),
+                    &mut TestVectorRng::from(rnd),
                     &mut signature,
                 )
                 .ok()?;
                 Some(signature.to_vec())
             },
-            #[cfg(feature = "hazmat")]
+            #[cfg(all(feature = "hazmat", stedy_wycheproof))]
             sign_mu_hedged: |private_key: &[u8], mu: &[u8], rnd: &[u8]| {
                 let private_key = private_key.try_into().ok()?;
                 let mu = mu.try_into().ok()?;
@@ -179,7 +179,7 @@ macro_rules! ml_dsa {
                 <$ml_dsa>::sign_external_mu(
                     &private_key,
                     &mu,
-                    &mut FixedRng::from(rnd),
+                    &mut TestVectorRng::from(rnd),
                     &mut signature,
                 )
                 .ok()?;
@@ -262,15 +262,15 @@ fn run_ml_dsa_sign(ml_dsa: &MlDsa, name: &str, json: &str) {
             if let Some(message) = &c.msg {
                 match &c.rnd {
                     None => signatures.push((ml_dsa.sign)(private_key, message, context)),
-                    #[cfg(feature = "hazmat")]
+                    #[cfg(all(feature = "hazmat", stedy_wycheproof))]
                     Some(rnd) => {
                         signatures.push((ml_dsa.sign_hedged)(private_key, message, context, rnd));
                     }
-                    #[cfg(not(feature = "hazmat"))]
+                    #[cfg(not(all(feature = "hazmat", stedy_wycheproof)))]
                     Some(_) => {}
                 }
             }
-            #[cfg(feature = "hazmat")]
+            #[cfg(all(feature = "hazmat", stedy_wycheproof))]
             if let Some(mu) = &c.mu {
                 match &c.rnd {
                     None => signatures.push((ml_dsa.sign_mu)(private_key, mu)),

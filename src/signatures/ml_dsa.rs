@@ -78,12 +78,12 @@ impl MlDsa44 {
     }
 
     #[cfg(feature = "hazmat")]
-    pub fn sign_external_mu_deterministic(
+    pub fn sign_deterministic_external_mu(
         private_key: &[u8; 2560],
         mu: &[u8; 64],
         signature: &mut [u8; 2420],
     ) {
-        MlDsa44Core::sign_external_mu_deterministic(private_key, mu, signature);
+        MlDsa44Core::sign_deterministic_external_mu(private_key, mu, signature);
     }
 
     pub fn verify(
@@ -212,12 +212,12 @@ impl MlDsa65 {
     }
 
     #[cfg(feature = "hazmat")]
-    pub fn sign_external_mu_deterministic(
+    pub fn sign_deterministic_external_mu(
         private_key: &[u8; 4032],
         mu: &[u8; 64],
         signature: &mut [u8; 3309],
     ) {
-        MlDsa65Core::sign_external_mu_deterministic(private_key, mu, signature);
+        MlDsa65Core::sign_deterministic_external_mu(private_key, mu, signature);
     }
 
     pub fn verify(
@@ -346,12 +346,12 @@ impl MlDsa87 {
     }
 
     #[cfg(feature = "hazmat")]
-    pub fn sign_external_mu_deterministic(
+    pub fn sign_deterministic_external_mu(
         private_key: &[u8; 4896],
         mu: &[u8; 64],
         signature: &mut [u8; 4627],
     ) {
-        MlDsa87Core::sign_external_mu_deterministic(private_key, mu, signature);
+        MlDsa87Core::sign_deterministic_external_mu(private_key, mu, signature);
     }
 
     pub fn verify(
@@ -490,12 +490,12 @@ where
     }
 
     #[cfg(feature = "hazmat")]
-    pub fn sign_external_mu_deterministic(
+    pub fn sign_deterministic_external_mu(
         private_key: &[u8; 2560],
         mu: &[u8; 64],
         signature: &mut [u8; 2420],
     ) {
-        MlDsa44WithCore::<P>::sign_external_mu_deterministic(private_key, mu, signature);
+        MlDsa44WithCore::<P>::sign_deterministic_external_mu(private_key, mu, signature);
     }
 
     pub fn verify(
@@ -638,12 +638,12 @@ where
     }
 
     #[cfg(feature = "hazmat")]
-    pub fn sign_external_mu_deterministic(
+    pub fn sign_deterministic_external_mu(
         private_key: &[u8; 4032],
         mu: &[u8; 64],
         signature: &mut [u8; 3309],
     ) {
-        MlDsa65WithCore::<P>::sign_external_mu_deterministic(private_key, mu, signature);
+        MlDsa65WithCore::<P>::sign_deterministic_external_mu(private_key, mu, signature);
     }
 
     pub fn verify(
@@ -786,12 +786,12 @@ where
     }
 
     #[cfg(feature = "hazmat")]
-    pub fn sign_external_mu_deterministic(
+    pub fn sign_deterministic_external_mu(
         private_key: &[u8; 4896],
         mu: &[u8; 64],
         signature: &mut [u8; 4627],
     ) {
-        MlDsa87WithCore::<P>::sign_external_mu_deterministic(private_key, mu, signature);
+        MlDsa87WithCore::<P>::sign_deterministic_external_mu(private_key, mu, signature);
     }
 
     pub fn verify(
@@ -1243,7 +1243,7 @@ where
     }
 
     #[cfg(feature = "hazmat")]
-    pub fn sign_external_mu_deterministic(
+    pub fn sign_deterministic_external_mu(
         private_key: &P::PrivateKey,
         mu: &[u8; 64],
         signature: &mut P::Signature,

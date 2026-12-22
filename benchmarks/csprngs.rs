@@ -40,13 +40,13 @@ pub fn bench(c: &mut Criterion) {
     });
 
     c.bench_function("hmac_drbg_sha256_fill", |b| {
-        let mut rng = HmacDrbg::<Sha256>::new(&seed[..32].try_into().unwrap());
+        let mut rng = HmacDrbg::<Sha256>::from(<&[u8; 32]>::try_from(&seed[..32]).unwrap());
         let mut bytes = [0u8; 96];
         b.iter(|| rng.fill(black_box(&mut bytes)));
     });
 
     c.bench_function("hmac_drbg_sha512_fill", |b| {
-        let mut rng = HmacDrbg::<Sha512>::new(&seed[..64].try_into().unwrap());
+        let mut rng = HmacDrbg::<Sha512>::from(<&[u8; 64]>::try_from(&seed[..64]).unwrap());
         let mut bytes = [0u8; 96];
         b.iter(|| rng.fill(black_box(&mut bytes)));
     });

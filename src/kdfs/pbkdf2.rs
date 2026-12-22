@@ -24,7 +24,7 @@ where
     pub fn derive(
         password: &[u8],
         salt: &[u8],
-        iterations: usize,
+        iterations: u32,
         output: &mut [u8],
     ) -> Result<(), Error> {
         if iterations == 0 || u32::try_from(output.len().div_ceil(H::OUTPUT_SIZE)).is_err() {
@@ -44,7 +44,7 @@ impl<H> Pbkdf2<H>
 where
     H: Hasher + Clone,
 {
-    fn f(prf: &Hmac<H>, salt: &[u8], iterations: usize, i: u32, chunk: &mut [u8]) {
+    fn f(prf: &Hmac<H>, salt: &[u8], iterations: u32, i: u32, chunk: &mut [u8]) {
         let mut u = Wiped::new(H::Output::new());
         let mut p = prf.clone();
         p.update(salt);

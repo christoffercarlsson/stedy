@@ -32,10 +32,6 @@ impl<H> HmacDrbg<H>
 where
     H: Hasher,
 {
-    pub fn new(seed: &H::Output) -> Self {
-        Self::instantiate(seed.as_ref(), &[])
-    }
-
     #[must_use]
     pub fn instantiate(entropy: &[u8], nonce: &[u8]) -> Self {
         let mut k = H::Output::new();
@@ -87,6 +83,15 @@ where
     }
 }
 
+impl<H, const N: usize> From<&[u8; N]> for HmacDrbg<H>
+where
+    H: Hasher<Output = [u8; N]>,
+{
+    fn from(seed: &[u8; N]) -> Self {
+        Self::instantiate(seed, &[])
+    }
+}
+
 impl<H> TryFrom<&[u8]> for HmacDrbg<H>
 where
     H: Hasher,
@@ -94,7 +99,10 @@ where
     type Error = TryFromSliceError;
 
     fn try_from(seed: &[u8]) -> Result<Self, Self::Error> {
-        Ok(Self::new(&H::Output::try_from_slice(seed)?))
+        Ok(Self::instantiate(
+            H::Output::try_from_slice(seed)?.as_ref(),
+            &[],
+        ))
     }
 }
 
@@ -135,7 +143,7 @@ mod tests {
 
     #[test]
     fn test_hmac_drbg_wipes_output_at_reseed_limit() {
-        let mut rng = HmacDrbg::<Sha256>::new(&[0u8; 32]);
+        let mut rng = HmacDrbg::<Sha256>::from(&[0u8; 32]);
         let mut output = [0xffu8; 48];
         rng.fill(&mut output).unwrap();
         assert_ne!(output, [0u8; 48]);

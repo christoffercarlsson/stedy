@@ -6,11 +6,11 @@ use {
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn stedy_shamir_split(
-    csprng: *mut StedyCsprng,
     threshold: usize,
     count: usize,
     secret: *const u8,
     secret_size: usize,
+    csprng: *mut StedyCsprng,
     output: *mut u8,
     output_size: usize,
 ) -> c_int {

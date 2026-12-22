@@ -358,7 +358,7 @@ int stedy_ml_dsa_44_sign_external_mu(
     const uint8_t mu[STEDY_ML_DSA_44_MU_SIZE], stedy_csprng *csprng,
     uint8_t signature[STEDY_ML_DSA_44_SIGNATURE_SIZE]);
 
-int stedy_ml_dsa_44_sign_external_mu_deterministic(
+int stedy_ml_dsa_44_sign_deterministic_external_mu(
     const uint8_t private_key[STEDY_ML_DSA_44_PRIVATE_KEY_SIZE],
     const uint8_t mu[STEDY_ML_DSA_44_MU_SIZE],
     uint8_t signature[STEDY_ML_DSA_44_SIGNATURE_SIZE]);
@@ -370,7 +370,7 @@ int stedy_ml_dsa_65_sign_external_mu(
     const uint8_t mu[STEDY_ML_DSA_65_MU_SIZE], stedy_csprng *csprng,
     uint8_t signature[STEDY_ML_DSA_65_SIGNATURE_SIZE]);
 
-int stedy_ml_dsa_65_sign_external_mu_deterministic(
+int stedy_ml_dsa_65_sign_deterministic_external_mu(
     const uint8_t private_key[STEDY_ML_DSA_65_PRIVATE_KEY_SIZE],
     const uint8_t mu[STEDY_ML_DSA_65_MU_SIZE],
     uint8_t signature[STEDY_ML_DSA_65_SIGNATURE_SIZE]);
@@ -382,7 +382,7 @@ int stedy_ml_dsa_87_sign_external_mu(
     const uint8_t mu[STEDY_ML_DSA_87_MU_SIZE], stedy_csprng *csprng,
     uint8_t signature[STEDY_ML_DSA_87_SIGNATURE_SIZE]);
 
-int stedy_ml_dsa_87_sign_external_mu_deterministic(
+int stedy_ml_dsa_87_sign_deterministic_external_mu(
     const uint8_t private_key[STEDY_ML_DSA_87_PRIVATE_KEY_SIZE],
     const uint8_t mu[STEDY_ML_DSA_87_MU_SIZE],
     uint8_t signature[STEDY_ML_DSA_87_SIGNATURE_SIZE]);

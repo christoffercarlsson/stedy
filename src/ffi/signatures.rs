@@ -1176,7 +1176,7 @@ pub unsafe extern "C" fn stedy_ml_dsa_44_sign_external_mu(
 
 #[cfg(feature = "hazmat")]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn stedy_ml_dsa_44_sign_external_mu_deterministic(
+pub unsafe extern "C" fn stedy_ml_dsa_44_sign_deterministic_external_mu(
     private_key: *const u8,
     mu: *const u8,
     signature: *mut u8,
@@ -1184,7 +1184,7 @@ pub unsafe extern "C" fn stedy_ml_dsa_44_sign_external_mu_deterministic(
     let private_key = &*private_key.cast::<[u8; 2560]>();
     let mu = &*mu.cast::<[u8; 64]>();
     let signature = &mut *signature.cast::<[u8; 2420]>();
-    MlDsa44::sign_external_mu_deterministic(private_key, mu, signature);
+    MlDsa44::sign_deterministic_external_mu(private_key, mu, signature);
     0
 }
 
@@ -1210,7 +1210,7 @@ pub unsafe extern "C" fn stedy_ml_dsa_65_sign_external_mu(
 
 #[cfg(feature = "hazmat")]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn stedy_ml_dsa_65_sign_external_mu_deterministic(
+pub unsafe extern "C" fn stedy_ml_dsa_65_sign_deterministic_external_mu(
     private_key: *const u8,
     mu: *const u8,
     signature: *mut u8,
@@ -1218,7 +1218,7 @@ pub unsafe extern "C" fn stedy_ml_dsa_65_sign_external_mu_deterministic(
     let private_key = &*private_key.cast::<[u8; 4032]>();
     let mu = &*mu.cast::<[u8; 64]>();
     let signature = &mut *signature.cast::<[u8; 3309]>();
-    MlDsa65::sign_external_mu_deterministic(private_key, mu, signature);
+    MlDsa65::sign_deterministic_external_mu(private_key, mu, signature);
     0
 }
 
@@ -1244,7 +1244,7 @@ pub unsafe extern "C" fn stedy_ml_dsa_87_sign_external_mu(
 
 #[cfg(feature = "hazmat")]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn stedy_ml_dsa_87_sign_external_mu_deterministic(
+pub unsafe extern "C" fn stedy_ml_dsa_87_sign_deterministic_external_mu(
     private_key: *const u8,
     mu: *const u8,
     signature: *mut u8,
@@ -1252,6 +1252,6 @@ pub unsafe extern "C" fn stedy_ml_dsa_87_sign_external_mu_deterministic(
     let private_key = &*private_key.cast::<[u8; 4896]>();
     let mu = &*mu.cast::<[u8; 64]>();
     let signature = &mut *signature.cast::<[u8; 4627]>();
-    MlDsa87::sign_external_mu_deterministic(private_key, mu, signature);
+    MlDsa87::sign_deterministic_external_mu(private_key, mu, signature);
     0
 }

@@ -3,10 +3,10 @@
 #[cfg(feature = "aes")]
 mod aes_ctr_rng;
 mod chacha20_rng;
-#[cfg(feature = "hazmat")]
-mod fixed_rng;
 mod hmac_drbg;
 mod stream_cipher_rng;
+#[cfg(all(feature = "hazmat", any(test, stedy_wycheproof)))]
+mod test_vector_rng;
 
 pub(crate) use stream_cipher_rng::StreamCipherRng;
 
@@ -15,6 +15,6 @@ pub use {chacha20_rng::*, hmac_drbg::*};
 #[cfg(feature = "aes")]
 pub use aes_ctr_rng::*;
 
-#[cfg(feature = "hazmat")]
+#[cfg(all(feature = "hazmat", any(test, stedy_wycheproof)))]
 #[doc(hidden)]
-pub use fixed_rng::FixedRng;
+pub use test_vector_rng::TestVectorRng;

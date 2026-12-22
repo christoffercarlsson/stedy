@@ -41,7 +41,7 @@ jobs:
       - run: cargo test --target ${{ matrix.target }} --all-features --release
       - run: cargo test --target ${{ matrix.target }} --all-features --release
         env:
-          RUSTFLAGS: -C target-feature=${{ matrix.aes }}
+          RUSTFLAGS: --cfg stedy_wycheproof -C target-feature=${{ matrix.aes }}
 
   build:
     name: build / ${{ matrix.target }} ${{ matrix.flags }}
@@ -152,7 +152,7 @@ jobs:
       - run: rustup update stable --no-self-update && rustup default stable
       - run: cargo test --test wycheproof --release ${{ matrix.flags }} -- --nocapture
         env:
-          RUSTFLAGS: ${{ matrix.rustflags }}
+          RUSTFLAGS: --cfg stedy_wycheproof ${{ matrix.rustflags }}
 
   msrv:
     name: msrv
@@ -213,7 +213,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ${{ matrix.apt }}
       - run: cargo clippy --all-targets ${{ matrix.target && format('--target {0}', matrix.target) || '' }} ${{ matrix.flags }} -- -D warnings
         env:
-          RUSTFLAGS: ${{ matrix.rustflags }}
+          RUSTFLAGS: --cfg stedy_wycheproof ${{ matrix.rustflags }}
 
   package:
     name: package

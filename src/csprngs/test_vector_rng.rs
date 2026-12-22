@@ -4,9 +4,9 @@ use crate::{
     traits::{CryptoRng, Sealed},
 };
 
-pub struct FixedRng<'a>(&'a [u8]);
+pub struct TestVectorRng<'a>(&'a [u8]);
 
-impl FixedRng<'_> {
+impl TestVectorRng<'_> {
     pub fn fill(&mut self, bytes: &mut [u8]) -> Result<(), Error> {
         let Some((head, tail)) = self.0.split_at_checked(bytes.len()) else {
             wipe(bytes);
@@ -18,15 +18,15 @@ impl FixedRng<'_> {
     }
 }
 
-impl<'a> From<&'a [u8]> for FixedRng<'a> {
+impl<'a> From<&'a [u8]> for TestVectorRng<'a> {
     fn from(bytes: &'a [u8]) -> Self {
         Self(bytes)
     }
 }
 
-impl Sealed for FixedRng<'_> {}
+impl Sealed for TestVectorRng<'_> {}
 
-impl CryptoRng for FixedRng<'_> {
+impl CryptoRng for TestVectorRng<'_> {
     fn fill(&mut self, bytes: &mut [u8]) -> Result<(), Error> {
         self.fill(bytes)
     }
@@ -39,7 +39,7 @@ mod tests {
     #[test]
     fn test_fill() {
         let seed = [1, 2, 3, 4, 5];
-        let mut rng = FixedRng::from(seed.as_ref());
+        let mut rng = TestVectorRng::from(seed.as_ref());
         let mut output = [0u8; 2];
         rng.fill(&mut output).unwrap();
         assert_eq!(output, [1, 2]);

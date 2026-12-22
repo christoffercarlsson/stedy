@@ -312,7 +312,7 @@ pub unsafe extern "C" fn stedy_pbkdf2_sha256(
     password_size: usize,
     salt: *const u8,
     salt_size: usize,
-    iterations: usize,
+    iterations: u32,
     output: *mut u8,
     output_size: usize,
 ) -> c_int {
@@ -346,7 +346,7 @@ pub unsafe extern "C" fn stedy_pbkdf2_sha384(
     password_size: usize,
     salt: *const u8,
     salt_size: usize,
-    iterations: usize,
+    iterations: u32,
     output: *mut u8,
     output_size: usize,
 ) -> c_int {
@@ -380,7 +380,7 @@ pub unsafe extern "C" fn stedy_pbkdf2_sha512(
     password_size: usize,
     salt: *const u8,
     salt_size: usize,
-    iterations: usize,
+    iterations: u32,
     output: *mut u8,
     output_size: usize,
 ) -> c_int {
@@ -414,7 +414,7 @@ pub unsafe extern "C" fn stedy_pbkdf2_sha3_224(
     password_size: usize,
     salt: *const u8,
     salt_size: usize,
-    iterations: usize,
+    iterations: u32,
     output: *mut u8,
     output_size: usize,
 ) -> c_int {
@@ -450,7 +450,7 @@ pub unsafe extern "C" fn stedy_pbkdf2_sha3_256(
     password_size: usize,
     salt: *const u8,
     salt_size: usize,
-    iterations: usize,
+    iterations: u32,
     output: *mut u8,
     output_size: usize,
 ) -> c_int {
@@ -486,7 +486,7 @@ pub unsafe extern "C" fn stedy_pbkdf2_sha3_384(
     password_size: usize,
     salt: *const u8,
     salt_size: usize,
-    iterations: usize,
+    iterations: u32,
     output: *mut u8,
     output_size: usize,
 ) -> c_int {
@@ -522,7 +522,7 @@ pub unsafe extern "C" fn stedy_pbkdf2_sha3_512(
     password_size: usize,
     salt: *const u8,
     salt_size: usize,
-    iterations: usize,
+    iterations: u32,
     output: *mut u8,
     output_size: usize,
 ) -> c_int {
@@ -732,7 +732,7 @@ pub unsafe extern "C" fn stedy_pbkdf2_sha1(
     password_size: usize,
     salt: *const u8,
     salt_size: usize,
-    iterations: usize,
+    iterations: u32,
     output: *mut u8,
     output_size: usize,
 ) -> c_int {

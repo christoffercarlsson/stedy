@@ -59,26 +59,6 @@ impl Salsa20 {
     }
 }
 
-impl From<&[u8; 32]> for Salsa20 {
-    fn from(key: &[u8; 32]) -> Self {
-        Self::new(key, &[0u8; 8])
-    }
-}
-
-impl From<&[u8; 44]> for Salsa20 {
-    fn from(seed: &[u8; 44]) -> Self {
-        let (key, remaining) = seed.split_at(32);
-        let (nonce, counter) = remaining.split_at(8);
-        let key = <&[u8; 32]>::try_from(key).expect("Salsa20 key fits within the seed");
-        let nonce = <&[u8; 8]>::try_from(nonce).expect("Salsa20 nonce fits within the seed");
-        let counter = <&[u8; 4]>::try_from(counter).expect("Salsa20 counter fits within the seed");
-        let counter = u32::from_le_bytes(*counter);
-        let mut cipher = Self::new(key, nonce);
-        cipher.seek(counter);
-        cipher
-    }
-}
-
 pub struct XSalsa20 {
     inner: Salsa20,
 }
@@ -105,26 +85,6 @@ impl XSalsa20 {
     }
 }
 
-impl From<&[u8; 32]> for XSalsa20 {
-    fn from(key: &[u8; 32]) -> Self {
-        Self::new(key, &[0u8; 24])
-    }
-}
-
-impl From<&[u8; 60]> for XSalsa20 {
-    fn from(seed: &[u8; 60]) -> Self {
-        let (key, remaining) = seed.split_at(32);
-        let (nonce, counter) = remaining.split_at(24);
-        let key = <&[u8; 32]>::try_from(key).expect("XSalsa20 key fits within the seed");
-        let nonce = <&[u8; 24]>::try_from(nonce).expect("XSalsa20 nonce fits within the seed");
-        let counter = <&[u8; 4]>::try_from(counter).expect("XSalsa20 counter fits within the seed");
-        let counter = u32::from_le_bytes(*counter);
-        let mut cipher = Self::new(key, nonce);
-        cipher.seek(counter);
-        cipher
-    }
-}
-
 impl StreamCipher for Salsa20 {
     const KEY_SIZE: usize = 32;
     const NONCE_SIZE: usize = 8;
@@ -147,7 +107,15 @@ impl SeekableStreamCipher for Salsa20 {
     type Seed = [u8; Self::SEED_SIZE];
 
     fn seed(seed: &Self::Seed) -> Self {
-        Self::from(seed)
+        let (key, remaining) = seed.split_at(32);
+        let (nonce, counter) = remaining.split_at(8);
+        let key = <&[u8; 32]>::try_from(key).expect("Salsa20 key fits within the seed");
+        let nonce = <&[u8; 8]>::try_from(nonce).expect("Salsa20 nonce fits within the seed");
+        let counter = <&[u8; 4]>::try_from(counter).expect("Salsa20 counter fits within the seed");
+        let counter = u32::from_le_bytes(*counter);
+        let mut cipher = Self::new(key, nonce);
+        cipher.seek(counter);
+        cipher
     }
 
     fn seek(&mut self, counter: u32) {
@@ -281,7 +249,15 @@ impl SeekableStreamCipher for XSalsa20 {
     type Seed = [u8; Self::SEED_SIZE];
 
     fn seed(seed: &Self::Seed) -> Self {
-        Self::from(seed)
+        let (key, remaining) = seed.split_at(32);
+        let (nonce, counter) = remaining.split_at(24);
+        let key = <&[u8; 32]>::try_from(key).expect("XSalsa20 key fits within the seed");
+        let nonce = <&[u8; 24]>::try_from(nonce).expect("XSalsa20 nonce fits within the seed");
+        let counter = <&[u8; 4]>::try_from(counter).expect("XSalsa20 counter fits within the seed");
+        let counter = u32::from_le_bytes(*counter);
+        let mut cipher = Self::new(key, nonce);
+        cipher.seek(counter);
+        cipher
     }
 
     fn seek(&mut self, counter: u32) {

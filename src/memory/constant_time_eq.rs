@@ -1,9 +1,7 @@
-use crate::constant_time::{Choice, Cmov};
+use crate::constant_time::Choice;
 
-pub fn constant_time_eq<T>(a: &[T], b: &[T]) -> bool
-where
-    T: Cmov,
-{
+#[must_use]
+pub fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     Choice::eq_slice(a, b).to_bool()
 }
 
@@ -20,8 +18,5 @@ mod tests {
         assert!(!constant_time_eq(&a, &c));
         assert!(!constant_time_eq(&b, &c));
         assert!(!constant_time_eq(&a[..15], &b));
-        assert!(constant_time_eq(&[u64::MAX, 1], &[u64::MAX, 1]));
-        assert!(!constant_time_eq(&[u64::MAX, 1], &[u64::MAX, 2]));
-        assert!(!constant_time_eq(&[-1i32], &[1]));
     }
 }

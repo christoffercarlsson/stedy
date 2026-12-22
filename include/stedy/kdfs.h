@@ -44,34 +44,37 @@ int stedy_hkdf_sha3_512(const uint8_t *ikm, size_t ikm_size,
 
 int stedy_pbkdf2_sha256(const uint8_t *password, size_t password_size,
                         const uint8_t *salt, size_t salt_size,
-                        size_t iterations, uint8_t *output, size_t output_size);
+                        uint32_t iterations, uint8_t *output,
+                        size_t output_size);
 
 int stedy_pbkdf2_sha384(const uint8_t *password, size_t password_size,
                         const uint8_t *salt, size_t salt_size,
-                        size_t iterations, uint8_t *output, size_t output_size);
+                        uint32_t iterations, uint8_t *output,
+                        size_t output_size);
 
 int stedy_pbkdf2_sha512(const uint8_t *password, size_t password_size,
                         const uint8_t *salt, size_t salt_size,
-                        size_t iterations, uint8_t *output, size_t output_size);
+                        uint32_t iterations, uint8_t *output,
+                        size_t output_size);
 
 int stedy_pbkdf2_sha3_224(const uint8_t *password, size_t password_size,
                           const uint8_t *salt, size_t salt_size,
-                          size_t iterations, uint8_t *output,
+                          uint32_t iterations, uint8_t *output,
                           size_t output_size);
 
 int stedy_pbkdf2_sha3_256(const uint8_t *password, size_t password_size,
                           const uint8_t *salt, size_t salt_size,
-                          size_t iterations, uint8_t *output,
+                          uint32_t iterations, uint8_t *output,
                           size_t output_size);
 
 int stedy_pbkdf2_sha3_384(const uint8_t *password, size_t password_size,
                           const uint8_t *salt, size_t salt_size,
-                          size_t iterations, uint8_t *output,
+                          uint32_t iterations, uint8_t *output,
                           size_t output_size);
 
 int stedy_pbkdf2_sha3_512(const uint8_t *password, size_t password_size,
                           const uint8_t *salt, size_t salt_size,
-                          size_t iterations, uint8_t *output,
+                          uint32_t iterations, uint8_t *output,
                           size_t output_size);
 
 #ifdef STEDY_ARGON2
@@ -120,8 +123,8 @@ int stedy_hkdf_sha1(const uint8_t *ikm, size_t ikm_size, const uint8_t *salt,
                     uint8_t *output, size_t output_size);
 
 int stedy_pbkdf2_sha1(const uint8_t *password, size_t password_size,
-                      const uint8_t *salt, size_t salt_size, size_t iterations,
-                      uint8_t *output, size_t output_size);
+                      const uint8_t *salt, size_t salt_size,
+                      uint32_t iterations, uint8_t *output, size_t output_size);
 
 #endif
 

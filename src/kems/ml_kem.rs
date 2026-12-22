@@ -1384,7 +1384,7 @@ mod tests {
     #[cfg(feature = "hazmat")]
     #[test]
     fn test_ml_kem_wipes_secrets_on_rng_error() {
-        let mut rng = crate::csprngs::FixedRng::from([0u8; 16].as_ref());
+        let mut rng = crate::csprngs::TestVectorRng::from([0u8; 16].as_ref());
         let mut private_key = [0xffu8; 2400];
         let mut public_key = [0u8; 1184];
         assert_eq!(
@@ -1396,7 +1396,7 @@ mod tests {
         MlKem768::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
         let mut shared_secret = [0xffu8; 32];
         let mut ciphertext = [0u8; 1088];
-        let mut empty = crate::csprngs::FixedRng::from([0u8; 16].as_ref());
+        let mut empty = crate::csprngs::TestVectorRng::from([0u8; 16].as_ref());
         assert_eq!(
             MlKem768::encapsulate(&public_key, &mut empty, &mut shared_secret, &mut ciphertext),
             Err(Error::LimitExceeded)

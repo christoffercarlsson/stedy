@@ -293,7 +293,7 @@ mod tests {
     #[cfg(feature = "hazmat")]
     #[test]
     fn test_chacha20poly1305_wipes_key_on_error() {
-        let mut rng = crate::csprngs::FixedRng::from([0u8; 16].as_ref());
+        let mut rng = crate::csprngs::TestVectorRng::from([0u8; 16].as_ref());
         let mut key = [0xffu8; 32];
         assert_eq!(
             ChaCha20Poly1305::generate_key(&mut rng, &mut key),

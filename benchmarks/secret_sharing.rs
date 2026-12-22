@@ -15,8 +15,8 @@ pub fn bench(c: &mut Criterion) {
         let mut output = [0u8; 108];
         b.iter(|| {
             Shamir::split::<2, 3>(
-                black_box(&mut rng),
                 black_box(&secret),
+                black_box(&mut rng),
                 black_box(&mut output),
             )
             .map(|shares| shares.len())
@@ -25,7 +25,7 @@ pub fn bench(c: &mut Criterion) {
 
     c.bench_function("shamir_combine", |b| {
         let mut output = [0u8; 108];
-        let [first, second, _] = Shamir::split::<2, 3>(&mut rng, &secret, &mut output).unwrap();
+        let [first, second, _] = Shamir::split::<2, 3>(&secret, &mut rng, &mut output).unwrap();
         let mut combined = [0u8; 32];
         b.iter(|| Shamir::combine([first, second], black_box(&mut combined)).map(<[u8]>::len));
     });

@@ -120,7 +120,7 @@ config:
 	@echo "$(FFI_CONFIG)"
 
 docs:
-	@RUSTDOCFLAGS="--cfg docsrs" cargo +nightly doc --quiet --features docs
+	@RUSTDOCFLAGS="--cfg docsrs" cargo +nightly doc --quiet --all-features
 	@echo "$${CARGO_TARGET_DIR:-target}/doc/$(CRATE)/index.html"
 
 ffi:

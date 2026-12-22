@@ -25,7 +25,7 @@ static void test_shamir(void) {
   const uint8_t *all[STEDY_SHAMIR_MAX_SHARES];
   size_t i;
   assert(stedy_csprng_fill(&csprng, secret, sizeof secret) == STEDY_OK);
-  assert(stedy_shamir_split(&csprng, 3, 5, secret, sizeof secret, output,
+  assert(stedy_shamir_split(3, 5, secret, sizeof secret, &csprng, output,
                             sizeof output) == STEDY_OK);
   chosen[0] = output;
   chosen[1] = output + ((size_t)2 * SHARE_SIZE);
@@ -33,9 +33,9 @@ static void test_shamir(void) {
   assert(stedy_shamir_combine(chosen, SHARE_SIZE, 3, recovered,
                               sizeof recovered) == STEDY_OK);
   assert(memcmp(recovered, secret, sizeof secret) == 0);
-  assert(stedy_shamir_split(&csprng, STEDY_SHAMIR_MAX_SHARES,
-                            STEDY_SHAMIR_MAX_SHARES, secret, sizeof secret,
-                            large, sizeof large) == STEDY_OK);
+  assert(stedy_shamir_split(STEDY_SHAMIR_MAX_SHARES, STEDY_SHAMIR_MAX_SHARES,
+                            secret, sizeof secret, &csprng, large,
+                            sizeof large) == STEDY_OK);
   for (i = 0; i < STEDY_SHAMIR_MAX_SHARES; i++) {
     all[i] = large + (i * SHARE_SIZE);
   }

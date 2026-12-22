@@ -198,7 +198,7 @@ static void test_ml_dsa_44(void) {
     assert(stedy_shake256_finalize(&state, mu, sizeof mu) == STEDY_OK);
     assert(stedy_ml_dsa_44_sign_deterministic(
                private_key, message, sizeof message, signature) == STEDY_OK);
-    assert(stedy_ml_dsa_44_sign_external_mu_deterministic(
+    assert(stedy_ml_dsa_44_sign_deterministic_external_mu(
                private_key, mu, other_signature) == STEDY_OK);
     assert(memcmp(signature, other_signature, sizeof signature) == 0);
     assert(stedy_ml_dsa_44_sign_external_mu(private_key, mu, &csprng,
@@ -267,7 +267,7 @@ static void test_ml_dsa_65(void) {
     assert(stedy_shake256_finalize(&state, mu, sizeof mu) == STEDY_OK);
     assert(stedy_ml_dsa_65_sign_deterministic(
                private_key, message, sizeof message, signature) == STEDY_OK);
-    assert(stedy_ml_dsa_65_sign_external_mu_deterministic(
+    assert(stedy_ml_dsa_65_sign_deterministic_external_mu(
                private_key, mu, other_signature) == STEDY_OK);
     assert(memcmp(signature, other_signature, sizeof signature) == 0);
     assert(stedy_ml_dsa_65_sign_external_mu(private_key, mu, &csprng,
@@ -336,7 +336,7 @@ static void test_ml_dsa_87(void) {
     assert(stedy_shake256_finalize(&state, mu, sizeof mu) == STEDY_OK);
     assert(stedy_ml_dsa_87_sign_deterministic(
                private_key, message, sizeof message, signature) == STEDY_OK);
-    assert(stedy_ml_dsa_87_sign_external_mu_deterministic(
+    assert(stedy_ml_dsa_87_sign_deterministic_external_mu(
                private_key, mu, other_signature) == STEDY_OK);
     assert(memcmp(signature, other_signature, sizeof signature) == 0);
     assert(stedy_ml_dsa_87_sign_external_mu(private_key, mu, &csprng,
