@@ -6,6 +6,8 @@
 
 #include "test.h"
 
+#ifdef STEDY_SECRET_SHARING
+
 #define SECRET_SIZE 32
 #define SHARE_SIZE STEDY_SHAMIR_SHARE_SIZE(SECRET_SIZE)
 
@@ -39,10 +41,14 @@ static void test_shamir(void) {
   assert(memcmp(recovered, secret, sizeof secret) == 0);
 }
 
+#endif
+
 int main(void) {
+#ifdef STEDY_SECRET_SHARING
   uint8_t seed[STEDY_CSPRNG_SEED_SIZE];
   memset(seed, 1, sizeof seed);
   assert(stedy_csprng_from(seed, &csprng) == STEDY_OK);
   test_shamir();
+#endif
   return 0;
 }

@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "config.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -72,6 +74,8 @@ int stedy_pbkdf2_sha3_512(const uint8_t *password, size_t password_size,
                           size_t iterations, uint8_t *output,
                           size_t output_size);
 
+#ifdef STEDY_ARGON2
+
 #define STEDY_ARGON2D 0
 #define STEDY_ARGON2I 1
 #define STEDY_ARGON2ID 2
@@ -105,6 +109,8 @@ int stedy_argon2(const stedy_argon2_params *params, const uint8_t *password,
                  const uint8_t *secret, size_t secret_size,
                  const uint8_t *associated_data, size_t associated_data_size,
                  uint8_t *output, size_t output_size);
+#endif
+
 #endif
 
 #ifdef STEDY_HAZMAT

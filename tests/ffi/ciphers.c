@@ -141,6 +141,7 @@ static void test_xsalsa20(void) {
   assert(memcmp(data, plain, 70) == 0);
 }
 
+#ifdef STEDY_AES
 static void test_aes128_ctr(void) {
   uint8_t expected[150];
   uint8_t data[150];
@@ -202,6 +203,7 @@ static void test_aes256_ctr(void) {
   assert(stedy_aes256_ctr_apply_keystream(&state, data, 70) == STEDY_OK);
   assert(memcmp(data, plain, 70) == 0);
 }
+#endif
 
 #endif
 
@@ -211,10 +213,12 @@ int main(void) {
   test_xchacha20();
   test_salsa20();
   test_xsalsa20();
+#ifdef STEDY_AES
   test_aes128_ctr();
   test_aes256_ctr();
   (void)stedy_aes128_ctr_is_accelerated();
   (void)stedy_aes256_ctr_is_accelerated();
+#endif
 #endif
   return 0;
 }

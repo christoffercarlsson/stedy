@@ -5,6 +5,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "config.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -75,6 +77,8 @@ int stedy_xsalsa20_apply_keystream(stedy_xsalsa20_state *state, uint8_t *data,
 
 int stedy_xsalsa20_seek(stedy_xsalsa20_state *state, uint32_t counter);
 
+#ifdef STEDY_AES
+
 #define STEDY_AES128_CTR_KEY_SIZE 16
 #define STEDY_AES128_CTR_NONCE_SIZE 12
 
@@ -110,6 +114,8 @@ int stedy_aes256_ctr_apply_keystream(stedy_aes256_ctr_state *state,
                                      uint8_t *data, size_t data_size);
 
 int stedy_aes256_ctr_seek(stedy_aes256_ctr_state *state, uint32_t counter);
+
+#endif
 
 #endif
 

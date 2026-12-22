@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "config.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -22,6 +24,8 @@ int stedy_csprng_fill(stedy_csprng *csprng, uint8_t *bytes, size_t bytes_size);
 int stedy_csprng_next_u32(stedy_csprng *csprng, uint32_t *value);
 
 int stedy_csprng_next_u64(stedy_csprng *csprng, uint64_t *value);
+
+#ifdef STEDY_AES
 
 #define STEDY_AES128_CTR_CSPRNG_SEED_SIZE 64
 
@@ -60,6 +64,8 @@ int stedy_aes256_ctr_csprng_next_u32(stedy_aes256_ctr_csprng *csprng,
 
 int stedy_aes256_ctr_csprng_next_u64(stedy_aes256_ctr_csprng *csprng,
                                      uint64_t *value);
+
+#endif
 
 #define STEDY_HMAC_DRBG_SHA256_SEED_SIZE 32
 

@@ -24,6 +24,7 @@ static void test_csprng(void) {
   assert(stedy_csprng_next_u64(&csprng, &b) == STEDY_OK);
 }
 
+#ifdef STEDY_AES
 static void test_aes128_ctr_csprng(void) {
   uint8_t expected[32];
   uint8_t seed[STEDY_AES128_CTR_CSPRNG_SEED_SIZE];
@@ -67,6 +68,7 @@ static void test_aes256_ctr_csprng(void) {
   assert(stedy_aes256_ctr_csprng_next_u32(&csprng, &a) == STEDY_OK);
   assert(stedy_aes256_ctr_csprng_next_u64(&csprng, &b) == STEDY_OK);
 }
+#endif
 
 static void test_hmac_drbg_sha256(void) {
   uint8_t expected[32];
@@ -154,8 +156,10 @@ static void test_hmac_drbg_sha512(void) {
 
 int main(void) {
   test_csprng();
+#ifdef STEDY_AES
   test_aes128_ctr_csprng();
   test_aes256_ctr_csprng();
+#endif
   test_hmac_drbg_sha256();
   test_hmac_drbg_sha384();
   test_hmac_drbg_sha512();

@@ -66,6 +66,7 @@ static void test_xsalsa20poly1305(void) {
   assert(memcmp(message, plaintext, sizeof message) == 0);
 }
 
+#ifdef STEDY_AES
 static void test_aes128_gcm(void) {
   uint8_t key[STEDY_AES128_GCM_KEY_SIZE];
   uint8_t nonce[STEDY_AES128_GCM_NONCE_SIZE];
@@ -101,6 +102,7 @@ static void test_aes256_gcm(void) {
   assert(memcmp(message, plaintext, sizeof message) == 0);
   (void)stedy_aes256_gcm_is_accelerated();
 }
+#endif
 
 int main(void) {
   uint8_t seed[STEDY_CSPRNG_SEED_SIZE];
@@ -109,7 +111,9 @@ int main(void) {
   test_chacha20poly1305();
   test_xchacha20poly1305();
   test_xsalsa20poly1305();
+#ifdef STEDY_AES
   test_aes128_gcm();
   test_aes256_gcm();
+#endif
   return 0;
 }

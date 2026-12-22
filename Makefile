@@ -1,4 +1,4 @@
-.PHONY: bench cctv clean docs ffi install test uninstall wycheproof
+.PHONY: bench cctv clean config docs ffi install test uninstall wycheproof
 
 CRATE := $(shell awk -F'"' '/^\[package\]/ { p = 1 } p && /^name = / { print $$2; exit }' Cargo.toml | tr - _)
 
@@ -20,26 +20,27 @@ FFI_CFLAGS ?= -std=c99 -Wall -Wextra -Werror -pedantic
 FFI_CXXFLAGS ?= -std=c++11 -Wall -Wextra -Werror -pedantic
 FFI_DIR := $(CURDIR)/target/$(FFI_TARGET)/ffi
 FFI_LIB := $(FFI_DIR)/libstedy.a
+FFI_CONFIG := $(FFI_DIR)/config.h
 FFI_HEADERS := $(wildcard include/stedy/*.h)
 FFI_TESTS := $(wildcard tests/ffi/*.c)
 
 ifneq ($(findstring std,$(FFI_FEATURES)),)
 FFI_BUILD_STD := std,panic_abort
 FFI_CFG := --cfg stedy_ffi
-FFI_DEFINES := -DSTEDY_STD
 FFI_LIBS := -lpthread -ldl -lm
 else
 FFI_BUILD_STD := core
 FFI_CFG := --cfg stedy_ffi --cfg stedy_ffi_panic_handler
 endif
-ifneq ($(findstring hazmat,$(FFI_FEATURES)),)
-FFI_DEFINES += -DSTEDY_HAZMAT
-endif
 FFI_BUILD = RUSTFLAGS="$(FFI_CFG) $(FFI_RUSTFLAGS)" cargo +nightly rustc --quiet --lib \
 	-Z build-std=$(FFI_BUILD_STD) --profile ffi --target $(FFI_TARGET) \
 	--features "$(FFI_FEATURES)" --crate-type staticlib
-FFI_TEST_CC := $(CC) $(FFI_CFLAGS) $(FFI_DEFINES) -Iinclude
-FFI_TEST_CXX := $(CXX) $(FFI_CXXFLAGS) $(FFI_DEFINES) -Iinclude
+FFI_WRITE_CONFIG = mkdir -p $(FFI_DIR) && { \
+	echo "\#ifndef STEDY_CONFIG_H"; echo "\#define STEDY_CONFIG_H"; echo; \
+	echo "$(FFI_FEATURES)" | tr ',a-z' '\nA-Z' | sed -n 's/^./\#define STEDY_&/p'; \
+	echo; echo "\#endif"; } > $(FFI_CONFIG)
+FFI_TEST_CC := $(CC) $(FFI_CFLAGS) -Iinclude -I$(FFI_DIR)
+FFI_TEST_CXX := $(CXX) $(FFI_CXXFLAGS) -Iinclude -I$(FFI_DIR)
 
 CCTV_REF := main
 CCTV_URL := https://raw.githubusercontent.com/C2SP/CCTV/$(CCTV_REF)
@@ -112,22 +113,29 @@ cctv:
 clean:
 	@cargo clean --quiet
 
+config:
+	@$(FFI_WRITE_CONFIG)
+	@echo "$(FFI_CONFIG)"
+
 docs:
 	@RUSTDOCFLAGS="--cfg docsrs" cargo +nightly doc --quiet --features docs
 	@echo "$${CARGO_TARGET_DIR:-target}/doc/$(CRATE)/index.html"
 
 ffi:
 	@$(FFI_BUILD)
+	@$(FFI_WRITE_CONFIG)
 	@echo "$(FFI_LIB)"
+	@echo "$(FFI_CONFIG)"
 
 install: ffi
 	@install -d $(DESTDIR)$(LIBDIR) $(DESTDIR)$(INCLUDEDIR)/stedy
 	@install -m 644 $(FFI_LIB) $(DESTDIR)$(LIBDIR)
-	@install -m 644 $(FFI_HEADERS) $(DESTDIR)$(INCLUDEDIR)/stedy
+	@install -m 644 $(FFI_HEADERS) $(FFI_CONFIG) $(DESTDIR)$(INCLUDEDIR)/stedy
 
 test:
 	@cargo test --quiet --all-features
 	@$(FFI_BUILD)
+	@$(FFI_WRITE_CONFIG)
 	@for header in $(FFI_HEADERS); do \
 		$(FFI_TEST_CXX) -fsyntax-only -x c++ $$header || exit 1; \
 	done

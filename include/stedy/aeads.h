@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "config.h"
 #include "csprngs.h"
 
 #ifdef __cplusplus
@@ -81,6 +82,8 @@ int stedy_xsalsa20poly1305_generate_nonce(
 int stedy_xsalsa20poly1305_increment_nonce(
     uint8_t nonce[STEDY_XSALSA20POLY1305_NONCE_SIZE]);
 
+#ifdef STEDY_AES
+
 #define STEDY_AES128_GCM_KEY_SIZE 16
 #define STEDY_AES128_GCM_NONCE_SIZE 12
 #define STEDY_AES128_GCM_TAG_SIZE 16
@@ -128,6 +131,8 @@ int stedy_aes256_gcm_generate_key(stedy_csprng *csprng,
 
 int stedy_aes256_gcm_increment_nonce(
     uint8_t nonce[STEDY_AES256_GCM_NONCE_SIZE]);
+
+#endif
 
 #ifdef __cplusplus
 }

@@ -180,6 +180,7 @@ static void test_pbkdf2_sha3_512(void) {
   assert(memcmp(output, expected, sizeof output) == 0);
 }
 
+#ifdef STEDY_ARGON2
 static void test_argon2(void) {
   uint8_t expected[3][32];
   static stedy_argon2_block memory[32];
@@ -221,6 +222,7 @@ static void test_argon2(void) {
   assert(memcmp(expected[STEDY_ARGON2I], expected[STEDY_ARGON2ID],
                 sizeof expected[0]) != 0);
 }
+#endif
 
 #ifdef STEDY_HAZMAT
 static void test_hkdf_sha1(void) {
@@ -262,7 +264,9 @@ int main(void) {
   test_pbkdf2_sha3_256();
   test_pbkdf2_sha3_384();
   test_pbkdf2_sha3_512();
+#ifdef STEDY_ARGON2
   test_argon2();
+#endif
 #ifdef STEDY_HAZMAT
   test_hkdf_sha1();
   test_pbkdf2_sha1();
