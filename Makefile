@@ -41,6 +41,8 @@ FFI_WRITE_CONFIG = mkdir -p $(FFI_DIR) && { \
 	echo; echo "\#endif"; } > $(FFI_CONFIG)
 FFI_TEST_CC := $(CC) $(FFI_CFLAGS) -Iinclude -I$(FFI_DIR)
 FFI_TEST_CXX := $(CXX) $(FFI_CXXFLAGS) -Iinclude -I$(FFI_DIR)
+FFI_TEST_RESULT = if [ -t 1 ]; then printf 'test result: \033[$(1)m%s\033[0m. %s\n' $(2) $(3); \
+	else printf 'test result: %s. %s\n' $(2) $(3); fi
 
 CCTV_REF := main
 CCTV_URL := https://raw.githubusercontent.com/C2SP/CCTV/$(CCTV_REF)
@@ -134,16 +136,19 @@ install: ffi
 
 test:
 	@cargo test --quiet --all-features
+	@printf 'running FFI tests\n\n'
 	@$(FFI_BUILD)
 	@$(FFI_WRITE_CONFIG)
 	@for header in $(FFI_HEADERS); do \
-		$(FFI_TEST_CXX) -fsyntax-only -x c++ $$header || exit 1; \
+		$(FFI_TEST_CXX) -fsyntax-only -x c++ $$header || \
+			{ $(call FFI_TEST_RESULT,31,FAILED,$$header); exit 1; }; \
 	done
 	@for test in $(FFI_TESTS); do \
 		binary=$(FFI_DIR)/$$(basename $$test .c); \
-		$(FFI_TEST_CC) -o $$binary $$test $(FFI_LIB) $(FFI_LIBS) && $$binary || exit 1; \
+		$(FFI_TEST_CC) -o $$binary $$test $(FFI_LIB) $(FFI_LIBS) && $$binary || \
+			{ $(call FFI_TEST_RESULT,31,FAILED,$$test); exit 1; }; \
 	done
-	@echo "tests/ffi: $(words $(FFI_TESTS)) programs passed"
+	@$(call FFI_TEST_RESULT,32,ok,"$(words $(FFI_TESTS)) programs passed")
 
 uninstall:
 	@rm -f $(DESTDIR)$(LIBDIR)/libstedy.a
