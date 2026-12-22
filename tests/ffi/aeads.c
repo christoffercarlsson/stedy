@@ -1,10 +1,12 @@
+#undef NDEBUG
+
 #include <stedy/aeads.h>
 #include <stedy/csprngs.h>
 #include <stedy/error.h>
 
+#include <assert.h>
+#include <stdint.h>
 #include <string.h>
-
-#include "test.h"
 
 static const uint8_t plaintext[] =
     "The quick brown fox jumps over the lazy dog";

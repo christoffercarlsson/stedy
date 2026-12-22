@@ -1,10 +1,12 @@
+#undef NDEBUG
+
 #include <stedy/csprngs.h>
 #include <stedy/error.h>
 #include <stedy/kems.h>
 
+#include <assert.h>
+#include <stdint.h>
 #include <string.h>
-
-#include "test.h"
 
 static stedy_csprng csprng;
 

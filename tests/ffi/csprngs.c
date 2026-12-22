@@ -1,9 +1,11 @@
+#undef NDEBUG
+
 #include <stedy/csprngs.h>
 #include <stedy/error.h>
 
+#include <assert.h>
+#include <stdint.h>
 #include <string.h>
-
-#include "test.h"
 
 static void test_csprng(void) {
   uint8_t expected[32];

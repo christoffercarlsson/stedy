@@ -1,9 +1,12 @@
+#undef NDEBUG
+
 #include <stedy/ciphers.h>
 #include <stedy/error.h>
 
+#include <assert.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <string.h>
-
-#include "test.h"
 
 #ifdef STEDY_HAZMAT
 

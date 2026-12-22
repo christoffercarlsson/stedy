@@ -1,11 +1,13 @@
+#undef NDEBUG
+
 #include <stedy/csprngs.h>
 #include <stedy/error.h>
 #include <stedy/hashes.h>
 #include <stedy/signatures.h>
 
+#include <assert.h>
+#include <stdint.h>
 #include <string.h>
-
-#include "test.h"
 
 static const uint8_t message[3] = {0x61, 0x62, 0x63};
 

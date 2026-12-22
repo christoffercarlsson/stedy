@@ -1,10 +1,13 @@
+#undef NDEBUG
+
 #include <stedy/csprngs.h>
 #include <stedy/error.h>
 #include <stedy/secret_sharing.h>
 
+#include <assert.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <string.h>
-
-#include "test.h"
 
 #ifdef STEDY_SECRET_SHARING
 

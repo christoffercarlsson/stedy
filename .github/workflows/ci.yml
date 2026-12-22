@@ -97,7 +97,7 @@ jobs:
       - run: cargo test ${{ matrix.flags }}
 
   ffi:
-    name: ffi / ${{ matrix.runner }} ${{ matrix.features }}
+    name: ffi / ${{ matrix.runner }} ${{ matrix.features }} ${{ matrix.sanitizer }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -107,13 +107,20 @@ jobs:
           - { runner: ubuntu-latest, features: 'aes,argon2,secret_sharing,std' }
           - { runner: ubuntu-latest, features: 'aes,argon2,hazmat,secret_sharing' }
           - { runner: ubuntu-latest, features: 'aes,argon2,hazmat,secret_sharing,std' }
+          - { runner: ubuntu-latest, features: 'aes,argon2,hazmat,secret_sharing,std', sanitizer: address }
           - { runner: ubuntu-24.04-arm }
           - { runner: macos-latest }
     steps:
       - uses: actions/checkout@v6
       - run: rustup update stable --no-self-update && rustup default stable
       - run: rustup toolchain install nightly --profile minimal --component rust-src --no-self-update
-      - run: make test ${{ matrix.features && format('FFI_FEATURES={0}', matrix.features) || '' }}
+      - if: ${{ !matrix.sanitizer }}
+        run: make test ${{ matrix.features && format('FFI_FEATURES={0}', matrix.features) || '' }}
+      - if: ${{ matrix.sanitizer }}
+        run: >
+          make test FFI_FEATURES=${{ matrix.features }}
+          FFI_RUSTFLAGS="-Zsanitizer=${{ matrix.sanitizer }}"
+          FFI_CFLAGS="-std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=${{ matrix.sanitizer }}"
 
   ffi-embedded:
     name: ffi / ${{ matrix.target }}
@@ -168,6 +175,10 @@ jobs:
       - run: cargo doc --no-deps --all-features
         env:
           RUSTDOCFLAGS: -D warnings
+      - run: clang-format --dry-run --Werror include/stedy/*.h tests/ffi/*.c
+      - run: |
+          config=$(make config FFI_FEATURES=aes,argon2,hazmat,secret_sharing,std)
+          clang-tidy tests/ffi/*.c -- -std=c99 -Iinclude -I"$(dirname "$config")"
 
   clippy:
     name: clippy / ${{ matrix.target || 'x86_64-unknown-linux-gnu' }} ${{ matrix.flags }} ${{ matrix.rustflags }}

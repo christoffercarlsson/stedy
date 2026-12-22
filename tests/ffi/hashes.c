@@ -1,9 +1,12 @@
+#undef NDEBUG
+
 #include <stedy/error.h>
 #include <stedy/hashes.h>
 
+#include <assert.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <string.h>
-
-#include "test.h"
 
 static const uint8_t message[3] = {0x61, 0x62, 0x63};
 

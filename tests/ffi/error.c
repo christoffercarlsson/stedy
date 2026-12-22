@@ -1,6 +1,8 @@
+#undef NDEBUG
+
 #include <stedy/error.h>
 
-#include "test.h"
+#include <assert.h>
 
 int main(void) {
   assert(STEDY_OK == 0);
