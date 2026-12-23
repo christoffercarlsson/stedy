@@ -206,6 +206,19 @@ static void test_aes256_ctr(void) {
   assert(stedy_aes256_ctr_apply_keystream(&state, data, 70) == STEDY_OK);
   assert(memcmp(data, plain, 70) == 0);
 }
+
+static void test_aes_ctr_is_accelerated(void) {
+#if (defined(__aarch64__) && defined(STEDY_TARGET_FEATURE_AES)) ||              \
+    ((defined(__x86_64__) || defined(__i386__)) &&                             \
+     defined(STEDY_TARGET_FEATURE_AES) &&                                      \
+     defined(STEDY_TARGET_FEATURE_PCLMULQDQ))
+  assert(stedy_aes128_ctr_is_accelerated());
+  assert(stedy_aes256_ctr_is_accelerated());
+#else
+  assert(!stedy_aes128_ctr_is_accelerated());
+  assert(!stedy_aes256_ctr_is_accelerated());
+#endif
+}
 #endif
 
 #endif
@@ -219,8 +232,7 @@ int main(void) {
 #ifdef STEDY_AES
   test_aes128_ctr();
   test_aes256_ctr();
-  (void)stedy_aes128_ctr_is_accelerated();
-  (void)stedy_aes256_ctr_is_accelerated();
+  test_aes_ctr_is_accelerated();
 #endif
 #endif
   return 0;

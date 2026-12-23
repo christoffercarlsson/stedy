@@ -43,6 +43,70 @@ jobs:
         env:
           RUSTFLAGS: --cfg stedy_wycheproof -C target-feature=${{ matrix.aes }}
 
+  sha2:
+    name: sha2 / ${{ matrix.target }} ${{ matrix.sha2 }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            sha2: +sha,+ssse3,+sse4.1
+            cpu: sha_ni ssse3 sse4_1
+          - runner: ubuntu-latest
+            target: i686-unknown-linux-gnu
+            apt: gcc-multilib
+            sha2: +sha,+ssse3,+sse4.1
+            cpu: sha_ni ssse3 sse4_1
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            sha2: +sha2
+            cpu: sha2
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            sha2: +sha3
+            cpu: sha512 sha3
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            sha2: +sha2,+sha3
+            cpu: sha2 sha512 sha3
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+            sha2: +sha2,+sha3
+            cpu: FEAT_SHA256 FEAT_SHA512 FEAT_SHA3
+    steps:
+      - id: cpu
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            flags=$(sysctl -a | sed -n 's/^hw\.optional\.arm\.\(FEAT_[A-Z0-9_]*\): 1$/\1/p' | tr '\n' ' ')
+          else
+            flags=$(grep -m1 -E '^(flags|Features)' /proc/cpuinfo)
+          fi
+          supported=true
+          for flag in ${{ matrix.cpu }}; do
+            case " $flags " in
+              *" $flag "*) ;;
+              *) supported=false; echo "::warning::skipping: the runner CPU lacks $flag" ;;
+            esac
+          done
+          echo "supported=$supported" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v6
+      - if: steps.cpu.outputs.supported == 'true'
+        run: rustup update stable --no-self-update && rustup default stable
+      - if: steps.cpu.outputs.supported == 'true'
+        run: rustup target add ${{ matrix.target }}
+      - if: steps.cpu.outputs.supported == 'true' && matrix.apt != ''
+        run: sudo apt-get update && sudo apt-get install -y ${{ matrix.apt }}
+      - if: steps.cpu.outputs.supported == 'true'
+        run: cargo test --target ${{ matrix.target }} --all-features
+        env:
+          RUSTFLAGS: --cfg stedy_wycheproof -C target-feature=${{ matrix.sha2 }}
+      - if: steps.cpu.outputs.supported == 'true'
+        run: cargo test --target ${{ matrix.target }} --all-features --release
+        env:
+          RUSTFLAGS: --cfg stedy_wycheproof -C target-feature=${{ matrix.sha2 }}
+
   build:
     name: build / ${{ matrix.target }} ${{ matrix.flags }}
     runs-on: ubuntu-latest
@@ -196,13 +260,16 @@ jobs:
           - { flags: --features hazmat }
           - { flags: --all-features }
           - { flags: --all-features, rustflags: '-C target-feature=+aes,+pclmulqdq' }
+          - { flags: --all-features, rustflags: '-C target-feature=+sha,+ssse3,+sse4.1' }
           - { flags: --all-features, rustflags: --cfg stedy_ffi }
           - { target: i686-unknown-linux-gnu, apt: gcc-multilib, flags: --no-default-features }
           - { target: i686-unknown-linux-gnu, apt: gcc-multilib, flags: --all-features }
           - { target: i686-unknown-linux-gnu, apt: gcc-multilib, flags: --all-features, rustflags: '-C target-feature=+aes,+pclmulqdq' }
+          - { target: i686-unknown-linux-gnu, apt: gcc-multilib, flags: --all-features, rustflags: '-C target-feature=+sha,+ssse3,+sse4.1' }
           - { target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm, flags: --no-default-features }
           - { target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm, flags: --all-features }
           - { target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm, flags: --all-features, rustflags: -C target-feature=+aes }
+          - { target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm, flags: --all-features, rustflags: '-C target-feature=+sha2,+sha3' }
     steps:
       - uses: actions/checkout@v6
       - run: rustup update stable --no-self-update && rustup default stable

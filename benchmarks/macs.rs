@@ -13,7 +13,7 @@ pub fn bench(c: &mut Criterion) {
     ];
     let message = [72, 105, 32, 84, 104, 101, 114, 101];
 
-    c.bench_function("hmac_sha256", |b| {
+    c.bench_function(&crate::sha256_id("hmac_sha256"), |b| {
         b.iter(|| {
             let mut mac = Hmac::<Sha256>::new(black_box(&key));
             mac.update(black_box(&message));
@@ -23,7 +23,7 @@ pub fn bench(c: &mut Criterion) {
         });
     });
 
-    c.bench_function("hmac_sha256_verify", |b| {
+    c.bench_function(&crate::sha256_id("hmac_sha256_verify"), |b| {
         let code = [
             176, 52, 76, 97, 216, 219, 56, 83, 92, 168, 175, 206, 175, 11, 241, 43, 136, 29, 194,
             0, 201, 131, 61, 167, 38, 233, 55, 108, 46, 50, 207, 247,
@@ -35,7 +35,7 @@ pub fn bench(c: &mut Criterion) {
         });
     });
 
-    c.bench_function("hmac_sha512", |b| {
+    c.bench_function(&crate::sha512_id("hmac_sha512"), |b| {
         b.iter(|| {
             let mut mac = Hmac::<Sha512>::new(black_box(&key));
             mac.update(black_box(&message));
@@ -45,7 +45,7 @@ pub fn bench(c: &mut Criterion) {
         });
     });
 
-    c.bench_function("hmac_sha512_verify", |b| {
+    c.bench_function(&crate::sha512_id("hmac_sha512_verify"), |b| {
         let code = [
             135, 170, 124, 222, 165, 239, 97, 157, 79, 240, 180, 36, 26, 29, 108, 176, 35, 121,
             244, 226, 206, 78, 194, 120, 122, 208, 179, 5, 69, 225, 124, 222, 218, 168, 51, 183,

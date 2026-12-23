@@ -4,116 +4,38 @@ use crate::{
     traits::{HashFunction, Sealed},
 };
 
+#[cfg_attr(
+    all(
+        target_arch = "aarch64",
+        target_endian = "little",
+        target_feature = "sha3"
+    ),
+    path = "sha512/aarch64.rs"
+)]
+#[cfg_attr(
+    not(all(
+        target_arch = "aarch64",
+        target_endian = "little",
+        target_feature = "sha3"
+    )),
+    path = "sha512/soft.rs"
+)]
+mod backend;
+
 #[derive(Clone)]
-pub struct Sha512 {
+pub(super) struct Sha512Core {
     h: [u64; 8],
     block: Block<128>,
     total_size: u64,
 }
 
-impl Drop for Sha512 {
+impl Drop for Sha512Core {
     fn drop(&mut self) {
         self.h.wipe();
     }
 }
 
-impl Sha512 {
-    pub fn digest(message: &[u8], digest: &mut [u8; 64]) {
-        let mut hasher = Self::new();
-        hasher.update(message);
-        hasher.finalize_into(digest);
-    }
-
-    #[must_use]
-    pub fn new() -> Self {
-        Self {
-            h: [
-                0x6a09e667f3bcc908,
-                0xbb67ae8584caa73b,
-                0x3c6ef372fe94f82b,
-                0xa54ff53a5f1d36f1,
-                0x510e527fade682d1,
-                0x9b05688c2b3e6c1f,
-                0x1f83d9abfb41bd6b,
-                0x5be0cd19137e2179,
-            ],
-            block: Block::<128>::new(),
-            total_size: 0,
-        }
-    }
-
-    pub fn update(&mut self, message: &[u8]) {
-        if let Some((head, tail)) = self.block.blocks(message) {
-            self.process_block(&head);
-            for block in tail {
-                self.process_block(block);
-            }
-        }
-    }
-
-    pub fn finalize_into(mut self, digest: &mut [u8; 64]) {
-        self.pad();
-        for (i, dest) in digest.chunks_mut(8).take(8).enumerate() {
-            let src = self.h[i].to_be_bytes();
-            dest.copy_from_slice(&src[..dest.len()]);
-        }
-    }
-}
-
-impl Default for Sha512 {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl HashFunction for Sha512 {
-    const ID: u16 = 0x0704;
-
-    type Output = <Self as Hasher>::Output;
-
-    fn new() -> Self {
-        <Self as Hasher>::new()
-    }
-
-    fn update(&mut self, message: &[u8]) {
-        <Self as Hasher>::update(self, message);
-    }
-
-    fn finalize_into(self, digest: &mut Self::Output) {
-        <Self as Hasher>::finalize_into(self, digest);
-    }
-
-    fn digest(message: &[u8], digest: &mut Self::Output) {
-        <Self as Hasher>::digest(message, digest);
-    }
-}
-
-impl Hasher for Sha512 {
-    const BLOCK_SIZE: usize = 128;
-    const OUTPUT_SIZE: usize = 64;
-
-    type Block = [u8; Self::BLOCK_SIZE];
-
-    type Output = [u8; Self::OUTPUT_SIZE];
-
-    fn new() -> Self {
-        Self::new()
-    }
-
-    fn update(&mut self, message: &[u8]) {
-        self.update(message);
-    }
-
-    fn finalize_into(self, digest: &mut Self::Output) {
-        self.finalize_into(digest);
-    }
-
-    fn digest(message: &[u8], digest: &mut Self::Output) {
-        Self::digest(message, digest);
-    }
-}
-
-impl Sha512 {
+impl Sha512Core {
     const K: [u64; 80] = [
         0x428a2f98d728ae22,
         0x7137449123ef65cd,
@@ -197,46 +119,38 @@ impl Sha512 {
         0x6c44198c4a475817,
     ];
 
-    fn process_block(&mut self, block: &[u8]) {
-        let mut words = [0u64; 80];
-        Self::schedule(block, &mut words);
-        self.compress(&words);
-        self.total_size += block.len() as u64;
+    pub(super) const fn is_accelerated() -> bool {
+        backend::is_accelerated()
     }
 
-    fn compress(&mut self, words: &[u64]) {
-        let mut a = self.h[0];
-        let mut b = self.h[1];
-        let mut c = self.h[2];
-        let mut d = self.h[3];
-        let mut e = self.h[4];
-        let mut f = self.h[5];
-        let mut g = self.h[6];
-        let mut h = self.h[7];
-        for (i, &w) in words.iter().enumerate().take(80) {
-            let t1 = h
-                .wrapping_add(Self::big_sigma1(e))
-                .wrapping_add(Self::ch(e, f, g))
-                .wrapping_add(Self::K[i])
-                .wrapping_add(w);
-            let t2 = Self::big_sigma0(a).wrapping_add(Self::maj(a, b, c));
-            h = g;
-            g = f;
-            f = e;
-            e = d.wrapping_add(t1);
-            d = c;
-            c = b;
-            b = a;
-            a = t1.wrapping_add(t2);
+    pub(super) fn new(h: [u64; 8]) -> Self {
+        Self {
+            h,
+            block: Block::<128>::new(),
+            total_size: 0,
         }
-        self.h[0] = self.h[0].wrapping_add(a);
-        self.h[1] = self.h[1].wrapping_add(b);
-        self.h[2] = self.h[2].wrapping_add(c);
-        self.h[3] = self.h[3].wrapping_add(d);
-        self.h[4] = self.h[4].wrapping_add(e);
-        self.h[5] = self.h[5].wrapping_add(f);
-        self.h[6] = self.h[6].wrapping_add(g);
-        self.h[7] = self.h[7].wrapping_add(h);
+    }
+
+    pub(super) fn update(&mut self, message: &[u8]) {
+        if let Some((head, tail)) = self.block.blocks(message) {
+            self.process_block(&head);
+            for block in tail {
+                self.process_block(block);
+            }
+        }
+    }
+
+    pub(super) fn finalize_into(mut self, digest: &mut [u8]) {
+        self.pad();
+        let (chunks, _) = digest.as_chunks_mut::<8>();
+        for (dest, word) in chunks.iter_mut().zip(self.h) {
+            dest.copy_from_slice(&word.to_be_bytes());
+        }
+    }
+
+    fn process_block(&mut self, block: &[u8; 128]) {
+        backend::compress(&mut self.h, block);
+        self.total_size += 128;
     }
 
     fn pad(&mut self) {
@@ -252,44 +166,96 @@ impl Sha512 {
         padding[(padding_size - 16)..padding_size].copy_from_slice(&total_bits.to_be_bytes());
         self.update(&padding[..padding_size]);
     }
+}
 
-    fn small_sigma0(x: u64) -> u64 {
-        x.rotate_right(1) ^ x.rotate_right(8) ^ (x >> 7)
+#[derive(Clone)]
+pub struct Sha512(Sha512Core);
+
+impl Sha512 {
+    #[must_use]
+    pub const fn is_accelerated() -> bool {
+        Sha512Core::is_accelerated()
     }
 
-    fn small_sigma1(x: u64) -> u64 {
-        x.rotate_right(19) ^ x.rotate_right(61) ^ (x >> 6)
+    pub fn digest(message: &[u8], digest: &mut [u8; 64]) {
+        let mut hasher = Self::new();
+        hasher.update(message);
+        hasher.finalize_into(digest);
     }
 
-    fn big_sigma0(a: u64) -> u64 {
-        a.rotate_right(28) ^ a.rotate_right(34) ^ a.rotate_right(39)
+    #[must_use]
+    pub fn new() -> Self {
+        Self(Sha512Core::new([
+            0x6a09e667f3bcc908,
+            0xbb67ae8584caa73b,
+            0x3c6ef372fe94f82b,
+            0xa54ff53a5f1d36f1,
+            0x510e527fade682d1,
+            0x9b05688c2b3e6c1f,
+            0x1f83d9abfb41bd6b,
+            0x5be0cd19137e2179,
+        ]))
     }
 
-    fn big_sigma1(e: u64) -> u64 {
-        e.rotate_right(14) ^ e.rotate_right(18) ^ e.rotate_right(41)
+    pub fn update(&mut self, message: &[u8]) {
+        self.0.update(message);
     }
 
-    fn ch(x: u64, y: u64, z: u64) -> u64 {
-        (x & y) ^ (!x & z)
+    pub fn finalize_into(self, digest: &mut [u8; 64]) {
+        self.0.finalize_into(digest);
+    }
+}
+
+impl Default for Sha512 {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl HashFunction for Sha512 {
+    const ID: u16 = 0x0704;
+
+    type Output = <Self as Hasher>::Output;
+
+    fn new() -> Self {
+        <Self as Hasher>::new()
     }
 
-    fn maj(x: u64, y: u64, z: u64) -> u64 {
-        (x & y) ^ (x & z) ^ (y & z)
+    fn update(&mut self, message: &[u8]) {
+        <Self as Hasher>::update(self, message);
     }
 
-    fn schedule(block: &[u8], w: &mut [u64; 80]) {
-        let (words, _) = block.as_chunks::<8>();
-        for (i, &word) in words.iter().enumerate().take(16) {
-            w[i] = u64::from_be_bytes(word);
-        }
-        for i in 16..80 {
-            let s0 = Self::small_sigma0(w[i - 15]);
-            let s1 = Self::small_sigma1(w[i - 2]);
-            w[i] = w[i - 16]
-                .wrapping_add(s0)
-                .wrapping_add(w[i - 7])
-                .wrapping_add(s1);
-        }
+    fn finalize_into(self, digest: &mut Self::Output) {
+        <Self as Hasher>::finalize_into(self, digest);
+    }
+
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        <Self as Hasher>::digest(message, digest);
+    }
+}
+
+impl Hasher for Sha512 {
+    const BLOCK_SIZE: usize = 128;
+    const OUTPUT_SIZE: usize = 64;
+
+    type Block = [u8; Self::BLOCK_SIZE];
+
+    type Output = [u8; Self::OUTPUT_SIZE];
+
+    fn new() -> Self {
+        Self::new()
+    }
+
+    fn update(&mut self, message: &[u8]) {
+        self.update(message);
+    }
+
+    fn finalize_into(self, digest: &mut Self::Output) {
+        self.finalize_into(digest);
+    }
+
+    fn digest(message: &[u8], digest: &mut Self::Output) {
+        Self::digest(message, digest);
     }
 }
 
@@ -298,6 +264,16 @@ impl Sealed for Sha512 {}
 #[cfg(test)]
 mod tests {
     use {super::*, hex_literal::hex};
+
+    #[test]
+    fn test_sha512_is_accelerated() {
+        let expected = cfg!(all(
+            target_arch = "aarch64",
+            target_endian = "little",
+            target_feature = "sha3"
+        ));
+        assert_eq!(Sha512::is_accelerated(), expected);
+    }
 
     // https://www.di-mgt.com.au/sha_testvectors.html
 

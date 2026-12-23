@@ -311,9 +311,33 @@ static void test_sha1(void) {
 }
 #endif
 
+static void test_sha256_is_accelerated(void) {
+#if (defined(__AARCH64EL__) && defined(STEDY_TARGET_FEATURE_SHA2)) ||           \
+    ((defined(__x86_64__) || defined(__i386__)) &&                             \
+     defined(STEDY_TARGET_FEATURE_SHA) &&                                      \
+     defined(STEDY_TARGET_FEATURE_SSSE3) &&                                    \
+     defined(STEDY_TARGET_FEATURE_SSE4_1))
+  assert(stedy_sha256_is_accelerated());
+#else
+  assert(!stedy_sha256_is_accelerated());
+#endif
+}
+
+static void test_sha512_is_accelerated(void) {
+#if defined(__AARCH64EL__) && defined(STEDY_TARGET_FEATURE_SHA3)
+  assert(stedy_sha384_is_accelerated());
+  assert(stedy_sha512_is_accelerated());
+#else
+  assert(!stedy_sha384_is_accelerated());
+  assert(!stedy_sha512_is_accelerated());
+#endif
+}
+
 int main(void) {
   test_sha256();
+  test_sha256_is_accelerated();
   test_sha384();
+  test_sha512_is_accelerated();
   test_sha512();
   test_sha3_224();
   test_sha3_256();

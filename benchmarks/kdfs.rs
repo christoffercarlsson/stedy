@@ -67,7 +67,7 @@ pub fn bench(c: &mut Criterion) {
     let salt = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
     let info = [240, 241, 242, 243, 244, 245, 246, 247, 248, 249];
 
-    c.bench_function("hkdf_sha256", |b| {
+    c.bench_function(&crate::sha256_id("hkdf_sha256"), |b| {
         b.iter(|| {
             let mut okm = [0; 42];
             Hkdf::<Sha256>::derive(
@@ -79,7 +79,7 @@ pub fn bench(c: &mut Criterion) {
         });
     });
 
-    c.bench_function("hkdf_sha512", |b| {
+    c.bench_function(&crate::sha512_id("hkdf_sha512"), |b| {
         b.iter(|| {
             let mut okm = [0; 42];
             Hkdf::<Sha512>::derive(
@@ -95,7 +95,7 @@ pub fn bench(c: &mut Criterion) {
     let salt = b"salt";
     let iterations = 4096;
 
-    c.bench_function("pbkdf2_hmac_sha256", |b| {
+    c.bench_function(&crate::sha256_id("pbkdf2_hmac_sha256"), |b| {
         b.iter(|| {
             let mut output = [0u8; 32];
             Pbkdf2::<Sha256>::derive(
@@ -107,7 +107,7 @@ pub fn bench(c: &mut Criterion) {
         });
     });
 
-    c.bench_function("pbkdf2_hmac_sha512", |b| {
+    c.bench_function(&crate::sha512_id("pbkdf2_hmac_sha512"), |b| {
         b.iter(|| {
             let mut output = [0u8; 64];
             Pbkdf2::<Sha512>::derive(

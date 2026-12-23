@@ -4,6 +4,41 @@ use crate::{
     traits::{HashFunction, Sealed},
 };
 
+#[cfg_attr(
+    all(
+        target_arch = "aarch64",
+        target_endian = "little",
+        target_feature = "sha2"
+    ),
+    path = "sha256/aarch64.rs"
+)]
+#[cfg_attr(
+    all(
+        any(target_arch = "x86", target_arch = "x86_64"),
+        target_feature = "sha",
+        target_feature = "ssse3",
+        target_feature = "sse4.1"
+    ),
+    path = "sha256/x86.rs"
+)]
+#[cfg_attr(
+    not(any(
+        all(
+            target_arch = "aarch64",
+            target_endian = "little",
+            target_feature = "sha2"
+        ),
+        all(
+            any(target_arch = "x86", target_arch = "x86_64"),
+            target_feature = "sha",
+            target_feature = "ssse3",
+            target_feature = "sse4.1"
+        )
+    )),
+    path = "sha256/soft.rs"
+)]
+mod backend;
+
 #[derive(Clone)]
 pub struct Sha256 {
     h: [u32; 8],
@@ -18,6 +53,11 @@ impl Drop for Sha256 {
 }
 
 impl Sha256 {
+    #[must_use]
+    pub const fn is_accelerated() -> bool {
+        backend::is_accelerated()
+    }
+
     pub fn digest(message: &[u8], digest: &mut [u8; 32]) {
         let mut hasher = Self::new();
         hasher.update(message);
@@ -121,46 +161,9 @@ impl Sha256 {
         0xc67178f2,
     ];
 
-    fn process_block(&mut self, block: &[u8]) {
-        let mut words = [0u32; 64];
-        Self::schedule(block, &mut words);
-        self.compress(&words);
-        self.total_size += block.len() as u64;
-    }
-
-    fn compress(&mut self, words: &[u32]) {
-        let mut a = self.h[0];
-        let mut b = self.h[1];
-        let mut c = self.h[2];
-        let mut d = self.h[3];
-        let mut e = self.h[4];
-        let mut f = self.h[5];
-        let mut g = self.h[6];
-        let mut h = self.h[7];
-        for (i, &w) in words.iter().enumerate().take(64) {
-            let t1 = h
-                .wrapping_add(Self::big_sigma1(e))
-                .wrapping_add(Self::ch(e, f, g))
-                .wrapping_add(Self::K[i])
-                .wrapping_add(w);
-            let t2 = Self::big_sigma0(a).wrapping_add(Self::maj(a, b, c));
-            h = g;
-            g = f;
-            f = e;
-            e = d.wrapping_add(t1);
-            d = c;
-            c = b;
-            b = a;
-            a = t1.wrapping_add(t2);
-        }
-        self.h[0] = self.h[0].wrapping_add(a);
-        self.h[1] = self.h[1].wrapping_add(b);
-        self.h[2] = self.h[2].wrapping_add(c);
-        self.h[3] = self.h[3].wrapping_add(d);
-        self.h[4] = self.h[4].wrapping_add(e);
-        self.h[5] = self.h[5].wrapping_add(f);
-        self.h[6] = self.h[6].wrapping_add(g);
-        self.h[7] = self.h[7].wrapping_add(h);
+    fn process_block(&mut self, block: &[u8; 64]) {
+        backend::compress(&mut self.h, block);
+        self.total_size += 64;
     }
 
     fn pad(&mut self) {
@@ -176,45 +179,6 @@ impl Sha256 {
         padding[(padding_size - 8)..padding_size].copy_from_slice(&total_bits.to_be_bytes());
         self.update(&padding[..padding_size]);
     }
-
-    fn small_sigma0(x: u32) -> u32 {
-        x.rotate_right(7) ^ x.rotate_right(18) ^ (x >> 3)
-    }
-
-    fn small_sigma1(x: u32) -> u32 {
-        x.rotate_right(17) ^ x.rotate_right(19) ^ (x >> 10)
-    }
-
-    fn big_sigma0(a: u32) -> u32 {
-        a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22)
-    }
-
-    fn big_sigma1(e: u32) -> u32 {
-        e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25)
-    }
-
-    fn ch(x: u32, y: u32, z: u32) -> u32 {
-        (x & y) ^ (!x & z)
-    }
-
-    fn maj(x: u32, y: u32, z: u32) -> u32 {
-        (x & y) ^ (x & z) ^ (y & z)
-    }
-
-    fn schedule(block: &[u8], w: &mut [u32; 64]) {
-        let (words, _) = block.as_chunks::<4>();
-        for (i, &word) in words.iter().enumerate().take(16) {
-            w[i] = u32::from_be_bytes(word);
-        }
-        for i in 16..64 {
-            let s0 = Self::small_sigma0(w[i - 15]);
-            let s1 = Self::small_sigma1(w[i - 2]);
-            w[i] = w[i - 16]
-                .wrapping_add(s0)
-                .wrapping_add(w[i - 7])
-                .wrapping_add(s1);
-        }
-    }
 }
 
 impl Sealed for Sha256 {}
@@ -222,6 +186,24 @@ impl Sealed for Sha256 {}
 #[cfg(test)]
 mod tests {
     use {super::*, hex_literal::hex};
+
+    #[test]
+    fn test_sha256_is_accelerated() {
+        let expected = cfg!(any(
+            all(
+                target_arch = "aarch64",
+                target_endian = "little",
+                target_feature = "sha2"
+            ),
+            all(
+                any(target_arch = "x86", target_arch = "x86_64"),
+                target_feature = "sha",
+                target_feature = "ssse3",
+                target_feature = "sse4.1"
+            )
+        ));
+        assert_eq!(Sha256::is_accelerated(), expected);
+    }
 
     // https://www.di-mgt.com.au/sha_testvectors.html
 

@@ -255,3 +255,22 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
         u32::from_le_bytes([data[0][0], data[0][1], data[0][2], data[0][3]])
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_aes_ctr_is_accelerated() {
+        let expected = cfg!(any(
+            all(target_arch = "aarch64", target_feature = "aes"),
+            all(
+                any(target_arch = "x86", target_arch = "x86_64"),
+                target_feature = "aes",
+                target_feature = "pclmulqdq"
+            )
+        ));
+        assert_eq!(AesCtr::<16>::is_accelerated(), expected);
+        assert_eq!(AesCtr::<32>::is_accelerated(), expected);
+    }
+}

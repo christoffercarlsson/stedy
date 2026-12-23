@@ -1,6 +1,7 @@
 #ifndef STEDY_HASHES_H
 #define STEDY_HASHES_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -19,6 +20,8 @@ typedef struct stedy_sha256_state {
   uint64_t opaque[14];
 } stedy_sha256_state;
 
+bool stedy_sha256_is_accelerated(void);
+
 int stedy_sha256(const uint8_t *message, size_t message_size,
                  uint8_t digest[STEDY_SHA256_DIGEST_SIZE]);
 
@@ -36,6 +39,8 @@ typedef struct stedy_sha384_state {
   uint64_t opaque[26];
 } stedy_sha384_state;
 
+bool stedy_sha384_is_accelerated(void);
+
 int stedy_sha384(const uint8_t *message, size_t message_size,
                  uint8_t digest[STEDY_SHA384_DIGEST_SIZE]);
 
@@ -52,6 +57,8 @@ int stedy_sha384_finalize(stedy_sha384_state *state,
 typedef struct stedy_sha512_state {
   uint64_t opaque[26];
 } stedy_sha512_state;
+
+bool stedy_sha512_is_accelerated(void);
 
 int stedy_sha512(const uint8_t *message, size_t message_size,
                  uint8_t digest[STEDY_SHA512_DIGEST_SIZE]);

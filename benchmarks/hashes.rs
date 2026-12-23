@@ -79,7 +79,7 @@ pub fn bench(c: &mut Criterion) {
         });
     });
 
-    c.bench_function("sha256", |b| {
+    c.bench_function(&crate::sha256_id("sha256"), |b| {
         b.iter(|| {
             let mut digest = [0u8; 32];
             Sha256::digest(black_box(&message), &mut digest);
@@ -87,7 +87,7 @@ pub fn bench(c: &mut Criterion) {
         });
     });
 
-    c.bench_function("sha384", |b| {
+    c.bench_function(&crate::sha512_id("sha384"), |b| {
         b.iter(|| {
             let mut digest = [0u8; 48];
             Sha384::digest(black_box(&message), &mut digest);
@@ -95,7 +95,7 @@ pub fn bench(c: &mut Criterion) {
         });
     });
 
-    c.bench_function("sha512", |b| {
+    c.bench_function(&crate::sha512_id("sha512"), |b| {
         b.iter(|| {
             let mut digest = [0u8; 64];
             Sha512::digest(black_box(&message), &mut digest);

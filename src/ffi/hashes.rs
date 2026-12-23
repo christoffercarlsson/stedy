@@ -217,6 +217,11 @@ const _: () = assert!(
 );
 
 #[unsafe(no_mangle)]
+pub extern "C" fn stedy_sha256_is_accelerated() -> bool {
+    Sha256::is_accelerated()
+}
+
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn stedy_sha256(
     message: *const u8,
     message_size: usize,
@@ -270,6 +275,11 @@ pub unsafe extern "C" fn stedy_sha256_finalize(
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn stedy_sha384_is_accelerated() -> bool {
+    Sha384::is_accelerated()
+}
+
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn stedy_sha384(
     message: *const u8,
     message_size: usize,
@@ -320,6 +330,11 @@ pub unsafe extern "C" fn stedy_sha384_finalize(
     state.cast::<Sha384>().read().finalize_into(digest);
     (*state).opaque.wipe();
     0
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn stedy_sha512_is_accelerated() -> bool {
+    Sha512::is_accelerated()
 }
 
 #[unsafe(no_mangle)]

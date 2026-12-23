@@ -14,14 +14,22 @@ mod memory;
 mod secret_sharing;
 mod signatures;
 
+fn backend_id(name: &str, accelerated: bool) -> String {
+    let backend = if accelerated { "hardware" } else { "software" };
+    format!("{name}/{backend}")
+}
+
 #[cfg(feature = "aes")]
 fn aes_id(name: &str) -> String {
-    let backend = if stedy::aeads::Aes128Gcm::is_accelerated() {
-        "hardware"
-    } else {
-        "software"
-    };
-    format!("{name}/{backend}")
+    backend_id(name, stedy::aeads::Aes128Gcm::is_accelerated())
+}
+
+fn sha256_id(name: &str) -> String {
+    backend_id(name, stedy::hashes::Sha256::is_accelerated())
+}
+
+fn sha512_id(name: &str) -> String {
+    backend_id(name, stedy::hashes::Sha512::is_accelerated())
 }
 
 fn bench(c: &mut Criterion) {

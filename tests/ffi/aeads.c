@@ -84,7 +84,6 @@ static void test_aes128_gcm(void) {
   assert(stedy_aes128_gcm_decrypt(key, nonce, aad, sizeof aad, message,
                                   sizeof message, tag) == STEDY_OK);
   assert(memcmp(message, plaintext, sizeof message) == 0);
-  (void)stedy_aes128_gcm_is_accelerated();
 }
 
 static void test_aes256_gcm(void) {
@@ -102,7 +101,19 @@ static void test_aes256_gcm(void) {
   assert(stedy_aes256_gcm_decrypt(key, nonce, aad, sizeof aad, message,
                                   sizeof message, tag) == STEDY_OK);
   assert(memcmp(message, plaintext, sizeof message) == 0);
-  (void)stedy_aes256_gcm_is_accelerated();
+}
+
+static void test_aes_gcm_is_accelerated(void) {
+#if (defined(__aarch64__) && defined(STEDY_TARGET_FEATURE_AES)) ||              \
+    ((defined(__x86_64__) || defined(__i386__)) &&                             \
+     defined(STEDY_TARGET_FEATURE_AES) &&                                      \
+     defined(STEDY_TARGET_FEATURE_PCLMULQDQ))
+  assert(stedy_aes128_gcm_is_accelerated());
+  assert(stedy_aes256_gcm_is_accelerated());
+#else
+  assert(!stedy_aes128_gcm_is_accelerated());
+  assert(!stedy_aes256_gcm_is_accelerated());
+#endif
 }
 #endif
 
@@ -116,6 +127,7 @@ int main(void) {
 #ifdef STEDY_AES
   test_aes128_gcm();
   test_aes256_gcm();
+  test_aes_gcm_is_accelerated();
 #endif
   return 0;
 }

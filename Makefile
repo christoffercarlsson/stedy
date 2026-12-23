@@ -5,8 +5,10 @@ CRATE := $(shell awk -F'"' '/^\[package\]/ { p = 1 } p && /^name = / { print $$2
 ARCH := $(shell uname -m)
 ifeq ($(ARCH),x86_64)
 AES_FEATURES := +aes,+pclmulqdq
+SHA_FEATURES := +sha,+ssse3,+sse4.1
 else ifneq ($(filter aarch64 arm64,$(ARCH)),)
 AES_FEATURES := +aes
+SHA_FEATURES := +sha2,+sha3
 endif
 
 PREFIX ?= /usr/local
@@ -39,7 +41,10 @@ FFI_WRITE_CONFIG = mkdir -p $(FFI_DIR) && { \
 	echo "\#ifndef STEDY_CONFIG_H"; echo "\#define STEDY_CONFIG_H"; echo; \
 	echo "$(FFI_FEATURES)" | tr ',a-z' '\nA-Z' | sed -n 's/^./\#define STEDY_&/p'; \
 	echo; echo "\#endif"; } > $(FFI_CONFIG)
-FFI_TEST_CC := $(CC) $(FFI_CFLAGS) -Iinclude -I$(FFI_DIR)
+FFI_TEST_DEFINES = $(shell rustc +nightly --print cfg --target $(FFI_TARGET) $(FFI_RUSTFLAGS) | \
+	sed -n 's/^target_feature="\(.*\)"$$/\1/p' | tr 'a-z.-' 'A-Z__' | \
+	sed 's/^/-DSTEDY_TARGET_FEATURE_/')
+FFI_TEST_CC = $(CC) $(FFI_CFLAGS) $(FFI_TEST_DEFINES) -Iinclude -I$(FFI_DIR)
 FFI_TEST_CXX := $(CXX) $(FFI_CXXFLAGS) -Iinclude -I$(FFI_DIR)
 FFI_TEST_RESULT = if [ -t 1 ]; then printf 'test result: \033[$(1)m%s\033[0m. %s\n' $(2) $(3); \
 	else printf 'test result: %s. %s\n' $(2) $(3); fi
@@ -104,7 +109,7 @@ WYCHEPROOF_FILES := \
 	xchacha20_poly1305
 
 bench:
-	@RUSTFLAGS="-C target-feature=$(AES_FEATURES)" cargo bench --quiet --all-features
+	@RUSTFLAGS="-C target-feature=$(AES_FEATURES),$(SHA_FEATURES)" cargo bench --quiet --all-features
 
 cctv:
 	@mkdir -p $(CCTV_DIR)
