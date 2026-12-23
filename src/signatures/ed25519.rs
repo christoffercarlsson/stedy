@@ -197,7 +197,7 @@ impl Ed25519ph {
     }
 
     pub fn sign(
-        self,
+        &mut self,
         private_key: &[u8; 64],
         context: &[u8],
         signature: &mut [u8; 64],
@@ -206,7 +206,7 @@ impl Ed25519ph {
     }
 
     pub fn verify(
-        self,
+        &mut self,
         public_key: &[u8; 32],
         context: &[u8],
         signature: &[u8; 64],
@@ -245,7 +245,7 @@ where
     }
 
     pub fn sign(
-        self,
+        &mut self,
         private_key: &[u8; 64],
         context: &[u8],
         signature: &mut [u8; 64],
@@ -254,7 +254,7 @@ where
     }
 
     pub fn verify(
-        self,
+        &mut self,
         public_key: &[u8; 32],
         context: &[u8],
         signature: &[u8; 64],

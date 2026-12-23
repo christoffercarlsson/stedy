@@ -65,12 +65,12 @@ where
     fn extract(salt: Option<&[u8]>, ikm: &[u8]) -> Self {
         let mut mac = Hmac::<H>::new(salt.unwrap_or(H::Output::new().as_ref()));
         mac.update(ikm);
-        let mut prk = H::Output::new();
+        let mut prk = Wiped::new(H::Output::new());
         mac.finalize_into(&mut prk);
-        Self { prk }
+        Self { prk: prk.clone() }
     }
 
-    fn expand(self, info: Option<&[u8]>, output: &mut [u8]) {
+    fn expand(&self, info: Option<&[u8]>, output: &mut [u8]) {
         let info = info.unwrap_or_default();
         let mut t = Wiped::new(H::Output::new());
         for (i, chunk) in output.chunks_mut(H::OUTPUT_SIZE).enumerate() {

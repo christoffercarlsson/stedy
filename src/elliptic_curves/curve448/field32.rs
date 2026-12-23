@@ -1,7 +1,7 @@
 use {
     crate::{
         constant_time::{Choice, unsigned_mul as m},
-        memory::Wipe,
+        memory::{Wipe, Wiped},
     },
     core::{
         array::from_fn,
@@ -97,7 +97,7 @@ impl Field448 {
     }
 
     pub(super) fn ct_eq(&self, other: &Self) -> Choice {
-        let mut diff = self.sub(*other);
+        let mut diff = Wiped::new(self.sub(*other));
         diff.canonical();
         let result = diff.0.iter().fold(0, |acc, limb| acc | limb);
         !Choice::nonzero(result)
@@ -110,14 +110,19 @@ impl Field448 {
         result
     }
 
-    pub(crate) fn to_le_bytes(mut self) -> [u8; 56] {
-        self.canonical();
+    pub(crate) fn to_le_bytes(self) -> [u8; 56] {
         let mut bytes = [0u8; 56];
+        self.encode_into(&mut bytes);
+        bytes
+    }
+
+    pub(super) fn encode_into(mut self, bytes: &mut [u8; 56]) {
+        self.canonical();
         for (i, chunk) in bytes.chunks_mut(7).enumerate() {
             let word = u64::from(self[2 * i]) | (u64::from(self[2 * i + 1]) << 28);
             chunk.copy_from_slice(&word.to_le_bytes()[..7]);
         }
-        bytes
+        self.wipe();
     }
 }
 

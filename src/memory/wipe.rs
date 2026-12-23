@@ -1,6 +1,13 @@
+#[cfg(target_arch = "aarch64")]
+use core::arch::aarch64::{uint8x16_t, uint32x4_t, uint64x2_t};
+#[cfg(target_arch = "x86")]
+use core::arch::x86::__m128i;
+#[cfg(target_arch = "x86_64")]
+use core::arch::x86_64::__m128i;
 use {
     crate::traits::ByteArray,
     core::{
+        mem::zeroed,
         ops::{Deref, DerefMut},
         ptr,
         sync::atomic::{Ordering, compiler_fence},
@@ -16,6 +23,15 @@ pub trait Wipe {
     fn wipe(&mut self);
 }
 
+#[inline]
+#[allow(unsafe_code)]
+pub(crate) unsafe fn zero<T>(target: &mut T) {
+    unsafe {
+        ptr::write_volatile(target, zeroed());
+    }
+    compiler_fence(Ordering::SeqCst);
+}
+
 macro_rules! impl_wipe {
     ($($word:ty),*) => {$(
         impl Wipe for $word {
@@ -23,9 +39,8 @@ macro_rules! impl_wipe {
             #[allow(unsafe_code)]
             fn wipe(&mut self) {
                 unsafe {
-                    ptr::write_volatile(self, 0);
+                    zero(self);
                 }
-                compiler_fence(Ordering::SeqCst);
             }
         }
     )*};
@@ -44,6 +59,14 @@ macro_rules! impl_wipe_array {
 
 impl_wipe!(u8, u16, u32, u64, u128, i8, i16, i32);
 impl_wipe_array!(u16, u32, u64, u128, i8, i16, i32);
+#[cfg(target_arch = "aarch64")]
+impl_wipe!(uint8x16_t, uint32x4_t, uint64x2_t);
+#[cfg(target_arch = "aarch64")]
+impl_wipe_array!(uint8x16_t, uint32x4_t, uint64x2_t);
+#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+impl_wipe!(__m128i);
+#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+impl_wipe_array!(__m128i);
 
 impl<B> Wipe for B
 where

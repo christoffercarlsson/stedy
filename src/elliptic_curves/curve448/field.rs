@@ -221,8 +221,8 @@ impl MontgomeryParams<Field448> for Field448 {
         Self::from_le_bytes(bytes)
     }
 
-    fn point_to_bytes(point: &Self) -> Self::PointBytes {
-        point.to_le_bytes()
+    fn point_to_bytes(point: &Self, bytes: &mut Self::PointBytes) {
+        point.encode_into(bytes);
     }
 
     fn mul_a24(element: Self) -> Self {

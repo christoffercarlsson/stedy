@@ -8,7 +8,7 @@ where
 
     fn new(cipher: &mut C) -> Self;
 
-    fn tag(self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &mut Self::Output);
+    fn tag(&mut self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &mut Self::Output);
 
-    fn verify(self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &Self::Output) -> bool;
+    fn verify(&mut self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &Self::Output) -> bool;
 }

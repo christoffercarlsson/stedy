@@ -122,7 +122,7 @@ pub unsafe extern "C" fn stedy_hmac_sha256_finalize(
     code: *mut u8,
 ) -> c_int {
     let code = &mut *code.cast::<[u8; 32]>();
-    state.cast::<Hmac<Sha256>>().read().finalize_into(code);
+    (*state.cast::<Hmac<Sha256>>()).finalize_into(code);
     (*state).opaque.wipe();
     0
 }
@@ -133,7 +133,7 @@ pub unsafe extern "C" fn stedy_hmac_sha256_verify(
     code: *const u8,
 ) -> c_int {
     let code = &*code.cast::<[u8; 32]>();
-    let result = state.cast::<Hmac<Sha256>>().read().verify(code);
+    let result = (*state.cast::<Hmac<Sha256>>()).verify(code);
     (*state).opaque.wipe();
     Error::status(result)
 }
@@ -179,7 +179,7 @@ pub unsafe extern "C" fn stedy_hmac_sha384_finalize(
     code: *mut u8,
 ) -> c_int {
     let code = &mut *code.cast::<[u8; 48]>();
-    state.cast::<Hmac<Sha384>>().read().finalize_into(code);
+    (*state.cast::<Hmac<Sha384>>()).finalize_into(code);
     (*state).opaque.wipe();
     0
 }
@@ -190,7 +190,7 @@ pub unsafe extern "C" fn stedy_hmac_sha384_verify(
     code: *const u8,
 ) -> c_int {
     let code = &*code.cast::<[u8; 48]>();
-    let result = state.cast::<Hmac<Sha384>>().read().verify(code);
+    let result = (*state.cast::<Hmac<Sha384>>()).verify(code);
     (*state).opaque.wipe();
     Error::status(result)
 }
@@ -236,7 +236,7 @@ pub unsafe extern "C" fn stedy_hmac_sha512_finalize(
     code: *mut u8,
 ) -> c_int {
     let code = &mut *code.cast::<[u8; 64]>();
-    state.cast::<Hmac<Sha512>>().read().finalize_into(code);
+    (*state.cast::<Hmac<Sha512>>()).finalize_into(code);
     (*state).opaque.wipe();
     0
 }
@@ -247,7 +247,7 @@ pub unsafe extern "C" fn stedy_hmac_sha512_verify(
     code: *const u8,
 ) -> c_int {
     let code = &*code.cast::<[u8; 64]>();
-    let result = state.cast::<Hmac<Sha512>>().read().verify(code);
+    let result = (*state.cast::<Hmac<Sha512>>()).verify(code);
     (*state).opaque.wipe();
     Error::status(result)
 }
@@ -293,7 +293,7 @@ pub unsafe extern "C" fn stedy_hmac_sha3_224_finalize(
     code: *mut u8,
 ) -> c_int {
     let code = &mut *code.cast::<[u8; 28]>();
-    state.cast::<Hmac<Sha3_224>>().read().finalize_into(code);
+    (*state.cast::<Hmac<Sha3_224>>()).finalize_into(code);
     (*state).opaque.wipe();
     0
 }
@@ -304,7 +304,7 @@ pub unsafe extern "C" fn stedy_hmac_sha3_224_verify(
     code: *const u8,
 ) -> c_int {
     let code = &*code.cast::<[u8; 28]>();
-    let result = state.cast::<Hmac<Sha3_224>>().read().verify(code);
+    let result = (*state.cast::<Hmac<Sha3_224>>()).verify(code);
     (*state).opaque.wipe();
     Error::status(result)
 }
@@ -350,7 +350,7 @@ pub unsafe extern "C" fn stedy_hmac_sha3_256_finalize(
     code: *mut u8,
 ) -> c_int {
     let code = &mut *code.cast::<[u8; 32]>();
-    state.cast::<Hmac<Sha3_256>>().read().finalize_into(code);
+    (*state.cast::<Hmac<Sha3_256>>()).finalize_into(code);
     (*state).opaque.wipe();
     0
 }
@@ -361,7 +361,7 @@ pub unsafe extern "C" fn stedy_hmac_sha3_256_verify(
     code: *const u8,
 ) -> c_int {
     let code = &*code.cast::<[u8; 32]>();
-    let result = state.cast::<Hmac<Sha3_256>>().read().verify(code);
+    let result = (*state.cast::<Hmac<Sha3_256>>()).verify(code);
     (*state).opaque.wipe();
     Error::status(result)
 }
@@ -407,7 +407,7 @@ pub unsafe extern "C" fn stedy_hmac_sha3_384_finalize(
     code: *mut u8,
 ) -> c_int {
     let code = &mut *code.cast::<[u8; 48]>();
-    state.cast::<Hmac<Sha3_384>>().read().finalize_into(code);
+    (*state.cast::<Hmac<Sha3_384>>()).finalize_into(code);
     (*state).opaque.wipe();
     0
 }
@@ -418,7 +418,7 @@ pub unsafe extern "C" fn stedy_hmac_sha3_384_verify(
     code: *const u8,
 ) -> c_int {
     let code = &*code.cast::<[u8; 48]>();
-    let result = state.cast::<Hmac<Sha3_384>>().read().verify(code);
+    let result = (*state.cast::<Hmac<Sha3_384>>()).verify(code);
     (*state).opaque.wipe();
     Error::status(result)
 }
@@ -464,7 +464,7 @@ pub unsafe extern "C" fn stedy_hmac_sha3_512_finalize(
     code: *mut u8,
 ) -> c_int {
     let code = &mut *code.cast::<[u8; 64]>();
-    state.cast::<Hmac<Sha3_512>>().read().finalize_into(code);
+    (*state.cast::<Hmac<Sha3_512>>()).finalize_into(code);
     (*state).opaque.wipe();
     0
 }
@@ -475,7 +475,7 @@ pub unsafe extern "C" fn stedy_hmac_sha3_512_verify(
     code: *const u8,
 ) -> c_int {
     let code = &*code.cast::<[u8; 64]>();
-    let result = state.cast::<Hmac<Sha3_512>>().read().verify(code);
+    let result = (*state.cast::<Hmac<Sha3_512>>()).verify(code);
     (*state).opaque.wipe();
     Error::status(result)
 }
@@ -536,7 +536,7 @@ pub unsafe extern "C" fn stedy_hmac_sha1_finalize(
     code: *mut u8,
 ) -> c_int {
     let code = &mut *code.cast::<[u8; 20]>();
-    state.cast::<Hmac<Sha1>>().read().finalize_into(code);
+    (*state.cast::<Hmac<Sha1>>()).finalize_into(code);
     (*state).opaque.wipe();
     0
 }
@@ -548,7 +548,7 @@ pub unsafe extern "C" fn stedy_hmac_sha1_verify(
     code: *const u8,
 ) -> c_int {
     let code = &*code.cast::<[u8; 20]>();
-    let result = state.cast::<Hmac<Sha1>>().read().verify(code);
+    let result = (*state.cast::<Hmac<Sha1>>()).verify(code);
     (*state).opaque.wipe();
     Error::status(result)
 }

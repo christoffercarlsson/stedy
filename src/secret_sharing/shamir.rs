@@ -154,7 +154,12 @@ where
         pairs: &mut [(F, F)],
         secret: &mut [u8],
     ) -> Result<usize, Error> {
-        Self::combine_secret(share, pairs, secret).inspect_err(|_| wipe(secret))
+        let result = Self::combine_secret(share, pairs, secret).inspect_err(|_| wipe(secret));
+        for (x, y) in pairs.iter_mut() {
+            x.wipe();
+            y.wipe();
+        }
+        result
     }
 
     fn encode_chunk(secret: &[u8], index: usize, bytes: &mut F::Bytes) {
@@ -277,8 +282,10 @@ where
             let begin = 4 + i * Self::ELEMENT_SIZE;
             let end = begin + Self::ELEMENT_SIZE;
             for (j, (_, y)) in pairs.iter_mut().enumerate() {
-                let bytes = F::Bytes::try_from_slice(&share(j)[begin..end])
-                    .expect("Each secret column is one field element");
+                let bytes = Wiped::new(
+                    F::Bytes::try_from_slice(&share(j)[begin..end])
+                        .expect("Each secret column is one field element"),
+                );
                 *y = F::from(&bytes);
             }
             Self::combine_column(pairs, &mut column);

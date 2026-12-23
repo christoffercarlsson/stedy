@@ -1,4 +1,7 @@
-use crate::hashes::{Hasher, KeccakF1600, KeccakPermutation, Sponge, Xof, XofReader};
+use {
+    crate::hashes::{Hasher, KeccakF1600, KeccakPermutation, Sponge, Xof, XofReader},
+    core::mem::replace,
+};
 
 #[derive(Clone)]
 pub struct Shake128(Shake<168, KeccakF1600>);
@@ -17,12 +20,13 @@ impl Shake128 {
         self.0.update(message);
     }
 
-    pub fn finalize_into(self, output: &mut [u8]) {
+    pub fn finalize_into(&mut self, output: &mut [u8]) {
         self.0.finalize_into(output);
+        *self = Self::new();
     }
 
     #[must_use]
-    pub fn finalize_xof(self) -> Shake128Reader {
+    pub fn finalize_xof(&mut self) -> Shake128Reader {
         Shake128Reader(self.0.finalize_xof())
     }
 }
@@ -50,12 +54,13 @@ impl Shake256 {
         self.0.update(message);
     }
 
-    pub fn finalize_into(self, output: &mut [u8]) {
+    pub fn finalize_into(&mut self, output: &mut [u8]) {
         self.0.finalize_into(output);
+        *self = Self::new();
     }
 
     #[must_use]
-    pub fn finalize_xof(self) -> Shake256Reader {
+    pub fn finalize_xof(&mut self) -> Shake256Reader {
         Shake256Reader(self.0.finalize_xof())
     }
 }
@@ -158,12 +163,13 @@ where
         self.0.update(message);
     }
 
-    pub fn finalize_into(self, output: &mut [u8]) {
+    pub fn finalize_into(&mut self, output: &mut [u8]) {
         self.0.finalize_into(output);
+        *self = Self::new();
     }
 
     #[must_use]
-    pub fn finalize_xof(self) -> Shake128ReaderWith<P> {
+    pub fn finalize_xof(&mut self) -> Shake128ReaderWith<P> {
         Shake128ReaderWith(self.0.finalize_xof())
     }
 }
@@ -207,12 +213,13 @@ where
         self.0.update(message);
     }
 
-    pub fn finalize_into(self, output: &mut [u8]) {
+    pub fn finalize_into(&mut self, output: &mut [u8]) {
         self.0.finalize_into(output);
+        *self = Self::new();
     }
 
     #[must_use]
-    pub fn finalize_xof(self) -> Shake256ReaderWith<P> {
+    pub fn finalize_xof(&mut self) -> Shake256ReaderWith<P> {
         Shake256ReaderWith(self.0.finalize_xof())
     }
 }
@@ -246,8 +253,9 @@ impl<const N: usize> Shake256Digest<N> {
         self.0.update(message);
     }
 
-    pub fn finalize_into(self, digest: &mut [u8; N]) {
+    pub fn finalize_into(&mut self, digest: &mut [u8; N]) {
         self.0.finalize_into(digest);
+        *self = Self::new();
     }
 }
 
@@ -293,8 +301,9 @@ where
         self.0.update(message);
     }
 
-    pub fn finalize_into(self, digest: &mut [u8; N]) {
+    pub fn finalize_into(&mut self, digest: &mut [u8; N]) {
         self.0.finalize_into(digest);
+        *self = Self::new();
     }
 }
 
@@ -324,7 +333,7 @@ impl<const N: usize> Hasher for Shake256Digest<N> {
         self.update(message);
     }
 
-    fn finalize_into(self, digest: &mut Self::Output) {
+    fn finalize_into(&mut self, digest: &mut Self::Output) {
         self.finalize_into(digest);
     }
 
@@ -353,7 +362,7 @@ where
         self.update(message);
     }
 
-    fn finalize_into(self, digest: &mut Self::Output) {
+    fn finalize_into(&mut self, digest: &mut Self::Output) {
         self.finalize_into(digest);
     }
 
@@ -378,11 +387,11 @@ impl Xof for Shake128 {
         self.update(message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
+    fn finalize_into(&mut self, output: &mut [u8]) {
         self.finalize_into(output);
     }
 
-    fn finalize_xof(self) -> Self::Reader {
+    fn finalize_xof(&mut self) -> Self::Reader {
         self.finalize_xof()
     }
 }
@@ -409,11 +418,11 @@ impl Xof for Shake256 {
         self.update(message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
+    fn finalize_into(&mut self, output: &mut [u8]) {
         self.finalize_into(output);
     }
 
-    fn finalize_xof(self) -> Self::Reader {
+    fn finalize_xof(&mut self) -> Self::Reader {
         self.finalize_xof()
     }
 }
@@ -443,11 +452,11 @@ where
         self.update(message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
+    fn finalize_into(&mut self, output: &mut [u8]) {
         self.finalize_into(output);
     }
 
-    fn finalize_xof(self) -> Self::Reader {
+    fn finalize_xof(&mut self) -> Self::Reader {
         self.finalize_xof()
     }
 }
@@ -480,11 +489,11 @@ where
         self.update(message);
     }
 
-    fn finalize_into(self, output: &mut [u8]) {
+    fn finalize_into(&mut self, output: &mut [u8]) {
         self.finalize_into(output);
     }
 
-    fn finalize_xof(self) -> Self::Reader {
+    fn finalize_xof(&mut self) -> Self::Reader {
         self.finalize_xof()
     }
 }
@@ -537,15 +546,15 @@ where
         self.0.update(message);
     }
 
-    pub(crate) fn finalize_into(mut self, output: &mut [u8]) {
+    pub(crate) fn finalize_into(&mut self, output: &mut [u8]) {
         self.0.pad(Self::DOMAIN);
         self.0.squeeze(output);
     }
 
-    pub(crate) fn finalize_xof(mut self) -> ShakeReader<RATE, P> {
+    pub(crate) fn finalize_xof(&mut self) -> ShakeReader<RATE, P> {
         self.0.pad(Self::DOMAIN);
         ShakeReader {
-            sponge: self.0,
+            sponge: replace(&mut self.0, Sponge::<RATE, P>::new()),
             offset: 0,
         }
     }

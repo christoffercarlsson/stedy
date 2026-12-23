@@ -39,12 +39,12 @@ where
         mac
     }
 
-    fn tag(mut self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &mut Self::Output) {
+    fn tag(&mut self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &mut Self::Output) {
         self.calculate_tag(ciphertext, aad);
         self.finalize_into(tag);
     }
 
-    fn verify(mut self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &Self::Output) -> bool {
+    fn verify(&mut self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &Self::Output) -> bool {
         self.calculate_tag(ciphertext, aad);
         let mut computed = Wiped::new([0u8; 16]);
         self.finalize_into(&mut computed);
@@ -68,7 +68,7 @@ impl GHash {
         if !batches.is_empty() {
             let mut powers = Wiped::new([self.h; 8]);
             self.powers(&mut powers);
-            let mut x = [0u128; 8];
+            let mut x = Wiped::new([0u128; 8]);
             for batch in batches {
                 let (blocks, _) = batch.as_chunks::<16>();
                 for (x, block) in x.iter_mut().rev().zip(blocks.iter()) {
@@ -81,17 +81,22 @@ impl GHash {
         for chunk in remaining.chunks(16) {
             let mut block = [0u8; 16];
             block[..chunk.len()].copy_from_slice(chunk);
-            self.y = multiply(&[self.y ^ Self::element(&block)], &[self.h]);
+            let x = Wiped::new([self.y ^ Self::element(&block)]);
+            self.y = multiply(&x, core::array::from_ref(&self.h));
         }
     }
 
     fn powers(&self, powers: &mut [u128; 8]) {
         for i in 1..8 {
-            powers[i] = multiply(&[powers[i - 1]], &[self.h]);
+            let (previous, next) = powers.split_at_mut(i);
+            next[0] = multiply(
+                core::array::from_ref(&previous[i - 1]),
+                core::array::from_ref(&self.h),
+            );
         }
     }
 
-    fn finalize_into(self, tag: &mut [u8; 16]) {
+    fn finalize_into(&self, tag: &mut [u8; 16]) {
         *tag = self.y.reverse_bits().to_be_bytes();
         for (t, m) in tag.iter_mut().zip(self.mask.iter()) {
             *t ^= m;

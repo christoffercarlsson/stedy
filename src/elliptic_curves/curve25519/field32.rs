@@ -1,7 +1,7 @@
 use {
     crate::{
         constant_time::{Choice, signed_mul as m},
-        memory::Wipe,
+        memory::{Wipe, Wiped},
     },
     core::{
         array::from_fn,
@@ -287,7 +287,7 @@ impl Field25519 {
     }
 
     pub(super) fn ct_eq(&self, other: &Self) -> Choice {
-        let mut diff = self.sub(*other);
+        let mut diff = Wiped::new(self.sub(*other));
         diff.reduce();
         diff.canonical();
         let result = diff[0]
@@ -309,10 +309,16 @@ impl Field25519 {
         Self::reduce_wide(words)
     }
 
-    pub(super) fn to_bytes(mut self) -> [u8; 32] {
+    pub(super) fn to_bytes(self) -> [u8; 32] {
+        let mut bytes = [0u8; 32];
+        self.encode_into(&mut bytes);
+        bytes
+    }
+
+    pub(super) fn encode_into(mut self, bytes: &mut [u8; 32]) {
         self.reduce();
         self.canonical();
-        let words = [
+        let words = Wiped::new([
             (self[0] as u32) | ((self[1] as u32) << 26),
             ((self[1] as u32) >> 6) | ((self[2] as u32) << 19),
             ((self[2] as u32) >> 13) | ((self[3] as u32) << 13),
@@ -321,13 +327,12 @@ impl Field25519 {
             ((self[6] as u32) >> 7) | ((self[7] as u32) << 19),
             ((self[7] as u32) >> 13) | ((self[8] as u32) << 12),
             ((self[8] as u32) >> 20) | ((self[9] as u32) << 6),
-        ];
-        let mut bytes = [0u8; 32];
+        ]);
         let (chunks, _) = bytes.as_chunks_mut::<4>();
         for (i, chunk) in chunks.iter_mut().enumerate() {
             chunk.copy_from_slice(&words[i].to_le_bytes());
         }
-        bytes
+        self.wipe();
     }
 }
 

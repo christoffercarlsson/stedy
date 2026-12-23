@@ -1,5 +1,8 @@
 use {
-    crate::{constant_time::Choice, memory::Wipe},
+    crate::{
+        constant_time::Choice,
+        memory::{Wipe, Wiped},
+    },
     core::ops::{AddAssign, BitAndAssign, Index, IndexMut, MulAssign},
 };
 
@@ -55,7 +58,13 @@ impl Poly1305FieldElement {
         let borrow = Choice::nonzero(reduced[4] >> 63);
         reduced.mask();
         borrow.assign(&mut reduced.0, &self.0);
-        *self = reduced;
+        self.0 = reduced.0;
+    }
+}
+
+impl Drop for Poly1305FieldElement {
+    fn drop(&mut self) {
+        self.0.wipe();
     }
 }
 
@@ -129,13 +138,13 @@ impl MulAssign<&Self> for Poly1305FieldElement {
         r[4] += self[1] * rhs[3];
         r[4] += self[0] * rhs[4];
         r.reduce();
-        *self = r;
+        self.0 = r.0;
     }
 }
 
 impl From<&[u8; 17]> for Poly1305FieldElement {
     fn from(value: &[u8; 17]) -> Self {
-        let mut words = [0u64; 5];
+        let mut words = Wiped::new([0u64; 5]);
         let (chunks, remainder) = value.as_chunks::<4>();
         for (i, chunk) in chunks.iter().enumerate() {
             words[i] = u64::from(u32::from_le_bytes(*chunk));
@@ -155,9 +164,9 @@ impl From<&[u8; 17]> for Poly1305FieldElement {
 
 impl From<&[u8; 16]> for Poly1305FieldElement {
     fn from(value: &[u8; 16]) -> Self {
-        let mut bytes = [0u8; 17];
+        let mut bytes = Wiped::new([0u8; 17]);
         bytes[..16].copy_from_slice(value);
-        Self::from(&bytes)
+        Self::from(&*bytes)
     }
 }
 

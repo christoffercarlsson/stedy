@@ -35,7 +35,8 @@ impl TryFrom<&[u8]> for ChaCha20Rng {
     type Error = TryFromSliceError;
 
     fn try_from(seed: &[u8]) -> Result<Self, Self::Error> {
-        StreamCipherRng::try_from(seed).map(Self)
+        let parts = StreamCipherRng::<ChaCha20, Blake2b384>::split(seed)?;
+        Ok(Self(StreamCipherRng::from_parts(parts)))
     }
 }
 

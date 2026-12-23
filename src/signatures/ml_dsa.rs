@@ -952,11 +952,11 @@ pub trait MlDsaArithmetic {
         v: &[[i32; 256]; L],
         w: &mut [i32; 256],
     ) {
-        let mut product = [0i32; 256];
+        let mut product = Wiped::new([0i32; 256]);
         *w = [0; 256];
         for (a, b) in row.iter().zip(v) {
             Self::multiply_ntt(a, b, &mut product);
-            for (w, &product) in w.iter_mut().zip(&product) {
+            for (w, &product) in w.iter_mut().zip(product.iter()) {
                 *w += product;
             }
         }
@@ -1137,7 +1137,7 @@ where
         private_key: &mut P::PrivateKey,
         public_key: &mut P::PublicKey,
     ) -> Result<(), Error> {
-        let mut seed = P::Seed::new();
+        let mut seed = Wiped::new(P::Seed::new());
         rng.fill(seed.as_mut())
             .inspect_err(|_| wipe(private_key.as_mut()))?;
         Self::key_pair(&seed, private_key, public_key);
@@ -1154,11 +1154,11 @@ where
 
     pub fn public_key(private_key: &P::PrivateKey, public_key: &mut P::PublicKey) {
         let [rho, _, _, s1_bytes, s2_bytes, _] = Self::sk_parts(private_key.as_ref());
-        let mut s1 = [[0i32; 256]; L];
-        let mut s2 = [[0i32; 256]; K];
+        let mut s1 = Wiped::new([[0i32; 256]; L]);
+        let mut s2 = Wiped::new([[0i32; 256]; K]);
         Self::unpack_s(s1_bytes, &mut s1);
         Self::unpack_s(s2_bytes, &mut s2);
-        let mut t = [[0i32; 256]; K];
+        let mut t = Wiped::new([[0i32; 256]; K]);
         Self::compute_t(rho, &mut s1, &s2, &mut t);
         let mut t1 = [0i32; 256];
         Self::pk_encode(rho, &mut t, &mut t1, public_key.as_mut());
@@ -1334,13 +1334,13 @@ where
     // Algorithm 7
     fn sign_internal(sk: &[u8], m_prime: &[&[u8]], rnd: &[u8], signature: &mut [u8]) {
         let [_, _, tr, _, _, _] = Self::sk_parts(sk);
-        let mut mu = [0u8; 64];
+        let mut mu = Wiped::new([0u8; 64]);
         let mut xof = H::new();
         xof.update(tr);
         for part in m_prime {
             xof.update(part);
         }
-        xof.finalize_into(&mut mu);
+        xof.finalize_into(mu.as_mut());
         Self::sign_internal_mu(sk, &mu, rnd, signature);
     }
 
@@ -1804,7 +1804,7 @@ where
         let mut reader = xof.finalize_xof();
         let mut j = 0;
         while j < 256 {
-            let mut block = [0u8; 136];
+            let mut block = Wiped::new([0u8; 136]);
             reader.read(block.as_mut());
             let coefficients = block
                 .iter()
@@ -1887,25 +1887,25 @@ where
 
     // Algorithm 37
     fn high_bits(r: &[i32; 256], r1: &mut [i32; 256]) {
-        let mut r0 = *r;
+        let mut r0 = Wiped::new(*r);
         Self::decompose(&mut r0, r1);
     }
 
     // Algorithm 38
     fn low_bits(r: &[i32; 256], r0: &mut [i32; 256]) {
-        let mut r1 = [0i32; 256];
+        let mut r1 = Wiped::new([0i32; 256]);
         *r0 = *r;
         Self::decompose(r0, &mut r1);
     }
 
     // Algorithm 39
     fn make_hint(z: &[i32; 256], r: &[i32; 256]) -> Choices<256> {
-        let mut r_plus_z = *r;
+        let mut r_plus_z = Wiped::new(*r);
         for (r_plus_z, z) in r_plus_z.iter_mut().zip(z) {
             *r_plus_z += z;
         }
-        let mut high = [0i32; 256];
-        let mut high_plus_z = [0i32; 256];
+        let mut high = Wiped::new([0i32; 256]);
+        let mut high_plus_z = Wiped::new([0i32; 256]);
         Self::high_bits(r, &mut high);
         Self::high_bits(&r_plus_z, &mut high_plus_z);
         !Choices::eq(|i| high[i], |i| high_plus_z[i])
@@ -1967,10 +1967,10 @@ where
     }
 
     fn pack_poly(w: &[i32; 256], packed: &mut [u8; 768]) {
-        let mut w = *w;
+        let mut w = Wiped::new(*w);
         A::reduce_poly(&mut w);
         let (coefficients, _) = packed.as_chunks_mut::<3>();
-        for (packed, &x) in coefficients.iter_mut().zip(&w) {
+        for (packed, &x) in coefficients.iter_mut().zip(w.iter()) {
             let [b0, b1, b2, _] = x.to_le_bytes();
             *packed = [b0, b1, b2];
         }

@@ -37,26 +37,28 @@ impl Poly1305 {
     }
 
     pub fn update(&mut self, message: &[u8]) {
-        if let Some((head, tail)) = self.block.blocks(message) {
-            self.process_block(&head);
-            for block in tail {
-                self.process_block(block);
-            }
-        }
+        self.block.blocks(message, |block| {
+            let n = Self::read_block(block);
+            Self::process_element(&mut self.a, &self.r, &n);
+        });
     }
 
-    pub fn finalize_into(mut self, code: &mut [u8; 16]) {
+    pub fn finalize_into(&mut self, code: &mut [u8; 16]) {
         let remaining = self.block.remaining();
         if !remaining.is_empty() {
             let n = Self::read_block(remaining);
-            self.process_element(&n);
+            Self::process_element(&mut self.a, &self.r, &n);
         }
         self.a.canonical();
         self.a.add_truncating(&self.s);
         *code = (&self.a).into();
+        self.a.wipe();
+        self.r.wipe();
+        self.s.wipe();
+        self.block.clear();
     }
 
-    pub fn verify(self, code: &[u8; 16]) -> Result<(), Error> {
+    pub fn verify(&mut self, code: &[u8; 16]) -> Result<(), Error> {
         let mut computed = Wiped::new([0u8; 16]);
         self.finalize_into(&mut computed);
         if constant_time_eq(computed.as_ref(), code) {
@@ -74,12 +76,12 @@ impl Authenticator<ChaCha20> for Poly1305 {
         Self::create_mac(cipher)
     }
 
-    fn tag(mut self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &mut Self::Output) {
+    fn tag(&mut self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &mut Self::Output) {
         self.calculate_tag(ciphertext, aad);
         self.finalize_into(tag);
     }
 
-    fn verify(mut self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &Self::Output) -> bool {
+    fn verify(&mut self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &Self::Output) -> bool {
         self.calculate_tag(ciphertext, aad);
         Poly1305::verify(self, tag).is_ok()
     }
@@ -92,12 +94,12 @@ impl Authenticator<XChaCha20> for Poly1305 {
         Self::create_mac(cipher)
     }
 
-    fn tag(mut self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &mut Self::Output) {
+    fn tag(&mut self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &mut Self::Output) {
         self.calculate_tag(ciphertext, aad);
         self.finalize_into(tag);
     }
 
-    fn verify(mut self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &Self::Output) -> bool {
+    fn verify(&mut self, ciphertext: &[u8], aad: Option<&[u8]>, tag: &Self::Output) -> bool {
         self.calculate_tag(ciphertext, aad);
         Poly1305::verify(self, tag).is_ok()
     }
@@ -114,12 +116,12 @@ impl Authenticator<XSalsa20> for Poly1305 {
         Self::new(&key)
     }
 
-    fn tag(mut self, ciphertext: &[u8], _aad: Option<&[u8]>, tag: &mut Self::Output) {
+    fn tag(&mut self, ciphertext: &[u8], _aad: Option<&[u8]>, tag: &mut Self::Output) {
         self.update(ciphertext);
         self.finalize_into(tag);
     }
 
-    fn verify(mut self, ciphertext: &[u8], _aad: Option<&[u8]>, tag: &Self::Output) -> bool {
+    fn verify(&mut self, ciphertext: &[u8], _aad: Option<&[u8]>, tag: &Self::Output) -> bool {
         self.update(ciphertext);
         Poly1305::verify(self, tag).is_ok()
     }
@@ -128,21 +130,20 @@ impl Authenticator<XSalsa20> for Poly1305 {
 impl Poly1305 {
     const BLOCK_SIZE: usize = 16;
 
-    fn process_block(&mut self, block: &[u8]) {
-        let n = Self::read_block(block);
-        self.process_element(&n);
-    }
-
     fn read_block(block: &[u8]) -> Poly1305FieldElement {
-        let mut bytes = [0u8; 17];
+        let mut bytes = Wiped::new([0u8; 17]);
         bytes[..block.len()].copy_from_slice(block);
         bytes[block.len()] = 1;
-        Poly1305FieldElement::from(&bytes)
+        Poly1305FieldElement::from(&*bytes)
     }
 
-    fn process_element(&mut self, n: &Poly1305FieldElement) {
-        self.a += n;
-        self.a *= &self.r;
+    fn process_element(
+        a: &mut Poly1305FieldElement,
+        r: &Poly1305FieldElement,
+        n: &Poly1305FieldElement,
+    ) {
+        *a += n;
+        *a *= r;
     }
 
     fn create_mac<C>(cipher: &mut C) -> Self

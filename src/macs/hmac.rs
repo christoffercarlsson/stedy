@@ -44,25 +44,27 @@ where
         outer_key.as_mut().fill(92);
         xor(inner_key.as_mut(), k.as_ref());
         xor(outer_key.as_mut(), k.as_ref());
-        let mut inner = H::new();
-        let mut outer = H::new();
-        inner.update(inner_key.as_ref());
-        outer.update(outer_key.as_ref());
-        Self { inner, outer }
+        let mut mac = Self {
+            inner: H::new(),
+            outer: H::new(),
+        };
+        mac.inner.update(inner_key.as_ref());
+        mac.outer.update(outer_key.as_ref());
+        mac
     }
 
     pub fn update(&mut self, message: &[u8]) {
         self.inner.update(message);
     }
 
-    pub fn finalize_into(mut self, code: &mut H::Output) {
+    pub fn finalize_into(&mut self, code: &mut H::Output) {
         let mut digest = Wiped::new(H::Output::new());
         self.inner.finalize_into(&mut digest);
         self.outer.update(digest.as_ref());
         self.outer.finalize_into(code);
     }
 
-    pub fn verify(self, code: &H::Output) -> Result<(), Error> {
+    pub fn verify(&mut self, code: &H::Output) -> Result<(), Error> {
         let mut computed = Wiped::new(H::Output::new());
         self.finalize_into(&mut computed);
         if constant_time_eq(code.as_ref(), computed.as_ref()) {
@@ -89,11 +91,11 @@ where
         Self::update(self, message);
     }
 
-    fn finalize_into(self, code: &mut Self::Code) {
+    fn finalize_into(&mut self, code: &mut Self::Code) {
         Self::finalize_into(self, code);
     }
 
-    fn verify(self, code: &Self::Code) -> Result<(), Error> {
+    fn verify(&mut self, code: &Self::Code) -> Result<(), Error> {
         Self::verify(self, code)
     }
 }
@@ -132,6 +134,22 @@ mod tests {
     }
 
     // https://datatracker.ietf.org/doc/html/rfc2202#section-3
+
+    #[test]
+    fn test_hmac_resets_to_unkeyed_after_finalize() {
+        let mut expected = [0u8; 32];
+        Sha256::digest(b"abc", &mut expected);
+        let inner = expected;
+        Sha256::digest(&inner, &mut expected);
+        let mut mac = Hmac::<Sha256>::new(&[7u8; 32]);
+        mac.update(b"abc");
+        let mut code = [0u8; 32];
+        mac.finalize_into(&mut code);
+        assert_ne!(code, expected);
+        mac.update(b"abc");
+        mac.finalize_into(&mut code);
+        assert_eq!(code, expected);
+    }
 
     #[cfg(feature = "hazmat")]
     #[test]

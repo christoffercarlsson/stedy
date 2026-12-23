@@ -96,8 +96,8 @@ where
         Self::from(bytes)
     }
 
-    fn point_to_bytes(point: &Self) -> Self::PointBytes {
-        point.0
+    fn point_to_bytes(point: &Self, bytes: &mut Self::PointBytes) {
+        *bytes = point.0;
     }
 
     fn mul_a24(element: Self) -> Self {

@@ -1,14 +1,14 @@
-use super::Sha512Core;
+use {super::Sha512Core, crate::memory::Wiped};
 
 pub const fn is_accelerated() -> bool {
     false
 }
 
 pub fn compress(state: &mut [u64; 8], block: &[u8; 128]) {
-    let mut words = [0u64; 80];
+    let mut words = Wiped::new([0u64; 80]);
     schedule(block, &mut words);
     let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut h] = *state;
-    for (&k, &w) in Sha512Core::K.iter().zip(&words) {
+    for (&k, &w) in Sha512Core::K.iter().zip(words.iter()) {
         let t1 = h
             .wrapping_add(big_sigma1(e))
             .wrapping_add(ch(e, f, g))

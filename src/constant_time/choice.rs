@@ -1,5 +1,5 @@
 use {
-    crate::traits::Sealed,
+    crate::{memory::zero, traits::Sealed},
     core::ops::{BitAnd, BitAndAssign, BitOr, BitOrAssign, BitXor, BitXorAssign, Not},
 };
 
@@ -147,9 +147,17 @@ impl BitXorAssign for Choice {
     }
 }
 
-#[derive(Clone, Copy)]
 #[must_use]
 pub struct Choices<const N: usize>([Choice; N]);
+
+impl<const N: usize> Drop for Choices<N> {
+    #[allow(unsafe_code)]
+    fn drop(&mut self) {
+        unsafe {
+            zero(&mut self.0);
+        }
+    }
+}
 
 impl<const N: usize> Choices<N> {
     pub fn nonzero<T>(mut value: impl FnMut(usize) -> T) -> Self

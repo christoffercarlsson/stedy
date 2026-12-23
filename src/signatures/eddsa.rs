@@ -91,7 +91,12 @@ where
         self.prehash.update(message);
     }
 
-    pub fn sign(self, private_key: &S, context: &[u8], signature: &mut S) -> Result<(), Error> {
+    pub fn sign(
+        &mut self,
+        private_key: &S,
+        context: &[u8],
+        signature: &mut S,
+    ) -> Result<(), Error> {
         u8::try_from(context.len()).map_err(|_| Error::Misuse)?;
         let mut digest = P::Output::new();
         self.prehash.finalize_into(&mut digest);
@@ -99,7 +104,12 @@ where
         Ok(())
     }
 
-    pub fn verify(self, public_key: &F::Bytes, context: &[u8], signature: &S) -> Result<(), Error> {
+    pub fn verify(
+        &mut self,
+        public_key: &F::Bytes,
+        context: &[u8],
+        signature: &S,
+    ) -> Result<(), Error> {
         u8::try_from(context.len()).map_err(|_| Error::Misuse)?;
         let mut digest = P::Output::new();
         self.prehash.finalize_into(&mut digest);
@@ -137,8 +147,8 @@ where
         signature: &mut S,
     ) {
         let (seed, A) = Self::read_private_key(private_key);
-        let (a, prefix) = Self::expand(seed);
-        let prefix = Wiped::new(prefix);
+        let mut prefix = Wiped::new(E::SecretBytes::new());
+        let a = Self::expand(seed, &mut prefix);
         let mut state = Self::hasher(phflag, context);
         state.update(prefix.as_ref());
         state.update(message);
@@ -195,21 +205,22 @@ where
         state
     }
 
-    fn expand(seed: &[u8]) -> (E, E::SecretBytes) {
+    fn expand(seed: &[u8], prefix: &mut E::SecretBytes) -> E {
         let mut digest = Wiped::new(E::WideBytes::new());
         let mut state = H::new();
         state.update(seed);
         state.finalize_into(&mut digest);
-        let (a, prefix) = E::split(&digest);
-        let mut a = Wiped::new(a);
+        let mut a = Wiped::new(E::SecretBytes::new());
+        E::split(&digest, &mut a, prefix);
         E::clamp(&mut a);
-        (E::from(&*a), prefix)
+        E::from(&*a)
     }
 
     fn complete_key_pair(private_key: &mut S, public_key: &mut F::Bytes) {
         let (s, A) =
             Self::private_key_components_mut(private_key).expect("private key size is correct");
-        let (a, _) = Self::expand(s);
+        let mut prefix = Wiped::new(E::SecretBytes::new());
+        let a = Self::expand(s, &mut prefix);
         *public_key = Edwards::<F, E>::mul_base(&a).compress();
         A.copy_from_slice(public_key.as_ref());
     }

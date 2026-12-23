@@ -234,7 +234,7 @@ where
 
     fn mul(self, rhs: &S) -> Self {
         let window = Window::from(self);
-        let digits = rhs.as_radix_16();
+        let digits = Wiped::new(rhs.as_radix_16());
         let digits = digits.as_ref();
         let mut r = Jacobian::<F>::IDENTITY;
         for &digit in digits.iter().rev() {
@@ -290,8 +290,11 @@ where
         point.compress()
     }
 
-    fn shared_secret_bytes(point: &Self::Point) -> Self::SharedSecretBytes {
-        point.affine_x()
+    fn shared_secret_bytes(point: &Self::Point, bytes: &mut Self::SharedSecretBytes) {
+        let mut affine = Affine::<F>::from(*point);
+        *bytes = affine.x.into();
+        affine.x.wipe();
+        affine.y.wipe();
     }
 
     fn scalar_from_bytes(bytes: &Self::ScalarBytes) -> Result<Self::Scalar, Error> {
@@ -302,12 +305,12 @@ where
         Self::mul_base(scalar)
     }
 
-    fn scalar_mult(scalar: &Self::Scalar, point: &Self::Point) -> Result<Self::Point, Error> {
-        let result = point * scalar;
-        if result.is_identity().to_bool() {
+    fn scalar_mult(scalar: &Self::Scalar, point: &mut Self::Point) -> Result<(), Error> {
+        *point = &*point * scalar;
+        if point.is_identity().to_bool() {
             Err(Error::InvalidKey)
         } else {
-            Ok(result)
+            Ok(())
         }
     }
 }

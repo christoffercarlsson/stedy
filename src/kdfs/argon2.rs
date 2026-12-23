@@ -81,7 +81,8 @@ impl Argon2 {
             return Err(Error::Misuse);
         }
         let memory = &mut memory[..params.blocks()];
-        let h0 = Wiped::new(params.initial_hash(password, salt, secret, associated_data, output));
+        let mut h0 = Wiped::new([0u8; 64]);
+        params.initial_hash(password, salt, secret, associated_data, output, &mut h0);
         params.fill_first_blocks(memory, &h0);
         params.fill_memory(memory);
         params.calculate_output(memory, output);
@@ -210,7 +211,8 @@ impl Argon2Params {
         secret: &[u8],
         associated_data: &[u8],
         output: &[u8],
-    ) -> [u8; 64] {
+        h0: &mut [u8; 64],
+    ) {
         let mut hasher = <Blake2b512 as Hasher>::new();
         hasher.update(&self.lanes.to_le_bytes());
         hasher.update(&(output.len() as u32).to_le_bytes());
@@ -226,9 +228,7 @@ impl Argon2Params {
         hasher.update(secret);
         hasher.update(&(associated_data.len() as u32).to_le_bytes());
         hasher.update(associated_data);
-        let mut h0 = [0u8; 64];
-        hasher.finalize_into(&mut h0);
-        h0
+        hasher.finalize_into(h0);
     }
 
     fn fill_first_blocks(&self, memory: &mut [Argon2Block], h0: &[u8; 64]) {
@@ -312,7 +312,7 @@ impl Argon2Params {
         let lane_length = self.lane_length();
         let data_independent = self.is_data_independent(pass, slice);
         let mut addresses = Argon2Block::ZERO;
-        let mut block = Argon2Block::ZERO;
+        let mut block = Wiped::new(Argon2Block::ZERO);
         let mut input = self.address_input(pass, lane, slice);
         let start = if pass == 0 && slice == 0 { 2 } else { 0 };
         let first = lane * lane_length + slice * segment_length;
@@ -604,7 +604,7 @@ impl Argon2Block {
         for chunk in chunks {
             Self::permute(chunk);
         }
-        let mut v = [0u64; 16];
+        let mut v = Wiped::new([0u64; 16]);
         for column in 0..8 {
             for k in 0..8 {
                 v[2 * k] = q.0[16 * k + 2 * column];

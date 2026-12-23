@@ -1,7 +1,7 @@
 use {
     crate::{
         Error,
-        ciphers::SeekableStreamCipher,
+        ciphers::SeedableStreamCipher,
         hashes::Hasher,
         memory::{Wiped, wipe},
         traits::ByteArray,
@@ -11,7 +11,7 @@ use {
 
 pub struct StreamCipherRng<C, H>
 where
-    C: SeekableStreamCipher,
+    C: SeedableStreamCipher,
     H: Hasher<Output = C::Seed>,
 {
     cipher: C,
@@ -20,7 +20,7 @@ where
 
 impl<C, H> StreamCipherRng<C, H>
 where
-    C: SeekableStreamCipher,
+    C: SeedableStreamCipher,
     H: Hasher<Output = C::Seed>,
 {
     pub fn fill(&mut self, bytes: &mut [u8]) -> Result<(), Error> {
@@ -41,7 +41,7 @@ macro_rules! impl_from_seed {
     ($seed:literal, $output:literal) => {
         impl<C, H> From<&[u8; $seed]> for StreamCipherRng<C, H>
         where
-            C: SeekableStreamCipher<Seed = [u8; $output]>,
+            C: SeedableStreamCipher<Seed = [u8; $output]>,
             H: Hasher<Output = [u8; $output]>,
         {
             fn from(seed: &[u8; $seed]) -> Self {
@@ -55,29 +55,21 @@ impl_from_seed!(64, 32);
 impl_from_seed!(96, 48);
 impl_from_seed!(128, 64);
 
-impl<C, H> TryFrom<&[u8]> for StreamCipherRng<C, H>
-where
-    C: SeekableStreamCipher,
-    H: Hasher<Output = C::Seed>,
-{
-    type Error = TryFromSliceError;
-
-    fn try_from(seed: &[u8]) -> Result<Self, Self::Error> {
-        let (head, tail) = seed.split_at(seed.len().min(H::OUTPUT_SIZE));
-        H::Output::try_from_slice(head)?;
-        H::Output::try_from_slice(tail)?;
-        Ok(Self::from_parts([head, tail]))
-    }
-}
-
 impl<C, H> StreamCipherRng<C, H>
 where
-    C: SeekableStreamCipher,
+    C: SeedableStreamCipher,
     H: Hasher<Output = C::Seed>,
 {
     const REKEY_INTERVAL: usize = 1 << 16;
 
-    fn from_parts<'a>(parts: impl IntoIterator<Item = &'a [u8]>) -> Self {
+    pub(super) fn split(seed: &[u8]) -> Result<[&[u8]; 2], TryFromSliceError> {
+        let (head, tail) = seed.split_at(seed.len().min(H::OUTPUT_SIZE));
+        Wiped::new(H::Output::try_from_slice(head)?);
+        Wiped::new(H::Output::try_from_slice(tail)?);
+        Ok([head, tail])
+    }
+
+    pub(super) fn from_parts<'a>(parts: impl IntoIterator<Item = &'a [u8]>) -> Self {
         let mut hasher = H::new();
         for part in parts {
             hasher.update(part);
@@ -93,7 +85,7 @@ where
     fn rekey(&mut self) -> Result<(), Error> {
         let mut seed = Wiped::new(C::Seed::new());
         self.cipher.apply_keystream(seed.as_mut())?;
-        self.cipher = C::seed(&seed);
+        self.cipher.reseed(&seed);
         Ok(())
     }
 }

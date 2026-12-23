@@ -3,7 +3,7 @@ use {
         Error,
         hashes::Hasher,
         macs::Hmac,
-        memory::wipe,
+        memory::{Wiped, wipe},
         traits::{ByteArray, CryptoRng, Sealed},
     },
     core::array::TryFromSliceError,
@@ -34,17 +34,16 @@ where
 {
     #[must_use]
     pub fn instantiate(entropy: &[u8], nonce: &[u8]) -> Self {
-        let mut k = H::Output::new();
-        let mut v = H::Output::new();
+        let mut k = Wiped::new(H::Output::new());
+        let mut v = Wiped::new(H::Output::new());
         k.as_mut().fill(0);
         v.as_mut().fill(1);
-        let mut instance = Self {
-            k,
-            v,
+        Self::update(&mut k, &mut v, entropy, nonce);
+        Self {
+            k: k.clone(),
+            v: v.clone(),
             reseed_counter: 1,
-        };
-        instance.update(entropy, nonce);
-        instance
+        }
     }
 
     pub fn fill(&mut self, bytes: &mut [u8]) -> Result<(), Error> {
@@ -58,7 +57,7 @@ where
             mac.finalize_into(&mut self.v);
             chunk.copy_from_slice(&self.v.as_ref()[..chunk.len()]);
         }
-        self.update(&[], &[]);
+        Self::update(&mut self.k, &mut self.v, &[], &[]);
         self.reseed_counter += 1;
         Ok(())
     }
@@ -99,10 +98,8 @@ where
     type Error = TryFromSliceError;
 
     fn try_from(seed: &[u8]) -> Result<Self, Self::Error> {
-        Ok(Self::instantiate(
-            H::Output::try_from_slice(seed)?.as_ref(),
-            &[],
-        ))
+        let seed = Wiped::new(H::Output::try_from_slice(seed)?);
+        Ok(Self::instantiate(seed.as_ref(), &[]))
     }
 }
 
@@ -112,28 +109,28 @@ where
 {
     const RESEED_INTERVAL: u64 = 1 << 48;
 
-    fn update(&mut self, entropy: &[u8], nonce: &[u8]) {
-        let mut mac = Hmac::<H>::new(self.k.as_ref());
-        mac.update(self.v.as_ref());
+    fn update(k: &mut H::Output, v: &mut H::Output, entropy: &[u8], nonce: &[u8]) {
+        let mut mac = Hmac::<H>::new(k.as_ref());
+        mac.update(v.as_ref());
         mac.update(&[0]);
         mac.update(entropy);
         mac.update(nonce);
-        mac.finalize_into(&mut self.k);
-        let mut mac = Hmac::<H>::new(self.k.as_ref());
-        mac.update(self.v.as_ref());
-        mac.finalize_into(&mut self.v);
+        mac.finalize_into(k);
+        let mut mac = Hmac::<H>::new(k.as_ref());
+        mac.update(v.as_ref());
+        mac.finalize_into(v);
         if entropy.is_empty() && nonce.is_empty() {
             return;
         }
-        let mut mac = Hmac::<H>::new(self.k.as_ref());
-        mac.update(self.v.as_ref());
+        let mut mac = Hmac::<H>::new(k.as_ref());
+        mac.update(v.as_ref());
         mac.update(&[1]);
         mac.update(entropy);
         mac.update(nonce);
-        mac.finalize_into(&mut self.k);
-        let mut mac = Hmac::<H>::new(self.k.as_ref());
-        mac.update(self.v.as_ref());
-        mac.finalize_into(&mut self.v);
+        mac.finalize_into(k);
+        let mut mac = Hmac::<H>::new(k.as_ref());
+        mac.update(v.as_ref());
+        mac.finalize_into(v);
     }
 }
 

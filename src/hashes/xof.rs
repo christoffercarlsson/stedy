@@ -10,9 +10,9 @@ pub trait Xof {
 
     fn update(&mut self, message: &[u8]);
 
-    fn finalize_into(self, output: &mut [u8]);
+    fn finalize_into(&mut self, output: &mut [u8]);
 
-    fn finalize_xof(self) -> Self::Reader;
+    fn finalize_xof(&mut self) -> Self::Reader;
 }
 
 pub trait XofReader {

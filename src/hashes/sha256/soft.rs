@@ -1,14 +1,14 @@
-use super::Sha256;
+use {super::Sha256, crate::memory::Wiped};
 
 pub const fn is_accelerated() -> bool {
     false
 }
 
 pub fn compress(state: &mut [u32; 8], block: &[u8; 64]) {
-    let mut words = [0u32; 64];
+    let mut words = Wiped::new([0u32; 64]);
     schedule(block, &mut words);
     let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut h] = *state;
-    for (&k, &w) in Sha256::K.iter().zip(&words) {
+    for (&k, &w) in Sha256::K.iter().zip(words.iter()) {
         let t1 = h
             .wrapping_add(big_sigma1(e))
             .wrapping_add(ch(e, f, g))

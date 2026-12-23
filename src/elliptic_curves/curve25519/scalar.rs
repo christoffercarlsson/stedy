@@ -2,7 +2,7 @@ use {
     crate::{
         constant_time::Choice,
         elliptic_curves::{EdwardsScalar, MontgomeryFormParams},
-        memory::Wipe,
+        memory::{Wipe, Wiped},
     },
     core::ops::{Add, AddAssign, Mul, MulAssign, Neg},
 };
@@ -129,9 +129,10 @@ impl EdwardsScalar for Scalar25519 {
     type Radix16 = [i8; 64];
     type Naf5 = [i8; 256];
 
-    fn split(bytes: &[u8; 64]) -> ([u8; 32], [u8; 32]) {
+    fn split(bytes: &[u8; 64], low: &mut [u8; 32], high: &mut [u8; 32]) {
         let (halves, _) = bytes.as_chunks::<32>();
-        (halves[0], halves[1])
+        *low = halves[0];
+        *high = halves[1];
     }
 
     #[allow(clippy::decimal_bitwise_operands)]
@@ -153,7 +154,7 @@ impl EdwardsScalar for Scalar25519 {
     }
 
     fn as_radix_16(&self) -> Self::Radix16 {
-        let s: [u8; 32] = self.into();
+        let s = Wiped::new(<[u8; 32]>::from(self));
         let mut t = [0i8; 64];
         for i in 0..32 {
             t[2 * i] = (s[i] & 15) as i8;

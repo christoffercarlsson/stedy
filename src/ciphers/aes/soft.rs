@@ -1,3 +1,5 @@
+use crate::memory::Wiped;
+
 pub const fn is_accelerated() -> bool {
     false
 }
@@ -7,8 +9,11 @@ pub fn encrypt_blocks<const ROUNDS: usize, const N: usize>(
     blocks: &[[u8; 16]; N],
     data: &mut [[u8; 16]; N],
 ) {
-    let keys = round_keys.map(|key| key_planes(u128::from_le_bytes(key)));
-    let mut planes = [0u128; 8];
+    let mut keys = Wiped::new([[0u128; 8]; 15]);
+    for (planes, key) in keys.iter_mut().zip(round_keys) {
+        key_planes(u128::from_le_bytes(*key), planes);
+    }
+    let mut planes = Wiped::new([0u128; 8]);
     for (plane, block) in planes[..N].iter_mut().zip(blocks) {
         *plane = u128::from_le_bytes(*block);
     }
@@ -24,7 +29,7 @@ pub fn encrypt_blocks<const ROUNDS: usize, const N: usize>(
     shift_rows(&mut planes);
     add_round_key(&mut planes, &keys[ROUNDS]);
     transpose(&mut planes);
-    for (block, state) in data.iter_mut().zip(&planes) {
+    for (block, state) in data.iter_mut().zip(planes.iter()) {
         *block = (u128::from_le_bytes(*block) ^ state).to_le_bytes();
     }
 }
@@ -84,8 +89,10 @@ fn masked_mul(a: u64, b: u64) -> u64 {
     product
 }
 
-fn key_planes(key: u128) -> [u128; 8] {
-    core::array::from_fn(|bit| ((key >> bit) & splat(0x0101_0101)).wrapping_mul(0xff))
+fn key_planes(key: u128, planes: &mut [u128; 8]) {
+    for (bit, plane) in planes.iter_mut().enumerate() {
+        *plane = ((key >> bit) & splat(0x0101_0101)).wrapping_mul(0xff);
+    }
 }
 
 fn transpose(planes: &mut [u128; 8]) {
@@ -256,8 +263,8 @@ fn shift_rows(planes: &mut [u128; 8]) {
 }
 
 fn mix_columns(planes: &mut [u128; 8]) {
-    let mut t = [0u128; 8];
-    let mut u = [0u128; 8];
+    let mut t = Wiped::new([0u128; 8]);
+    let mut u = Wiped::new([0u128; 8]);
     for ((t, u), plane) in t.iter_mut().zip(u.iter_mut()).zip(planes.iter()) {
         let next = rotate_column::<8>(*plane);
         *t = plane ^ next;

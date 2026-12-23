@@ -6,7 +6,7 @@ mod wipe;
 
 pub(crate) use {
     block::*,
-    wipe::{Wipe, Wiped},
+    wipe::{Wipe, Wiped, zero},
 };
 
 pub use {constant_time_eq::constant_time_eq, wipe::wipe};

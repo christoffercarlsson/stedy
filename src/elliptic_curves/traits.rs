@@ -2,7 +2,7 @@ use {
     crate::{
         Error,
         constant_time::{Choice, is_zero, less_than},
-        memory::Wipe,
+        memory::{Wipe, Wiped},
         traits::ByteArray,
     },
     core::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign},
@@ -46,10 +46,10 @@ pub trait EdwardsScalar:
     type Bytes: ByteArray + for<'a> From<&'a Self>;
     type SecretBytes: ByteArray;
     type WideBytes: ByteArray;
-    type Radix16: AsRef<[i8]>;
+    type Radix16: AsRef<[i8]> + Wipe;
     type Naf5: AsRef<[i8]>;
 
-    fn split(bytes: &Self::WideBytes) -> (Self::SecretBytes, Self::SecretBytes);
+    fn split(bytes: &Self::WideBytes, low: &mut Self::SecretBytes, high: &mut Self::SecretBytes);
 
     fn clamp(bytes: &mut Self::SecretBytes);
 
@@ -75,11 +75,11 @@ pub trait EllipticCurve {
 
     fn point_to_bytes(point: &Self::Point) -> Self::PointBytes;
 
-    fn shared_secret_bytes(point: &Self::Point) -> Self::SharedSecretBytes;
+    fn shared_secret_bytes(point: &Self::Point, bytes: &mut Self::SharedSecretBytes);
 
     fn scalar_from_bytes(bytes: &Self::ScalarBytes) -> Result<Self::Scalar, Error>;
 
-    fn scalar_mult(scalar: &Self::Scalar, point: &Self::Point) -> Result<Self::Point, Error>;
+    fn scalar_mult(scalar: &Self::Scalar, point: &mut Self::Point) -> Result<(), Error>;
 }
 
 pub trait FieldElement:
@@ -117,8 +117,8 @@ pub trait FieldElement:
     }
 
     fn ct_eq(&self, other: &Self) -> Choice {
-        let difference: Self::Bytes = (*self - *other).into();
-        is_zero(difference.as_ref())
+        let difference: Wiped<Self::Bytes> = Wiped::new((*self - *other).into());
+        is_zero((*difference).as_ref())
     }
 
     fn square(self) -> Self {
@@ -195,7 +195,7 @@ where
 
     fn point_from_bytes(bytes: &Self::PointBytes) -> F;
 
-    fn point_to_bytes(point: &F) -> Self::PointBytes;
+    fn point_to_bytes(point: &F, bytes: &mut Self::PointBytes);
 
     fn mul_a24(element: F) -> F;
 }
@@ -233,7 +233,7 @@ pub trait WeierstrassScalar:
     const ORDER: Self::Bytes;
 
     type Bytes: ByteArray + for<'a> From<&'a Self>;
-    type Radix16: AsRef<[i8]>;
+    type Radix16: AsRef<[i8]> + Wipe;
     type Naf5: AsRef<[i8]>;
 
     fn is_zero(&self) -> Choice;

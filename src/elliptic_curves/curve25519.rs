@@ -44,8 +44,8 @@ impl EllipticCurve for Curve25519 {
         Ladder::point_to_bytes(point)
     }
 
-    fn shared_secret_bytes(point: &Self::Point) -> Self::SharedSecretBytes {
-        Ladder::shared_secret_bytes(point)
+    fn shared_secret_bytes(point: &Self::Point, bytes: &mut Self::SharedSecretBytes) {
+        Ladder::shared_secret_bytes(point, bytes);
     }
 
     fn scalar_from_bytes(bytes: &Self::ScalarBytes) -> Result<Self::Scalar, Error> {
@@ -56,7 +56,7 @@ impl EllipticCurve for Curve25519 {
         Ladder::scalar_mult_base(scalar)
     }
 
-    fn scalar_mult(scalar: &Self::Scalar, point: &Self::Point) -> Result<Self::Point, Error> {
+    fn scalar_mult(scalar: &Self::Scalar, point: &mut Self::Point) -> Result<(), Error> {
         Ladder::scalar_mult(scalar, point)
     }
 }

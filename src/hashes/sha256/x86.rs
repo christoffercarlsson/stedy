@@ -11,7 +11,7 @@ use core::arch::x86_64::{
     _mm_sha256msg1_epu32, _mm_sha256msg2_epu32, _mm_sha256rnds2_epu32, _mm_shuffle_epi8,
     _mm_shuffle_epi32, _mm_storeu_si128,
 };
-use {super::Sha256, core::array::from_fn};
+use {super::Sha256, crate::memory::Wiped, core::array::from_fn};
 
 pub const fn is_accelerated() -> bool {
     true
@@ -21,16 +21,16 @@ pub fn compress(state: &mut [u32; 8], block: &[u8; 64]) {
     let (chunks, _) = block.as_chunks::<16>();
     let (keys, _) = Sha256::K.as_chunks::<4>();
     unsafe {
-        let mut words: [__m128i; 4] = from_fn(|i| load(&chunks[i]));
+        let mut words = Wiped::new(from_fn::<__m128i, 4, _>(|i| load(&chunks[i])));
         let dcba = _mm_loadu_si128(state.as_ptr().cast());
         let hgfe = _mm_loadu_si128(state.as_ptr().add(4).cast());
         let cdab = _mm_shuffle_epi32::<0xb1>(dcba);
         let efgh = _mm_shuffle_epi32::<0x1b>(hgfe);
-        let initial = [
+        let initial = Wiped::new([
             _mm_alignr_epi8::<8>(cdab, efgh),
             _mm_blend_epi16::<0xf0>(efgh, cdab),
-        ];
-        let [mut abef, mut cdgh] = initial;
+        ]);
+        let [mut abef, mut cdgh] = *initial;
         for (i, key) in keys.iter().enumerate() {
             if i >= 4 {
                 let sum = _mm_add_epi32(

@@ -35,7 +35,8 @@ impl TryFrom<&[u8]> for Aes128CtrRng {
     type Error = TryFromSliceError;
 
     fn try_from(seed: &[u8]) -> Result<Self, Self::Error> {
-        StreamCipherRng::try_from(seed).map(Self)
+        let parts = StreamCipherRng::<AesCtr<16>, Sha256>::split(seed)?;
+        Ok(Self(StreamCipherRng::from_parts(parts)))
     }
 }
 
@@ -73,7 +74,8 @@ impl TryFrom<&[u8]> for Aes256CtrRng {
     type Error = TryFromSliceError;
 
     fn try_from(seed: &[u8]) -> Result<Self, Self::Error> {
-        StreamCipherRng::try_from(seed).map(Self)
+        let parts = StreamCipherRng::<AesCtr<32>, Sha384>::split(seed)?;
+        Ok(Self(StreamCipherRng::from_parts(parts)))
     }
 }
 

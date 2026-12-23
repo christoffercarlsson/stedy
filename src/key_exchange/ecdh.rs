@@ -58,9 +58,9 @@ where
         shared_secret: &mut C::SharedSecretBytes,
     ) -> Result<(), Error> {
         let scalar = C::scalar_from_bytes(private_key)?;
-        let point = C::point_from_bytes(public_key)?;
-        let product = Wiped::new(C::scalar_mult(&scalar, &point)?);
-        *shared_secret = C::shared_secret_bytes(&product);
+        let mut point = Wiped::new(C::point_from_bytes(public_key)?);
+        C::scalar_mult(&scalar, &mut point)?;
+        C::shared_secret_bytes(&point, shared_secret);
         Ok(())
     }
 }

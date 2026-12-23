@@ -1,5 +1,5 @@
 use {
-    crate::memory::{Block, Wipe},
+    crate::memory::{Block, Wipe, Wiped},
     core::marker::PhantomData,
 };
 
@@ -53,29 +53,26 @@ where
     }
 
     pub fn update(&mut self, message: &[u8]) {
-        if let Some((head, tail)) = self.block.blocks(message) {
-            self.absorb(&head);
-            for block in tail {
-                self.absorb(block);
-            }
-        }
+        self.block
+            .blocks(message, |block| Self::absorb(&mut self.lanes, block));
     }
 
-    fn absorb(&mut self, block: &[u8; RATE]) {
+    fn absorb(lanes: &mut [u64; 25], block: &[u8; RATE]) {
         let (chunks, _) = block.as_chunks::<8>();
-        for (lane, chunk) in self.lanes.iter_mut().zip(chunks.iter()) {
+        for (lane, chunk) in lanes.iter_mut().zip(chunks.iter()) {
             *lane ^= u64::from_le_bytes(*chunk);
         }
-        self.permute();
+        P::permute(lanes);
     }
 
     pub fn pad(&mut self, domain: u8) {
-        let mut block = [0u8; RATE];
+        let mut block = Wiped::new([0u8; RATE]);
         let remaining = self.block.remaining();
         block[..remaining.len()].copy_from_slice(remaining);
         block[remaining.len()] = domain;
         block[RATE - 1] |= 128;
-        self.absorb(&block);
+        self.block.clear();
+        Self::absorb(&mut self.lanes, &block);
     }
 
     pub fn permute(&mut self) {
@@ -86,12 +83,12 @@ where
         let mut output = output;
         let mut position = offset;
         while !output.is_empty() {
-            let lane = self.lanes[position / 8].to_le_bytes();
+            let lane = Wiped::new(self.lanes[position / 8].to_le_bytes());
             let start = position % 8;
             let take = output.len().min(8 - start);
             let (head, tail) = output.split_at_mut(take);
             if let Ok(head) = <&mut [u8; 8]>::try_from(&mut *head) {
-                *head = lane;
+                *head = *lane;
             } else {
                 head.copy_from_slice(&lane[start..start + take]);
             }

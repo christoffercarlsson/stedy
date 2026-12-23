@@ -1,6 +1,6 @@
 use crate::{
     hashes::Hasher,
-    memory::{Block, Wipe},
+    memory::{Block, Wipe, Wiped},
     traits::{HashFunction, Sealed},
 };
 
@@ -34,20 +34,19 @@ impl Sha1 {
     }
 
     pub fn update(&mut self, message: &[u8]) {
-        if let Some((head, tail)) = self.block.blocks(message) {
-            self.process_block(&head);
-            for block in tail {
-                self.process_block(block);
-            }
-        }
+        self.block.blocks(message, |block| {
+            Self::process_block(&mut self.h, block);
+            self.total_size += 64;
+        });
     }
 
-    pub fn finalize_into(mut self, digest: &mut [u8; 20]) {
+    pub fn finalize_into(&mut self, digest: &mut [u8; 20]) {
         self.pad();
         for (i, dest) in digest.chunks_mut(4).take(5).enumerate() {
-            let src = self.h[i].to_be_bytes();
+            let src = Wiped::new(self.h[i].to_be_bytes());
             dest.copy_from_slice(&src[..dest.len()]);
         }
+        *self = Self::new();
     }
 }
 
@@ -70,7 +69,7 @@ impl HashFunction for Sha1 {
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize_into(self, digest: &mut Self::Output) {
+    fn finalize_into(&mut self, digest: &mut Self::Output) {
         <Self as Hasher>::finalize_into(self, digest);
     }
 
@@ -95,7 +94,7 @@ impl Hasher for Sha1 {
         self.update(message);
     }
 
-    fn finalize_into(self, digest: &mut Self::Output) {
+    fn finalize_into(&mut self, digest: &mut Self::Output) {
         self.finalize_into(digest);
     }
 
@@ -105,19 +104,18 @@ impl Hasher for Sha1 {
 }
 
 impl Sha1 {
-    fn process_block(&mut self, block: &[u8]) {
-        let mut words = [0u32; 80];
+    fn process_block(h: &mut [u32; 5], block: &[u8; 64]) {
+        let mut words = Wiped::new([0u32; 80]);
         Self::schedule(block, &mut words);
-        self.compress(&words);
-        self.total_size += block.len() as u64;
+        Self::compress(h, words.as_slice());
     }
 
-    fn compress(&mut self, words: &[u32]) {
-        let mut a = self.h[0];
-        let mut b = self.h[1];
-        let mut c = self.h[2];
-        let mut d = self.h[3];
-        let mut e = self.h[4];
+    fn compress(h: &mut [u32; 5], words: &[u32]) {
+        let mut a = h[0];
+        let mut b = h[1];
+        let mut c = h[2];
+        let mut d = h[3];
+        let mut e = h[4];
         for (i, &w) in words.iter().enumerate().take(80) {
             let t = a
                 .rotate_left(5)
@@ -131,11 +129,11 @@ impl Sha1 {
             b = a;
             a = t;
         }
-        self.h[0] = self.h[0].wrapping_add(a);
-        self.h[1] = self.h[1].wrapping_add(b);
-        self.h[2] = self.h[2].wrapping_add(c);
-        self.h[3] = self.h[3].wrapping_add(d);
-        self.h[4] = self.h[4].wrapping_add(e);
+        h[0] = h[0].wrapping_add(a);
+        h[1] = h[1].wrapping_add(b);
+        h[2] = h[2].wrapping_add(c);
+        h[3] = h[3].wrapping_add(d);
+        h[4] = h[4].wrapping_add(e);
     }
 
     fn pad(&mut self) {

@@ -265,7 +265,7 @@ where
 
     fn mul(self, rhs: S) -> Self::Output {
         let window = Window::from(self);
-        let digits = rhs.as_radix_16();
+        let digits = Wiped::new(rhs.as_radix_16());
         let digits = digits.as_ref();
         let size = digits.len() - 1;
         let mut t2: Projective<F, S>;

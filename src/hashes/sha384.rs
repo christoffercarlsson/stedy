@@ -36,8 +36,9 @@ impl Sha384 {
         self.0.update(message);
     }
 
-    pub fn finalize_into(self, digest: &mut [u8; 48]) {
+    pub fn finalize_into(&mut self, digest: &mut [u8; 48]) {
         self.0.finalize_into(digest);
+        *self = Self::new();
     }
 }
 
@@ -60,7 +61,7 @@ impl HashFunction for Sha384 {
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize_into(self, digest: &mut Self::Output) {
+    fn finalize_into(&mut self, digest: &mut Self::Output) {
         <Self as Hasher>::finalize_into(self, digest);
     }
 
@@ -85,7 +86,7 @@ impl Hasher for Sha384 {
         self.update(message);
     }
 
-    fn finalize_into(self, digest: &mut Self::Output) {
+    fn finalize_into(&mut self, digest: &mut Self::Output) {
         self.finalize_into(digest);
     }
 

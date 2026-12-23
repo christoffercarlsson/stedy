@@ -10,6 +10,8 @@ use core::arch::x86_64::{
     _mm_set_epi64x, _mm_slli_si128, _mm_srli_si128, _mm_xor_si128,
 };
 
+use crate::memory::Wiped;
+
 pub const fn is_accelerated() -> bool {
     true
 }
@@ -20,15 +22,17 @@ pub fn encrypt_blocks<const ROUNDS: usize, const N: usize>(
     data: &mut [[u8; 16]; N],
 ) {
     unsafe {
-        let keys = round_keys.map(|key| load(&key));
-        let mut states = blocks.map(|block| _mm_xor_si128(load(&block), keys[0]));
-        for key in &keys[1..ROUNDS] {
-            for state in &mut states {
-                *state = _mm_aesenc_si128(*state, *key);
+        let first = load(&round_keys[0]);
+        let mut states = Wiped::new(blocks.map(|block| _mm_xor_si128(load(&block), first)));
+        for key in &round_keys[1..ROUNDS] {
+            let key = load(key);
+            for state in states.iter_mut() {
+                *state = _mm_aesenc_si128(*state, key);
             }
         }
+        let last = load(&round_keys[ROUNDS]);
         for (state, block) in states.iter().zip(data.iter_mut()) {
-            let state = _mm_aesenclast_si128(*state, keys[ROUNDS]);
+            let state = _mm_aesenclast_si128(*state, last);
             *block = store(_mm_xor_si128(state, load(block)));
         }
     }

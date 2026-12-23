@@ -102,22 +102,6 @@ impl StreamCipher for Salsa20 {
 }
 
 impl SeekableStreamCipher for Salsa20 {
-    const SEED_SIZE: usize = 44;
-
-    type Seed = [u8; Self::SEED_SIZE];
-
-    fn seed(seed: &Self::Seed) -> Self {
-        let (key, remaining) = seed.split_at(32);
-        let (nonce, counter) = remaining.split_at(8);
-        let key = <&[u8; 32]>::try_from(key).expect("Salsa20 key fits within the seed");
-        let nonce = <&[u8; 8]>::try_from(nonce).expect("Salsa20 nonce fits within the seed");
-        let counter = <&[u8; 4]>::try_from(counter).expect("Salsa20 counter fits within the seed");
-        let counter = u32::from_le_bytes(*counter);
-        let mut cipher = Self::new(key, nonce);
-        cipher.seek(counter);
-        cipher
-    }
-
     fn seek(&mut self, counter: u32) {
         self.seek(counter);
     }
@@ -127,10 +111,10 @@ impl Salsa20 {
     const SIGMA: [u32; 4] = [0x61707865, 0x3320646e, 0x79622d32, 0x6b206574];
 
     fn init(key: &[u32; 8], nonce: [u32; 2]) -> Self {
-        let mut state = [0u32; 16];
+        let mut state = Wiped::new([0u32; 16]);
         Self::state(key, &[nonce[0], nonce[1], 0, 0], &mut state);
         Self {
-            state,
+            state: *state,
             keystream: [0u8; 64],
             offset: 64,
         }
@@ -160,7 +144,7 @@ impl Salsa20 {
     }
 
     fn next(&mut self) {
-        let mut block = self.state;
+        let mut block = Wiped::new(self.state);
         Self::rounds(&mut block);
         for (i, b) in block.iter_mut().enumerate() {
             *b = b.wrapping_add(self.state[i]);
@@ -176,7 +160,7 @@ impl Salsa20 {
     }
 
     fn next_blocks(&mut self, data: &mut [u8]) {
-        let mut initial = [[0u32; 4]; 16];
+        let mut initial = Wiped::new([[0u32; 4]; 16]);
         for (lanes, &word) in initial.iter_mut().zip(self.state.iter()) {
             *lanes = [word; 4];
         }
@@ -185,7 +169,7 @@ impl Salsa20 {
             initial[8][lane] = counter;
             initial[9][lane] = initial[9][lane].wrapping_add(u32::from(carry));
         }
-        let mut blocks = initial;
+        let mut blocks = Wiped::new(*initial);
         Self::rounds(&mut blocks);
         let (chunks, _) = data.as_chunks_mut::<4>();
         for (i, chunk) in chunks.iter_mut().enumerate() {
@@ -244,22 +228,6 @@ impl StreamCipher for XSalsa20 {
 }
 
 impl SeekableStreamCipher for XSalsa20 {
-    const SEED_SIZE: usize = 60;
-
-    type Seed = [u8; Self::SEED_SIZE];
-
-    fn seed(seed: &Self::Seed) -> Self {
-        let (key, remaining) = seed.split_at(32);
-        let (nonce, counter) = remaining.split_at(24);
-        let key = <&[u8; 32]>::try_from(key).expect("XSalsa20 key fits within the seed");
-        let nonce = <&[u8; 24]>::try_from(nonce).expect("XSalsa20 nonce fits within the seed");
-        let counter = <&[u8; 4]>::try_from(counter).expect("XSalsa20 counter fits within the seed");
-        let counter = u32::from_le_bytes(*counter);
-        let mut cipher = Self::new(key, nonce);
-        cipher.seek(counter);
-        cipher
-    }
-
     fn seek(&mut self, counter: u32) {
         self.seek(counter);
     }

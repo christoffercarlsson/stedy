@@ -1,7 +1,7 @@
 use crate::{
     Error,
     hashes::Hasher,
-    memory::{Block, Wipe, constant_time_eq},
+    memory::{Block, Wipe, Wiped, constant_time_eq},
     traits::{HashFunction, Sealed},
 };
 
@@ -29,15 +29,16 @@ impl<const N: usize> Blake2b<N> {
         self.0.update(message);
     }
 
-    pub fn finalize_into(self, digest: &mut [u8; N]) {
+    pub fn finalize_into(&mut self, digest: &mut [u8; N]) {
         self.0.finalize_into(digest);
+        *self = Self::with_key(None);
     }
 
-    pub fn verify(self, code: &[u8; N]) -> Result<(), Error> {
+    pub fn verify(&mut self, code: &[u8; N]) -> Result<(), Error> {
         const { assert!(N >= 16, "BLAKE2b tags are at least 16 bytes") }
-        let mut computed = [0u8; N];
+        let mut computed = Wiped::new([0u8; N]);
         self.finalize_into(&mut computed);
-        if constant_time_eq(code, &computed) {
+        if constant_time_eq(code, computed.as_ref()) {
             Ok(())
         } else {
             Err(Error::Verification)
@@ -70,7 +71,7 @@ impl<const N: usize> HashFunction for Blake2b<N> {
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize_into(self, digest: &mut Self::Output) {
+    fn finalize_into(&mut self, digest: &mut Self::Output) {
         <Self as Hasher>::finalize_into(self, digest);
     }
 
@@ -94,7 +95,7 @@ impl<const N: usize> Hasher for Blake2b<N> {
         self.update(message);
     }
 
-    fn finalize_into(self, digest: &mut Self::Output) {
+    fn finalize_into(&mut self, digest: &mut Self::Output) {
         self.finalize_into(digest);
     }
 
@@ -149,9 +150,10 @@ impl Blake2bVar {
         self.core.update(message);
     }
 
-    pub(crate) fn finalize_into(self, digest: &mut [u8]) {
+    pub(crate) fn finalize_into(&mut self, digest: &mut [u8]) {
         let size = digest.len().min(self.output_size);
         self.core.finalize_into(&mut digest[..size]);
+        self.core = Blake2bCore::new(None, self.output_size);
     }
 }
 
@@ -203,56 +205,49 @@ impl Blake2bCore {
         };
         state.h[0] ^= 0x01010000 ^ ((key.len() as u64) << 8) ^ (output_size as u64);
         if !key.is_empty() {
-            let mut block = [0u8; 128];
+            let mut block = Wiped::new([0u8; 128]);
             block[..key.len()].copy_from_slice(key);
-            state.update(&block);
+            state.update(block.as_ref());
         }
         state
     }
 
     fn update(&mut self, message: &[u8]) {
-        if let Some((head, tail)) = self.block.blocks_except_last(message) {
-            self.process_block(&head);
-            for block in tail {
-                self.process_block(block);
-            }
-        }
+        self.block.blocks_except_last(message, |block| {
+            Self::accumulate(&mut self.t, 128);
+            Self::compress(&mut self.h, &self.t, block, 0);
+        });
     }
 
-    fn finalize_into(mut self, digest: &mut [u8]) {
+    fn finalize_into(&mut self, digest: &mut [u8]) {
         let remaining = self.block.remaining();
-        let mut block = [0u8; 128];
+        let mut block = Wiped::new([0u8; 128]);
         block[..remaining.len()].copy_from_slice(remaining);
-        self.accumulate(remaining.len());
-        self.compress(&block, 1);
+        Self::accumulate(&mut self.t, remaining.len());
+        Self::compress(&mut self.h, &self.t, block.as_ref(), 1);
         for (i, dest) in digest.chunks_mut(8).take(8).enumerate() {
-            let src = self.h[i].to_le_bytes();
+            let src = Wiped::new(self.h[i].to_le_bytes());
             dest.copy_from_slice(&src[..dest.len()]);
         }
     }
 
-    fn process_block(&mut self, block: &[u8]) {
-        self.accumulate(block.len());
-        self.compress(block, 0);
-    }
-
-    fn accumulate(&mut self, size: usize) {
+    fn accumulate(t: &mut [u64; 2], size: usize) {
         let size = size as u128;
-        self.t[0] += size as u64;
-        self.t[1] += (size >> 64) as u64;
+        t[0] += size as u64;
+        t[1] += (size >> 64) as u64;
     }
 
-    fn compress(&mut self, block: &[u8], is_final: u64) {
-        let mut m = [0u64; 16];
+    fn compress(h: &mut [u64; 8], t: &[u64; 2], block: &[u8], is_final: u64) {
+        let mut m = Wiped::new([0u64; 16]);
         let (chunks, _) = block.as_chunks::<8>();
         for (i, chunk) in chunks.iter().take(16).enumerate() {
             m[i] = u64::from_le_bytes(*chunk);
         }
-        let mut v = [0u64; 16];
-        v[0..8].copy_from_slice(&self.h);
+        let mut v = Wiped::new([0u64; 16]);
+        v[0..8].copy_from_slice(h);
         v[8..16].copy_from_slice(&Self::IV);
-        v[12] ^= self.t[0];
-        v[13] ^= self.t[1];
+        v[12] ^= t[0];
+        v[13] ^= t[1];
         v[14] ^= is_final.wrapping_neg();
         for i in 0..12 {
             let s = &Self::SIGMA[i % 10];
@@ -266,7 +261,7 @@ impl Blake2bCore {
             Self::g(&mut v, 3, 4, 9, 14, m[s[14]], m[s[15]]);
         }
         for i in 0..8 {
-            self.h[i] ^= v[i] ^ v[i + 8];
+            h[i] ^= v[i] ^ v[i + 8];
         }
     }
 
@@ -328,6 +323,20 @@ mod tests {
             Some(Error::InvalidKey)
         );
         assert_eq!(Blake2b::<15>::new(Some(&key)).err(), Some(Error::Misuse));
+    }
+
+    #[test]
+    fn test_blake2b_resets_to_unkeyed_after_finalize() {
+        let mut expected = [0u8; 32];
+        Blake2b::<32>::digest(b"abc", &mut expected);
+        let mut mac = Blake2b::<32>::new(Some(&[7u8; 32])).unwrap();
+        mac.update(b"abc");
+        let mut code = [0u8; 32];
+        mac.finalize_into(&mut code);
+        assert_ne!(code, expected);
+        mac.update(b"abc");
+        mac.finalize_into(&mut code);
+        assert_eq!(code, expected);
     }
 
     #[test]

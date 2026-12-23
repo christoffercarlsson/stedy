@@ -46,7 +46,7 @@ where
         bytes[Self::TOP / 8] &= u8::MAX >> (7 - Self::TOP % 8);
     }
 
-    fn ladder(scalar: &MontgomeryScalar<F>, point: &F) -> F {
+    fn ladder(scalar: &MontgomeryScalar<F>, point: &mut F) {
         const {
             assert!(
                 F::COFACTOR.is_power_of_two(),
@@ -73,23 +73,23 @@ where
             F::swap(&mut x2, &mut x3, swap);
             F::swap(&mut z2, &mut z3, swap);
             swap = bit;
-            let a = *x2 + *z2;
-            let aa = a.square();
-            let b = *x2 - *z2;
-            let bb = b.square();
-            let e = aa - bb;
-            let c = *x3 + *z3;
-            let d = *x3 - *z3;
-            let da = d * a;
-            let cb = c * b;
-            *x3 = (da + cb).square();
-            *z3 = x1 * (da - cb).square();
-            *x2 = aa * bb;
-            *z2 = e * (aa + F::mul_a24(e));
+            let a = Wiped::new(*x2 + *z2);
+            let aa = Wiped::new(a.square());
+            let b = Wiped::new(*x2 - *z2);
+            let bb = Wiped::new(b.square());
+            let e = Wiped::new(*aa - *bb);
+            let c = Wiped::new(*x3 + *z3);
+            let d = Wiped::new(*x3 - *z3);
+            let da = Wiped::new(*d * *a);
+            let cb = Wiped::new(*c * *b);
+            *x3 = (*da + *cb).square();
+            *z3 = x1 * (*da - *cb).square();
+            *x2 = *aa * *bb;
+            *z2 = *e * (*aa + F::mul_a24(*e));
         }
         F::swap(&mut x2, &mut x3, swap);
         F::swap(&mut z2, &mut z3, swap);
-        *x2 * z2.invert()
+        *point = *x2 * z2.invert();
     }
 }
 
@@ -110,11 +110,13 @@ where
     }
 
     fn point_to_bytes(point: &Self::Point) -> Self::PointBytes {
-        F::point_to_bytes(point)
+        let mut bytes = F::PointBytes::new();
+        F::point_to_bytes(point, &mut bytes);
+        bytes
     }
 
-    fn shared_secret_bytes(point: &Self::Point) -> Self::SharedSecretBytes {
-        F::point_to_bytes(point)
+    fn shared_secret_bytes(point: &Self::Point, bytes: &mut Self::SharedSecretBytes) {
+        F::point_to_bytes(point, bytes);
     }
 
     fn scalar_from_bytes(bytes: &Self::ScalarBytes) -> Result<Self::Scalar, Error> {
@@ -122,15 +124,17 @@ where
     }
 
     fn scalar_mult_base(scalar: &Self::Scalar) -> Self::Point {
-        Self::ladder(scalar, &F::BASE_POINT)
+        let mut point = F::BASE_POINT;
+        Self::ladder(scalar, &mut point);
+        point
     }
 
-    fn scalar_mult(scalar: &Self::Scalar, point: &Self::Point) -> Result<Self::Point, Error> {
-        let u = Self::ladder(scalar, point);
-        if u.ct_eq(&F::ZERO).to_bool() {
+    fn scalar_mult(scalar: &Self::Scalar, point: &mut Self::Point) -> Result<(), Error> {
+        Self::ladder(scalar, point);
+        if point.ct_eq(&F::ZERO).to_bool() {
             Err(Error::InvalidKey)
         } else {
-            Ok(u)
+            Ok(())
         }
     }
 }

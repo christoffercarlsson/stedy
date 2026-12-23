@@ -1,7 +1,7 @@
 #![doc = include_str!("../docs/traits/README.md")]
 
 use {
-    crate::Error,
+    crate::{Error, memory::Wiped},
     core::{
         array::TryFromSliceError,
         ops::{Index, IndexMut, RangeFrom},
@@ -75,15 +75,15 @@ pub trait CryptoRng: Sealed {
     fn fill(&mut self, bytes: &mut [u8]) -> Result<(), Error>;
 
     fn next_u32(&mut self) -> Result<u32, Error> {
-        let mut bytes = [0u8; 4];
+        let mut bytes = Wiped::new([0u8; 4]);
         self.fill(bytes.as_mut())?;
-        Ok(u32::from_le_bytes(bytes))
+        Ok(u32::from_le_bytes(*bytes))
     }
 
     fn next_u64(&mut self) -> Result<u64, Error> {
-        let mut bytes = [0u8; 8];
+        let mut bytes = Wiped::new([0u8; 8]);
         self.fill(bytes.as_mut())?;
-        Ok(u64::from_le_bytes(bytes))
+        Ok(u64::from_le_bytes(*bytes))
     }
 }
 
@@ -96,7 +96,7 @@ pub trait HashFunction: Clone + Sealed {
 
     fn update(&mut self, message: &[u8]);
 
-    fn finalize_into(self, digest: &mut Self::Output);
+    fn finalize_into(&mut self, digest: &mut Self::Output);
 
     fn digest(message: &[u8], digest: &mut Self::Output);
 }
@@ -183,9 +183,9 @@ pub trait Mac: Clone + Sealed {
 
     fn update(&mut self, message: &[u8]);
 
-    fn finalize_into(self, code: &mut Self::Code);
+    fn finalize_into(&mut self, code: &mut Self::Code);
 
-    fn verify(self, code: &Self::Code) -> Result<(), Error>;
+    fn verify(&mut self, code: &Self::Code) -> Result<(), Error>;
 }
 
 pub trait SignatureScheme: Sealed {

@@ -2,7 +2,7 @@ use {
     crate::{
         constant_time::Choice,
         elliptic_curves::{MontgomeryFormParams, WeierstrassScalar},
-        memory::Wipe,
+        memory::{Wipe, Wiped},
     },
     core::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign},
 };
@@ -107,6 +107,7 @@ impl ScalarP521Inner {
             result = result.pow2n(4).mul(table[(byte >> 4) as usize]);
             result = result.pow2n(4).mul(table[(byte & 0x0f) as usize]);
         }
+        table.as_mut_slice().wipe();
         result
     }
 
@@ -219,7 +220,7 @@ impl WeierstrassScalar for ScalarP521 {
     }
 
     fn as_radix_16(&self) -> Self::Radix16 {
-        let s = self.0.to_le_bytes();
+        let s = Wiped::new(self.0.to_le_bytes());
         let mut t = [0i8; 132];
         for i in 0..66 {
             t[2 * i] = (s[i] & 15) as i8;

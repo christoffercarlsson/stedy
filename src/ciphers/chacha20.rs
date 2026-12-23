@@ -1,6 +1,6 @@
 use crate::{
     Error,
-    ciphers::{SeekableStreamCipher, StreamCipher},
+    ciphers::{SeedableStreamCipher, SeekableStreamCipher, StreamCipher},
     constant_time::Word,
     memory::{Wipe, Wiped},
 };
@@ -104,25 +104,32 @@ impl StreamCipher for ChaCha20 {
 }
 
 impl SeekableStreamCipher for ChaCha20 {
+    fn seek(&mut self, counter: u32) {
+        self.seek(counter);
+    }
+}
+
+impl SeedableStreamCipher for ChaCha20 {
     const SEED_SIZE: usize = 48;
 
     type Seed = [u8; Self::SEED_SIZE];
 
+    #[inline(never)]
     fn seed(seed: &Self::Seed) -> Self {
-        let (key, remaining) = seed.split_at(32);
-        let (nonce, counter) = remaining.split_at(12);
-        let key = <&[u8; 32]>::try_from(key).expect("ChaCha20 key fits within the seed");
-        let nonce = <&[u8; 12]>::try_from(nonce).expect("ChaCha20 nonce fits within the seed");
-        let counter = <&[u8; 4]>::try_from(counter).expect("ChaCha20 counter fits within the seed");
-        let counter = u32::from_le_bytes(*counter);
-        let mut cipher = Self::new(key, nonce);
-        cipher.seek(counter);
-        cipher.blocks = u64::MAX;
-        cipher
+        let mut state = Wiped::new([0u32; 16]);
+        state[..4].copy_from_slice(&Self::SIGMA);
+        Self::load(seed, &mut state);
+        Self {
+            state: *state,
+            keystream: [0u8; 64],
+            offset: 64,
+            blocks: u64::MAX,
+        }
     }
 
-    fn seek(&mut self, counter: u32) {
-        self.seek(counter);
+    fn reseed(&mut self, seed: &Self::Seed) {
+        Self::load(seed, &mut self.state);
+        self.restart();
     }
 }
 
@@ -130,16 +137,30 @@ impl ChaCha20 {
     const SIGMA: [u32; 4] = [0x61707865, 0x3320646e, 0x79622d32, 0x6b206574];
 
     fn init(key: &[u32; 8], nonce: &[u32; 3]) -> Self {
-        let mut state = [0u32; 16];
+        let mut state = Wiped::new([0u32; 16]);
         state[0..4].copy_from_slice(&Self::SIGMA);
         state[4..12].copy_from_slice(key);
         state[13..16].copy_from_slice(nonce);
         Self {
-            state,
+            state: *state,
             keystream: [0u8; 64],
             offset: 64,
             blocks: 1 << 32,
         }
+    }
+
+    fn load(seed: &[u8; 48], state: &mut [u32; 16]) {
+        let (key, remaining) = seed.split_at(32);
+        let (nonce, counter) = remaining.split_at(12);
+        Self::read(key, &mut state[4..12]);
+        Self::read(counter, &mut state[12..13]);
+        Self::read(nonce, &mut state[13..16]);
+    }
+
+    fn restart(&mut self) {
+        self.keystream.wipe();
+        self.offset = 64;
+        self.blocks = u64::MAX;
     }
 
     fn available(&self) -> u64 {
@@ -162,7 +183,7 @@ impl ChaCha20 {
     }
 
     fn next(&mut self) {
-        let mut block = self.state;
+        let mut block = Wiped::new(self.state);
         Self::rounds(&mut block);
         for (i, b) in block.iter_mut().enumerate() {
             *b = b.wrapping_add(self.state[i]);
@@ -177,14 +198,14 @@ impl ChaCha20 {
     }
 
     fn next_blocks(&mut self, data: &mut [u8]) {
-        let mut initial = [[0u32; 4]; 16];
+        let mut initial = Wiped::new([[0u32; 4]; 16]);
         for (lanes, &word) in initial.iter_mut().zip(self.state.iter()) {
             *lanes = [word; 4];
         }
         for (lane, counter) in initial[12].iter_mut().enumerate() {
             *counter = counter.wrapping_add(lane as u32);
         }
-        let mut blocks = initial;
+        let mut blocks = Wiped::new(*initial);
         Self::rounds(&mut blocks);
         let (chunks, _) = data.as_chunks_mut::<4>();
         for (i, chunk) in chunks.iter_mut().enumerate() {
@@ -246,24 +267,6 @@ impl StreamCipher for XChaCha20 {
 }
 
 impl SeekableStreamCipher for XChaCha20 {
-    const SEED_SIZE: usize = 60;
-
-    type Seed = [u8; Self::SEED_SIZE];
-
-    fn seed(seed: &Self::Seed) -> Self {
-        let (key, remaining) = seed.split_at(32);
-        let (nonce, counter) = remaining.split_at(24);
-        let key = <&[u8; 32]>::try_from(key).expect("XChaCha20 key fits within the seed");
-        let nonce = <&[u8; 24]>::try_from(nonce).expect("XChaCha20 nonce fits within the seed");
-        let counter =
-            <&[u8; 4]>::try_from(counter).expect("XChaCha20 counter fits within the seed");
-        let counter = u32::from_le_bytes(*counter);
-        let mut cipher = Self::new(key, nonce);
-        cipher.seek(counter);
-        cipher.inner.blocks = u64::MAX;
-        cipher
-    }
-
     fn seek(&mut self, counter: u32) {
         self.seek(counter);
     }

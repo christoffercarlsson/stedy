@@ -1,6 +1,6 @@
 use crate::{
     hashes::Hasher,
-    memory::{Block, Wipe},
+    memory::{Block, Wipe, Wiped},
     traits::{HashFunction, Sealed},
 };
 
@@ -132,25 +132,19 @@ impl Sha512Core {
     }
 
     pub(super) fn update(&mut self, message: &[u8]) {
-        if let Some((head, tail)) = self.block.blocks(message) {
-            self.process_block(&head);
-            for block in tail {
-                self.process_block(block);
-            }
-        }
+        self.block.blocks(message, |block| {
+            backend::compress(&mut self.h, block);
+            self.total_size += 128;
+        });
     }
 
-    pub(super) fn finalize_into(mut self, digest: &mut [u8]) {
+    pub(super) fn finalize_into(&mut self, digest: &mut [u8]) {
         self.pad();
         let (chunks, _) = digest.as_chunks_mut::<8>();
-        for (dest, word) in chunks.iter_mut().zip(self.h) {
-            dest.copy_from_slice(&word.to_be_bytes());
+        for (dest, word) in chunks.iter_mut().zip(self.h.iter()) {
+            let bytes = Wiped::new(word.to_be_bytes());
+            dest.copy_from_slice(bytes.as_ref());
         }
-    }
-
-    fn process_block(&mut self, block: &[u8; 128]) {
-        backend::compress(&mut self.h, block);
-        self.total_size += 128;
     }
 
     fn pad(&mut self) {
@@ -201,8 +195,9 @@ impl Sha512 {
         self.0.update(message);
     }
 
-    pub fn finalize_into(self, digest: &mut [u8; 64]) {
+    pub fn finalize_into(&mut self, digest: &mut [u8; 64]) {
         self.0.finalize_into(digest);
+        *self = Self::new();
     }
 }
 
@@ -225,7 +220,7 @@ impl HashFunction for Sha512 {
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize_into(self, digest: &mut Self::Output) {
+    fn finalize_into(&mut self, digest: &mut Self::Output) {
         <Self as Hasher>::finalize_into(self, digest);
     }
 
@@ -250,7 +245,7 @@ impl Hasher for Sha512 {
         self.update(message);
     }
 
-    fn finalize_into(self, digest: &mut Self::Output) {
+    fn finalize_into(&mut self, digest: &mut Self::Output) {
         self.finalize_into(digest);
     }
 

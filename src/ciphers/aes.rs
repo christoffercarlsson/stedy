@@ -1,6 +1,6 @@
 use crate::{
     Error,
-    ciphers::{SeekableStreamCipher, StreamCipher},
+    ciphers::{SeedableStreamCipher, SeekableStreamCipher, StreamCipher},
     memory::{Wipe, Wiped},
 };
 
@@ -53,10 +53,10 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
     }
 
     pub fn new(key: &[u8; KEY_SIZE], nonce: &[u8; 12]) -> Self {
-        let mut round_keys = [[0u8; 16]; 15];
+        let mut round_keys = Wiped::new([[0u8; 16]; 15]);
         Self::expand_key(key, &mut round_keys);
         Self {
-            round_keys,
+            round_keys: *round_keys,
             nonce: *nonce,
             counter: 1,
             keystream: [0u8; 16],
@@ -118,16 +118,22 @@ impl<const KEY_SIZE: usize> StreamCipher for AesCtr<KEY_SIZE> {
 macro_rules! impl_seekable_stream_cipher {
     ($key_size:literal) => {
         impl SeekableStreamCipher for AesCtr<$key_size> {
+            fn seek(&mut self, counter: u32) {
+                self.seek(counter);
+            }
+        }
+
+        impl SeedableStreamCipher for AesCtr<$key_size> {
             const SEED_SIZE: usize = $key_size + 16;
 
             type Seed = [u8; Self::SEED_SIZE];
 
             fn seed(seed: &Self::Seed) -> Self {
-                Self::from_seed(seed)
+                Self::seed(seed)
             }
 
-            fn seek(&mut self, counter: u32) {
-                self.seek(counter);
+            fn reseed(&mut self, seed: &Self::Seed) {
+                self.reseed(seed);
             }
         }
     };
@@ -153,17 +159,35 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
         );
     }
 
-    fn from_seed(seed: &[u8]) -> Self {
+    #[inline(never)]
+    fn seed(seed: &[u8]) -> Self {
         let (key, remaining) = seed.split_at(KEY_SIZE);
         let (nonce, counter) = remaining.split_at(12);
         let key = <&[u8; KEY_SIZE]>::try_from(key).expect("AES key fits within the seed");
-        let nonce = <&[u8; 12]>::try_from(nonce).expect("AES nonce fits within the seed");
         let counter = <&[u8; 4]>::try_from(counter).expect("AES counter fits within the seed");
-        let counter = u32::from_be_bytes(*counter);
-        let mut cipher = Self::new(key, nonce);
-        cipher.seek(counter);
-        cipher.blocks = u64::MAX;
-        cipher
+        let mut round_keys = Wiped::new([[0u8; 16]; 15]);
+        Self::expand_key(key, &mut round_keys);
+        Self {
+            round_keys: *round_keys,
+            nonce: <[u8; 12]>::try_from(nonce).expect("AES nonce fits within the seed"),
+            counter: u32::from_be_bytes(*counter),
+            keystream: [0u8; 16],
+            offset: 16,
+            blocks: u64::MAX,
+        }
+    }
+
+    fn reseed(&mut self, seed: &[u8]) {
+        let (key, remaining) = seed.split_at(KEY_SIZE);
+        let (nonce, counter) = remaining.split_at(12);
+        let key = <&[u8; KEY_SIZE]>::try_from(key).expect("AES key fits within the seed");
+        let counter = <&[u8; 4]>::try_from(counter).expect("AES counter fits within the seed");
+        Self::expand_key(key, &mut self.round_keys);
+        self.nonce.copy_from_slice(nonce);
+        self.counter = u32::from_be_bytes(*counter);
+        self.keystream.wipe();
+        self.offset = 16;
+        self.blocks = u64::MAX;
     }
 
     fn encrypt_blocks<const N: usize>(
@@ -245,12 +269,12 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
     #[allow(clippy::inline_always)]
     #[inline(always)]
     fn sub_word(word: u32) -> u32 {
-        let mut block = [[0u8; 16]];
+        let mut block = Wiped::new([[0u8; 16]]);
         let (chunks, _) = block[0].as_chunks_mut::<4>();
         for chunk in chunks.iter_mut() {
             chunk.copy_from_slice(&word.to_le_bytes());
         }
-        let mut data = [[0u8; 16]];
+        let mut data = Wiped::new([[0u8; 16]]);
         backend::encrypt_blocks::<1, 1>(&[[0u8; 16]; 15], &block, &mut data);
         u32::from_le_bytes([data[0][0], data[0][1], data[0][2], data[0][3]])
     }

@@ -1,7 +1,7 @@
 use {
     crate::{
         constant_time::{Choice, unsigned_mul as m},
-        memory::Wipe,
+        memory::{Wipe, Wiped},
     },
     core::{
         array::from_fn,
@@ -190,7 +190,7 @@ impl FieldP521 {
     }
 
     pub(super) fn ct_eq(&self, other: &Self) -> Choice {
-        let mut diff = self.sub(*other);
+        let mut diff = Wiped::new(self.sub(*other));
         diff.canonical();
         let result =
             diff[0] | diff[1] | diff[2] | diff[3] | diff[4] | diff[5] | diff[6] | diff[7] | diff[8];
@@ -206,7 +206,7 @@ impl FieldP521 {
 
     pub(super) fn to_bytes(mut self) -> [u8; 66] {
         self.canonical();
-        let words = [
+        let words = Wiped::new([
             self[0] | (self[1] << 58),
             (self[1] >> 6) | (self[2] << 52),
             (self[2] >> 12) | (self[3] << 46),
@@ -215,7 +215,7 @@ impl FieldP521 {
             (self[5] >> 30) | (self[6] << 28),
             (self[6] >> 36) | (self[7] << 22),
             (self[7] >> 42) | (self[8] << 16),
-        ];
+        ]);
         let mut bytes = [0u8; 66];
         let (chunks, remainder) = bytes.as_chunks_mut::<8>();
         for (i, chunk) in chunks.iter_mut().enumerate() {

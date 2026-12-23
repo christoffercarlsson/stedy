@@ -1,6 +1,6 @@
 use crate::{
     hashes::Hasher,
-    memory::{Block, Wipe},
+    memory::{Block, Wipe, Wiped},
     traits::{HashFunction, Sealed},
 };
 
@@ -77,20 +77,19 @@ impl Sha256 {
     }
 
     pub fn update(&mut self, message: &[u8]) {
-        if let Some((head, tail)) = self.block.blocks(message) {
-            self.process_block(&head);
-            for block in tail {
-                self.process_block(block);
-            }
-        }
+        self.block.blocks(message, |block| {
+            backend::compress(&mut self.h, block);
+            self.total_size += 64;
+        });
     }
 
-    pub fn finalize_into(mut self, digest: &mut [u8; 32]) {
+    pub fn finalize_into(&mut self, digest: &mut [u8; 32]) {
         self.pad();
         for (i, dest) in digest.chunks_mut(4).take(8).enumerate() {
-            let src = self.h[i].to_be_bytes();
+            let src = Wiped::new(self.h[i].to_be_bytes());
             dest.copy_from_slice(&src[..dest.len()]);
         }
+        *self = Self::new();
     }
 }
 
@@ -113,7 +112,7 @@ impl HashFunction for Sha256 {
         <Self as Hasher>::update(self, message);
     }
 
-    fn finalize_into(self, digest: &mut Self::Output) {
+    fn finalize_into(&mut self, digest: &mut Self::Output) {
         <Self as Hasher>::finalize_into(self, digest);
     }
 
@@ -138,7 +137,7 @@ impl Hasher for Sha256 {
         self.update(message);
     }
 
-    fn finalize_into(self, digest: &mut Self::Output) {
+    fn finalize_into(&mut self, digest: &mut Self::Output) {
         self.finalize_into(digest);
     }
 
@@ -160,11 +159,6 @@ impl Sha256 {
         0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
         0xc67178f2,
     ];
-
-    fn process_block(&mut self, block: &[u8; 64]) {
-        backend::compress(&mut self.h, block);
-        self.total_size += 64;
-    }
 
     fn pad(&mut self) {
         let mut padding = [0u8; 128];

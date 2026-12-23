@@ -13,11 +13,15 @@ pub trait StreamCipher {
 }
 
 pub trait SeekableStreamCipher: StreamCipher {
+    fn seek(&mut self, counter: u32);
+}
+
+pub trait SeedableStreamCipher: StreamCipher {
     const SEED_SIZE: usize;
 
     type Seed: ByteArray;
 
     fn seed(seed: &Self::Seed) -> Self;
 
-    fn seek(&mut self, counter: u32);
+    fn reseed(&mut self, seed: &Self::Seed);
 }

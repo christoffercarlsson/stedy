@@ -147,10 +147,7 @@ pub unsafe extern "C" fn stedy_ed25519ph_sign(
         slice::from_raw_parts(context, context_size)
     };
     let signature = &mut *signature.cast::<[u8; 64]>();
-    let result = state
-        .cast::<Ed25519ph>()
-        .read()
-        .sign(private_key, context, signature);
+    let result = (*state.cast::<Ed25519ph>()).sign(private_key, context, signature);
     (*state).opaque.wipe();
     Error::status(result)
 }
@@ -172,10 +169,7 @@ pub unsafe extern "C" fn stedy_ed25519ph_verify(
         slice::from_raw_parts(context, context_size)
     };
     let signature = &*signature.cast::<[u8; 64]>();
-    let result = state
-        .cast::<Ed25519ph>()
-        .read()
-        .verify(public_key, context, signature);
+    let result = (*state.cast::<Ed25519ph>()).verify(public_key, context, signature);
     (*state).opaque.wipe();
     Error::status(result)
 }
@@ -296,10 +290,7 @@ pub unsafe extern "C" fn stedy_ed448ph_sign(
         slice::from_raw_parts(context, context_size)
     };
     let signature = &mut *signature.cast::<[u8; 114]>();
-    let result = state
-        .cast::<Ed448ph>()
-        .read()
-        .sign(private_key, context, signature);
+    let result = (*state.cast::<Ed448ph>()).sign(private_key, context, signature);
     (*state).opaque.wipe();
     Error::status(result)
 }
@@ -321,10 +312,7 @@ pub unsafe extern "C" fn stedy_ed448ph_verify(
         slice::from_raw_parts(context, context_size)
     };
     let signature = &*signature.cast::<[u8; 114]>();
-    let result = state
-        .cast::<Ed448ph>()
-        .read()
-        .verify(public_key, context, signature);
+    let result = (*state.cast::<Ed448ph>()).verify(public_key, context, signature);
     (*state).opaque.wipe();
     Error::status(result)
 }
