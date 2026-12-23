@@ -91,8 +91,8 @@ where
                 N <= Self::MAX_SHARES,
                 "the field has an index for every share"
             );
+            assert!(K <= N, "the threshold is at most the number of shares");
         }
-        const { assert!(K <= N, "the threshold is at most the number of shares") }
         let mut coefficients = Wiped::new([F::ZERO; K]);
         let share_size = Self::split_into(rng, N, secret, output, coefficients.as_mut_slice())?;
         let output = &*output;
@@ -266,15 +266,20 @@ where
         secret: &mut [u8],
     ) -> Result<usize, Error> {
         let columns = Self::calculate_columns(share, pairs.len(), secret)?;
+        for (i, (x, _)) in pairs.iter_mut().enumerate() {
+            *x = F::from_u32(Self::index(share(i)));
+        }
+        if Self::has_duplicates(pairs).to_bool() {
+            return Err(Error::Encoding);
+        }
         let mut column = Wiped::new(F::Bytes::new());
         for i in 0..columns {
             let begin = 4 + i * Self::ELEMENT_SIZE;
             let end = begin + Self::ELEMENT_SIZE;
-            for (j, pair) in pairs.iter_mut().enumerate() {
-                let share = share(j);
-                let bytes = F::Bytes::try_from_slice(&share[begin..end])
+            for (j, (_, y)) in pairs.iter_mut().enumerate() {
+                let bytes = F::Bytes::try_from_slice(&share(j)[begin..end])
                     .expect("Each secret column is one field element");
-                *pair = (F::from_u32(Self::index(share)), F::from(&bytes));
+                *y = F::from(&bytes);
             }
             Self::combine_column(pairs, &mut column);
             let offset = i * Self::CHUNK_SIZE;
@@ -282,6 +287,12 @@ where
                 .copy_from_slice(&column.as_ref()[..Self::CHUNK_SIZE]);
         }
         Ok(columns * Self::CHUNK_SIZE)
+    }
+
+    fn has_duplicates(pairs: &[(F, F)]) -> Choice {
+        (1..pairs.len())
+            .flat_map(|i| pairs[..i].iter().map(move |(x, _)| pairs[i].0.ct_eq(x)))
+            .fold(Choice::FALSE, |duplicate, equal| duplicate | equal)
     }
 
     fn index(share: &[u8]) -> u32 {
@@ -562,6 +573,23 @@ mod tests {
             Err(Error::Encoding)
         );
         assert_eq!(buffer, [0u8; 32]);
+    }
+
+    #[test]
+    fn test_shamir_rejects_duplicate_shares() {
+        let mut rng = ChaCha20Rng::from(&[0u8; 96]);
+        let mut output = [0u8; 5 * 36];
+        let shares = Shamir::split::<3, 5>(&[7u8; 32], &mut rng, &mut output).unwrap();
+        let mut buffer = [0xffu8; 32];
+        assert_eq!(
+            Shamir::combine([shares[0], shares[1], shares[0]], &mut buffer),
+            Err(Error::Encoding)
+        );
+        assert_eq!(buffer, [0u8; 32]);
+        assert_eq!(
+            Shamir::combine([shares[0], shares[1], shares[4]], &mut buffer),
+            Ok(&[7u8; 32][..])
+        );
     }
 
     #[test]
