@@ -22,6 +22,7 @@ where
     #[must_use]
     pub fn new(key: &[u8]) -> Self {
         const {
+            assert!(H::OUTPUT_SIZE >= 20, "HMAC digests are at least 20 bytes");
             assert!(
                 H::OUTPUT_SIZE <= H::BLOCK_SIZE,
                 "the digest fits within a block"

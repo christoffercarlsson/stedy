@@ -16,6 +16,9 @@ impl<const N: usize> Blake2s<N> {
     }
 
     pub fn new(key: Option<&[u8]>) -> Result<Self, Error> {
+        if key.is_some() && N < 16 {
+            return Err(Error::Misuse);
+        }
         if key.is_some_and(|key| key.len() > Blake2sCore::MAX_KEY_SIZE) {
             return Err(Error::InvalidKey);
         }
@@ -31,6 +34,7 @@ impl<const N: usize> Blake2s<N> {
     }
 
     pub fn verify(self, code: &[u8; N]) -> Result<(), Error> {
+        const { assert!(N >= 16, "BLAKE2s tags are at least 16 bytes") }
         let mut computed = [0u8; N];
         self.finalize_into(&mut computed);
         if constant_time_eq(code, &computed) {
@@ -257,5 +261,42 @@ mod tests {
                 37 45 8B 20 9E D6 3A 29 4D 99 9B 4C 86 67 59 82"
             )
         );
+    }
+
+    #[test]
+    fn test_blake2s_rejects_short_keyed_digests() {
+        let key = [0u8; 32];
+        assert_eq!(Blake2s::<1>::new(Some(&key)).err(), Some(Error::Misuse));
+        assert_eq!(Blake2s::<15>::new(Some(&key)).err(), Some(Error::Misuse));
+        assert!(Blake2s::<16>::new(Some(&key)).is_ok());
+        assert!(Blake2s::<32>::new(Some(&key)).is_ok());
+    }
+
+    #[test]
+    fn test_blake2s_allows_short_unkeyed_digests() {
+        assert!(Blake2s::<1>::new(None).is_ok());
+        assert!(Blake2s::<15>::new(None).is_ok());
+    }
+
+    #[test]
+    fn test_blake2s_rejects_oversized_keys() {
+        let key = [0u8; 33];
+        assert_eq!(
+            Blake2s::<32>::new(Some(&key)).err(),
+            Some(Error::InvalidKey)
+        );
+        assert_eq!(Blake2s::<15>::new(Some(&key)).err(), Some(Error::Misuse));
+    }
+
+    #[test]
+    fn test_blake2s_verify() {
+        let key = [0u8; 32];
+        let mut code = [0u8; 16];
+        let mut mac = Blake2s::<16>::new(Some(&key)).unwrap();
+        mac.update(b"abc");
+        mac.clone().finalize_into(&mut code);
+        assert_eq!(mac.clone().verify(&code), Ok(()));
+        code[0] ^= 1;
+        assert_eq!(mac.verify(&code), Err(Error::Verification));
     }
 }
