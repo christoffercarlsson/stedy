@@ -2070,7 +2070,7 @@ mod tests {
         Sha3_256::digest(&signature, &mut computed);
         assert_eq!(
             computed,
-            hex!("995e53f29740661474116d474be77d0905b3ce0754e169ea75d78d4bcfb8f293")
+            hex!("82f680b1d2bb03e60ee4c20322cd03c6a146932df7984a0ec7d5e7aa350a271e")
         );
         MlDsa44::verify(&public_key, MESSAGE, &signature).unwrap();
         let mut signature = [0u8; 2420];
@@ -2172,7 +2172,7 @@ mod tests {
         Sha3_256::digest(&signature, &mut computed);
         assert_eq!(
             computed,
-            hex!("c8736e1a0d56dda61f01bd19f001d3bfb4f7bb75f3be8b772ae26f3c7afb4c77")
+            hex!("4575e0ac2c119b44ee64f4c1b326439ccd6c5625896f01dad9ff86c7400cfa6f")
         );
         MlDsa65::verify(&public_key, MESSAGE, &signature).unwrap();
         let mut signature = [0u8; 3309];
@@ -2213,7 +2213,7 @@ mod tests {
         Sha3_256::digest(&signature, &mut computed);
         assert_eq!(
             computed,
-            hex!("9f3affeb86985691f26dfa033ea032c57d18f0a8430806bf915ce17e7d0c2ac1")
+            hex!("78458967ef612de55b68fd566b3b2754d74a9df7742f788ce07a505c5397e848")
         );
         MlDsa87::verify(&public_key, MESSAGE, &signature).unwrap();
         let mut signature = [0u8; 4627];

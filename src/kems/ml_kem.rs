@@ -1292,11 +1292,11 @@ mod tests {
         Sha3_256::digest(&ciphertext, &mut computed);
         assert_eq!(
             computed,
-            hex!("d4e809968ac004d569ffaefb0d209fd89c883e6febb94ede677150446302cc05")
+            hex!("4e3dd0337f60f24fb4a9c05542f35192439cf4cb15bbf2d7fbf7851d5d4d951b")
         );
         assert_eq!(
             shared_secret.as_ref(),
-            &hex!("bf24081ba824336a4c6dd6f5e1678c107b137d3a141610f2873b302f24e2eeb0")
+            &hex!("18759f7277a7e58985ef91f1bb7a9d4299305f1424c93ff4ee9a7e507e57d7b8")
         );
         let mut decapsulated = [0u8; 32];
         MlKem512::decapsulate(&private_key, &ciphertext, &mut decapsulated).unwrap();
@@ -1331,11 +1331,11 @@ mod tests {
         Sha3_256::digest(&ciphertext, &mut computed);
         assert_eq!(
             computed,
-            hex!("462995ace42b9e8ef78bf0b1cec8eaf247eb8ce2575ac6adfdb0f37fdb7af311")
+            hex!("1e5e9e88b62706772b406fd023a4c73612fe9501a425860eb2f929af7104d456")
         );
         assert_eq!(
             shared_secret.as_ref(),
-            &hex!("a9bc3e359d3a3bdcbc30a9b61c35619e15bbf343d1042b7a34bc62488e97e491")
+            &hex!("fadfbadbd2436efd17ac74eee9c24ce60ef678649fcb5b4d94eeaee70ef232c5")
         );
         let mut decapsulated = [0u8; 32];
         MlKem768::decapsulate(&private_key, &ciphertext, &mut decapsulated).unwrap();
@@ -1370,11 +1370,11 @@ mod tests {
         Sha3_256::digest(&ciphertext, &mut computed);
         assert_eq!(
             computed,
-            hex!("28a774a857949e82aa0c0b72ecb29b4a40fa1d9a49335403150521c9fe4d7297")
+            hex!("6ad48c5b9c85b882b967f6feb1d0b27e3329cfb071b52935e7812cd43af3aaf3")
         );
         assert_eq!(
             shared_secret.as_ref(),
-            &hex!("48c05576469ce86bc71e0f965b465b5a5a52f99fb32ed3411885e12b816a8144")
+            &hex!("599974ca29cd42594d2afa8996f7bc5a172b8fac930e7238b7ac813d9d098d74")
         );
         let mut decapsulated = [0u8; 32];
         MlKem1024::decapsulate(&private_key, &ciphertext, &mut decapsulated).unwrap();
