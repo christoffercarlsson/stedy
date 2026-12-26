@@ -2,6 +2,7 @@
 
 #include <stedy/csprngs.h>
 #include <stedy/error.h>
+#include <stedy/memory.h>
 
 #include <assert.h>
 #include <stdint.h>
@@ -24,6 +25,7 @@ static void test_csprng(void) {
   assert(memcmp(bytes, expected, sizeof bytes) != 0);
   assert(stedy_csprng_next_u32(&csprng, &a) == STEDY_OK);
   assert(stedy_csprng_next_u64(&csprng, &b) == STEDY_OK);
+  stedy_wipe(&csprng, sizeof csprng);
 }
 
 #ifdef STEDY_AES
@@ -47,6 +49,7 @@ static void test_aes128_ctr_csprng(void) {
   assert(memcmp(bytes, expected, sizeof bytes) != 0);
   assert(stedy_aes128_ctr_csprng_next_u32(&csprng, &a) == STEDY_OK);
   assert(stedy_aes128_ctr_csprng_next_u64(&csprng, &b) == STEDY_OK);
+  stedy_wipe(&csprng, sizeof csprng);
 }
 
 static void test_aes256_ctr_csprng(void) {
@@ -69,6 +72,7 @@ static void test_aes256_ctr_csprng(void) {
   assert(memcmp(bytes, expected, sizeof bytes) != 0);
   assert(stedy_aes256_ctr_csprng_next_u32(&csprng, &a) == STEDY_OK);
   assert(stedy_aes256_ctr_csprng_next_u64(&csprng, &b) == STEDY_OK);
+  stedy_wipe(&csprng, sizeof csprng);
 }
 #endif
 
@@ -98,6 +102,7 @@ static void test_hmac_drbg_sha256(void) {
                                             sizeof nonce, &csprng) == STEDY_OK);
   assert(stedy_hmac_drbg_sha256_fill(&csprng, bytes, sizeof bytes) == STEDY_OK);
   assert(memcmp(bytes, expected, sizeof bytes) != 0);
+  stedy_wipe(&csprng, sizeof csprng);
 }
 
 static void test_hmac_drbg_sha384(void) {
@@ -126,6 +131,7 @@ static void test_hmac_drbg_sha384(void) {
                                             sizeof nonce, &csprng) == STEDY_OK);
   assert(stedy_hmac_drbg_sha384_fill(&csprng, bytes, sizeof bytes) == STEDY_OK);
   assert(memcmp(bytes, expected, sizeof bytes) != 0);
+  stedy_wipe(&csprng, sizeof csprng);
 }
 
 static void test_hmac_drbg_sha512(void) {
@@ -154,6 +160,7 @@ static void test_hmac_drbg_sha512(void) {
                                             sizeof nonce, &csprng) == STEDY_OK);
   assert(stedy_hmac_drbg_sha512_fill(&csprng, bytes, sizeof bytes) == STEDY_OK);
   assert(memcmp(bytes, expected, sizeof bytes) != 0);
+  stedy_wipe(&csprng, sizeof csprng);
 }
 
 int main(void) {

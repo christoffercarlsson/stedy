@@ -17,7 +17,7 @@ extern "C" {
 #define STEDY_CHACHA20_NONCE_SIZE 12
 
 typedef struct stedy_chacha20_state {
-  uint64_t opaque[18];
+  uint64_t opaque[STEDY_CHACHA20_STATE_WORDS];
 } stedy_chacha20_state;
 
 int stedy_chacha20_init(stedy_chacha20_state *state,
@@ -33,7 +33,7 @@ int stedy_chacha20_seek(stedy_chacha20_state *state, uint32_t counter);
 #define STEDY_XCHACHA20_NONCE_SIZE 24
 
 typedef struct stedy_xchacha20_state {
-  uint64_t opaque[18];
+  uint64_t opaque[STEDY_XCHACHA20_STATE_WORDS];
 } stedy_xchacha20_state;
 
 int stedy_xchacha20_init(stedy_xchacha20_state *state,
@@ -49,7 +49,7 @@ int stedy_xchacha20_seek(stedy_xchacha20_state *state, uint32_t counter);
 #define STEDY_SALSA20_NONCE_SIZE 8
 
 typedef struct stedy_salsa20_state {
-  uint64_t opaque[17];
+  uint64_t opaque[STEDY_SALSA20_STATE_WORDS];
 } stedy_salsa20_state;
 
 int stedy_salsa20_init(stedy_salsa20_state *state,
@@ -65,7 +65,7 @@ int stedy_salsa20_seek(stedy_salsa20_state *state, uint32_t counter);
 #define STEDY_XSALSA20_NONCE_SIZE 24
 
 typedef struct stedy_xsalsa20_state {
-  uint64_t opaque[17];
+  uint64_t opaque[STEDY_XSALSA20_STATE_WORDS];
 } stedy_xsalsa20_state;
 
 int stedy_xsalsa20_init(stedy_xsalsa20_state *state,
@@ -83,7 +83,7 @@ int stedy_xsalsa20_seek(stedy_xsalsa20_state *state, uint32_t counter);
 #define STEDY_AES128_CTR_NONCE_SIZE 12
 
 typedef struct stedy_aes128_ctr_state {
-  uint64_t opaque[36];
+  uint64_t opaque[STEDY_AES128_CTR_STATE_WORDS];
 } stedy_aes128_ctr_state;
 
 bool stedy_aes128_ctr_is_accelerated(void);
@@ -101,7 +101,7 @@ int stedy_aes128_ctr_seek(stedy_aes128_ctr_state *state, uint32_t counter);
 #define STEDY_AES256_CTR_NONCE_SIZE 12
 
 typedef struct stedy_aes256_ctr_state {
-  uint64_t opaque[36];
+  uint64_t opaque[STEDY_AES256_CTR_STATE_WORDS];
 } stedy_aes256_ctr_state;
 
 bool stedy_aes256_ctr_is_accelerated(void);

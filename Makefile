@@ -24,6 +24,7 @@ FFI_DIR := $(CURDIR)/target/$(FFI_TARGET)/ffi
 FFI_LIB := $(FFI_DIR)/libstedy.a
 FFI_CONFIG := $(FFI_DIR)/config.h
 FFI_HEADERS := $(wildcard include/stedy/*.h)
+FFI_SOURCES := $(sort $(wildcard src/ffi/*.rs))
 FFI_TESTS := $(wildcard tests/ffi/*.c)
 
 ifneq ($(findstring std,$(FFI_FEATURES)),)
@@ -40,6 +41,8 @@ FFI_BUILD = RUSTFLAGS="$(FFI_CFG) $(FFI_RUSTFLAGS)" cargo +nightly rustc --quiet
 FFI_WRITE_CONFIG = mkdir -p $(FFI_DIR) && { \
 	echo "\#ifndef STEDY_CONFIG_H"; echo "\#define STEDY_CONFIG_H"; echo; \
 	echo "$(FFI_FEATURES)" | tr ',a-z' '\nA-Z' | sed -n 's/^./\#define STEDY_&/p'; \
+	echo; \
+	sed -n 's/^const \(STEDY_[A-Z0-9_]*_WORDS\): usize = \([0-9]*\);$$/\#define \1 \2/p' $(FFI_SOURCES); \
 	echo; echo "\#endif"; } > $(FFI_CONFIG)
 FFI_TEST_DEFINES = $(shell rustc +nightly --print cfg --target $(FFI_TARGET) $(FFI_RUSTFLAGS) | \
 	sed -n 's/^target_feature="\(.*\)"$$/\1/p' | tr 'a-z.-' 'A-Z__' | \

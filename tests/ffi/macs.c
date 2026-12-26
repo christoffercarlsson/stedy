@@ -2,6 +2,7 @@
 
 #include <stedy/error.h>
 #include <stedy/macs.h>
+#include <stedy/memory.h>
 
 #include <assert.h>
 #include <stdint.h>
@@ -22,6 +23,7 @@ static void test_hmac_sha256(void) {
   assert(stedy_hmac_sha256_init(&state, key, sizeof key) == STEDY_OK);
   assert(stedy_hmac_sha256_update(&state, message, sizeof message) == STEDY_OK);
   assert(stedy_hmac_sha256_verify(&state, code) == STEDY_OK);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_hmac_sha384(void) {
@@ -34,6 +36,7 @@ static void test_hmac_sha384(void) {
   assert(stedy_hmac_sha384_init(&state, key, sizeof key) == STEDY_OK);
   assert(stedy_hmac_sha384_update(&state, message, sizeof message) == STEDY_OK);
   assert(stedy_hmac_sha384_verify(&state, code) == STEDY_OK);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_hmac_sha512(void) {
@@ -46,6 +49,7 @@ static void test_hmac_sha512(void) {
   assert(stedy_hmac_sha512_init(&state, key, sizeof key) == STEDY_OK);
   assert(stedy_hmac_sha512_update(&state, message, sizeof message) == STEDY_OK);
   assert(stedy_hmac_sha512_verify(&state, code) == STEDY_OK);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_hmac_sha3_224(void) {
@@ -59,6 +63,7 @@ static void test_hmac_sha3_224(void) {
   assert(stedy_hmac_sha3_224_update(&state, message, sizeof message) ==
          STEDY_OK);
   assert(stedy_hmac_sha3_224_verify(&state, code) == STEDY_OK);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_hmac_sha3_256(void) {
@@ -72,6 +77,7 @@ static void test_hmac_sha3_256(void) {
   assert(stedy_hmac_sha3_256_update(&state, message, sizeof message) ==
          STEDY_OK);
   assert(stedy_hmac_sha3_256_verify(&state, code) == STEDY_OK);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_hmac_sha3_384(void) {
@@ -85,6 +91,7 @@ static void test_hmac_sha3_384(void) {
   assert(stedy_hmac_sha3_384_update(&state, message, sizeof message) ==
          STEDY_OK);
   assert(stedy_hmac_sha3_384_verify(&state, code) == STEDY_OK);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_hmac_sha3_512(void) {
@@ -98,6 +105,7 @@ static void test_hmac_sha3_512(void) {
   assert(stedy_hmac_sha3_512_update(&state, message, sizeof message) ==
          STEDY_OK);
   assert(stedy_hmac_sha3_512_verify(&state, code) == STEDY_OK);
+  stedy_wipe(&state, sizeof state);
 }
 
 #ifdef STEDY_HAZMAT
@@ -111,6 +119,7 @@ static void test_hmac_sha1(void) {
   assert(stedy_hmac_sha1_init(&state, key, sizeof key) == STEDY_OK);
   assert(stedy_hmac_sha1_update(&state, message, sizeof message) == STEDY_OK);
   assert(stedy_hmac_sha1_verify(&state, code) == STEDY_OK);
+  stedy_wipe(&state, sizeof state);
 }
 #endif
 

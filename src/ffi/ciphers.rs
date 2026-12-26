@@ -9,9 +9,11 @@ use {
 #[cfg(feature = "aes")]
 use crate::ciphers::{Aes128Ctr, Aes256Ctr};
 
+const STEDY_CHACHA20_STATE_WORDS: usize = 18;
+
 #[repr(C)]
 pub struct StedyChaCha20State {
-    opaque: [u64; 18],
+    opaque: [u64; STEDY_CHACHA20_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -58,9 +60,11 @@ pub unsafe extern "C" fn stedy_chacha20_seek(
     0
 }
 
+const STEDY_XCHACHA20_STATE_WORDS: usize = 18;
+
 #[repr(C)]
 pub struct StedyXChaCha20State {
-    opaque: [u64; 18],
+    opaque: [u64; STEDY_XCHACHA20_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -107,9 +111,11 @@ pub unsafe extern "C" fn stedy_xchacha20_seek(
     0
 }
 
+const STEDY_SALSA20_STATE_WORDS: usize = 17;
+
 #[repr(C)]
 pub struct StedySalsa20State {
-    opaque: [u64; 17],
+    opaque: [u64; STEDY_SALSA20_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -153,9 +159,11 @@ pub unsafe extern "C" fn stedy_salsa20_seek(state: *mut StedySalsa20State, count
     0
 }
 
+const STEDY_XSALSA20_STATE_WORDS: usize = 17;
+
 #[repr(C)]
 pub struct StedyXSalsa20State {
-    opaque: [u64; 17],
+    opaque: [u64; STEDY_XSALSA20_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -203,9 +211,12 @@ pub unsafe extern "C" fn stedy_xsalsa20_seek(
 }
 
 #[cfg(feature = "aes")]
+const STEDY_AES128_CTR_STATE_WORDS: usize = 36;
+
+#[cfg(feature = "aes")]
 #[repr(C)]
 pub struct StedyAes128CtrState {
-    opaque: [u64; 36],
+    opaque: [u64; STEDY_AES128_CTR_STATE_WORDS],
 }
 
 #[cfg(feature = "aes")]
@@ -263,9 +274,12 @@ pub unsafe extern "C" fn stedy_aes128_ctr_seek(
 }
 
 #[cfg(feature = "aes")]
+const STEDY_AES256_CTR_STATE_WORDS: usize = 36;
+
+#[cfg(feature = "aes")]
 #[repr(C)]
 pub struct StedyAes256CtrState {
-    opaque: [u64; 36],
+    opaque: [u64; STEDY_AES256_CTR_STATE_WORDS],
 }
 
 #[cfg(feature = "aes")]

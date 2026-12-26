@@ -2,6 +2,7 @@
 
 #include <stedy/ciphers.h>
 #include <stedy/error.h>
+#include <stedy/memory.h>
 
 #include <assert.h>
 #include <stddef.h>
@@ -53,6 +54,7 @@ static void test_chacha20(void) {
   assert(stedy_chacha20_seek(&state, 5) == STEDY_OK);
   assert(stedy_chacha20_apply_keystream(&state, data, 70) == STEDY_OK);
   assert(memcmp(data, plain, 70) == 0);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_xchacha20(void) {
@@ -84,6 +86,7 @@ static void test_xchacha20(void) {
   assert(stedy_xchacha20_seek(&state, 5) == STEDY_OK);
   assert(stedy_xchacha20_apply_keystream(&state, data, 70) == STEDY_OK);
   assert(memcmp(data, plain, 70) == 0);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_salsa20(void) {
@@ -113,6 +116,7 @@ static void test_salsa20(void) {
   assert(stedy_salsa20_seek(&state, 5) == STEDY_OK);
   assert(stedy_salsa20_apply_keystream(&state, data, 70) == STEDY_OK);
   assert(memcmp(data, plain, 70) == 0);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_xsalsa20(void) {
@@ -142,6 +146,7 @@ static void test_xsalsa20(void) {
   assert(stedy_xsalsa20_seek(&state, 5) == STEDY_OK);
   assert(stedy_xsalsa20_apply_keystream(&state, data, 70) == STEDY_OK);
   assert(memcmp(data, plain, 70) == 0);
+  stedy_wipe(&state, sizeof state);
 }
 
 #ifdef STEDY_AES
@@ -174,6 +179,7 @@ static void test_aes128_ctr(void) {
   assert(stedy_aes128_ctr_seek(&state, 5) == STEDY_OK);
   assert(stedy_aes128_ctr_apply_keystream(&state, data, 70) == STEDY_OK);
   assert(memcmp(data, plain, 70) == 0);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_aes256_ctr(void) {
@@ -205,6 +211,7 @@ static void test_aes256_ctr(void) {
   assert(stedy_aes256_ctr_seek(&state, 5) == STEDY_OK);
   assert(stedy_aes256_ctr_apply_keystream(&state, data, 70) == STEDY_OK);
   assert(memcmp(data, plain, 70) == 0);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_aes_ctr_is_accelerated(void) {

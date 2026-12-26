@@ -3,6 +3,7 @@
 #include <stedy/csprngs.h>
 #include <stedy/error.h>
 #include <stedy/kems.h>
+#include <stedy/memory.h>
 
 #include <assert.h>
 #include <stdint.h>
@@ -125,5 +126,6 @@ int main(void) {
   test_ml_kem_768();
   test_ml_kem_1024();
   test_x_wing();
+  stedy_wipe(&csprng, sizeof csprng);
   return 0;
 }

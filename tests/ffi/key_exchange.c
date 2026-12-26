@@ -3,6 +3,7 @@
 #include <stedy/csprngs.h>
 #include <stedy/error.h>
 #include <stedy/key_exchange.h>
+#include <stedy/memory.h>
 
 #include <assert.h>
 #include <stdint.h>
@@ -146,5 +147,6 @@ int main(void) {
   test_ecdh_p256();
   test_ecdh_p384();
   test_ecdh_p521();
+  stedy_wipe(&csprng, sizeof csprng);
   return 0;
 }

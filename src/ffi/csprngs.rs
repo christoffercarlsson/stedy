@@ -10,9 +10,11 @@ use {
 #[cfg(feature = "aes")]
 use crate::csprngs::{Aes128CtrRng, Aes256CtrRng};
 
+const STEDY_CSPRNG_WORDS: usize = 19;
+
 #[repr(C)]
 pub struct StedyCsprng {
-    opaque: [u64; 19],
+    opaque: [u64; STEDY_CSPRNG_WORDS],
 }
 
 const _: () = assert!(
@@ -21,9 +23,12 @@ const _: () = assert!(
 );
 
 #[cfg(feature = "aes")]
+const STEDY_AES128_CTR_CSPRNG_WORDS: usize = 37;
+
+#[cfg(feature = "aes")]
 #[repr(C)]
 pub struct StedyAes128CtrCsprng {
-    opaque: [u64; 37],
+    opaque: [u64; STEDY_AES128_CTR_CSPRNG_WORDS],
 }
 
 #[cfg(feature = "aes")]
@@ -33,9 +38,12 @@ const _: () = assert!(
 );
 
 #[cfg(feature = "aes")]
+const STEDY_AES256_CTR_CSPRNG_WORDS: usize = 37;
+
+#[cfg(feature = "aes")]
 #[repr(C)]
 pub struct StedyAes256CtrCsprng {
-    opaque: [u64; 37],
+    opaque: [u64; STEDY_AES256_CTR_CSPRNG_WORDS],
 }
 
 #[cfg(feature = "aes")]
@@ -44,9 +52,11 @@ const _: () = assert!(
         && align_of::<Aes256CtrRng>() <= align_of::<StedyAes256CtrCsprng>()
 );
 
+const STEDY_HMAC_DRBG_SHA256_WORDS: usize = 9;
+
 #[repr(C)]
 pub struct StedyHmacDrbgSha256 {
-    opaque: [u64; 9],
+    opaque: [u64; STEDY_HMAC_DRBG_SHA256_WORDS],
 }
 
 const _: () = assert!(
@@ -54,9 +64,11 @@ const _: () = assert!(
         && align_of::<HmacDrbg<Sha256>>() <= align_of::<StedyHmacDrbgSha256>()
 );
 
+const STEDY_HMAC_DRBG_SHA384_WORDS: usize = 13;
+
 #[repr(C)]
 pub struct StedyHmacDrbgSha384 {
-    opaque: [u64; 13],
+    opaque: [u64; STEDY_HMAC_DRBG_SHA384_WORDS],
 }
 
 const _: () = assert!(
@@ -64,9 +76,11 @@ const _: () = assert!(
         && align_of::<HmacDrbg<Sha384>>() <= align_of::<StedyHmacDrbgSha384>()
 );
 
+const STEDY_HMAC_DRBG_SHA512_WORDS: usize = 17;
+
 #[repr(C)]
 pub struct StedyHmacDrbgSha512 {
-    opaque: [u64; 17],
+    opaque: [u64; STEDY_HMAC_DRBG_SHA512_WORDS],
 }
 
 const _: () = assert!(

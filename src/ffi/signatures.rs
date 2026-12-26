@@ -11,9 +11,11 @@ use {
     core::{ffi::c_int, slice},
 };
 
+const STEDY_ED25519PH_STATE_WORDS: usize = 26;
+
 #[repr(C)]
 pub struct StedyEd25519phState {
-    opaque: [u64; 26],
+    opaque: [u64; STEDY_ED25519PH_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -21,9 +23,11 @@ const _: () = assert!(
         && align_of::<Ed25519ph>() <= align_of::<StedyEd25519phState>()
 );
 
+const STEDY_ED448PH_STATE_WORDS: usize = 43;
+
 #[repr(C)]
 pub struct StedyEd448phState {
-    opaque: [u64; 43],
+    opaque: [u64; STEDY_ED448PH_STATE_WORDS],
 }
 
 const _: () = assert!(

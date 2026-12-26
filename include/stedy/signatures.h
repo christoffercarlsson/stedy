@@ -39,7 +39,7 @@ int stedy_ed25519_verify(
     const uint8_t signature[STEDY_ED25519_SIGNATURE_SIZE]);
 
 typedef struct stedy_ed25519ph_state {
-  uint64_t opaque[26];
+  uint64_t opaque[STEDY_ED25519PH_STATE_WORDS];
 } stedy_ed25519ph_state;
 
 int stedy_ed25519ph_init(stedy_ed25519ph_state *state);
@@ -85,7 +85,7 @@ int stedy_ed448_verify(const uint8_t public_key[STEDY_ED448_PUBLIC_KEY_SIZE],
                        const uint8_t signature[STEDY_ED448_SIGNATURE_SIZE]);
 
 typedef struct stedy_ed448ph_state {
-  uint64_t opaque[43];
+  uint64_t opaque[STEDY_ED448PH_STATE_WORDS];
 } stedy_ed448ph_state;
 
 int stedy_ed448ph_init(stedy_ed448ph_state *state);

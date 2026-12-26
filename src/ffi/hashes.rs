@@ -15,9 +15,12 @@ use {
 use crate::hashes::Sha1;
 
 #[cfg(feature = "hazmat")]
+const STEDY_SHA1_STATE_WORDS: usize = 12;
+
+#[cfg(feature = "hazmat")]
 #[repr(C)]
 pub struct StedySha1State {
-    opaque: [u64; 12],
+    opaque: [u64; STEDY_SHA1_STATE_WORDS],
 }
 
 #[cfg(feature = "hazmat")]
@@ -26,9 +29,11 @@ const _: () = assert!(
         && align_of::<Sha1>() <= align_of::<StedySha1State>()
 );
 
+const STEDY_SHA256_STATE_WORDS: usize = 14;
+
 #[repr(C)]
 pub struct StedySha256State {
-    opaque: [u64; 14],
+    opaque: [u64; STEDY_SHA256_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -36,9 +41,11 @@ const _: () = assert!(
         && align_of::<Sha256>() <= align_of::<StedySha256State>()
 );
 
+const STEDY_SHA384_STATE_WORDS: usize = 26;
+
 #[repr(C)]
 pub struct StedySha384State {
-    opaque: [u64; 26],
+    opaque: [u64; STEDY_SHA384_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -46,9 +53,11 @@ const _: () = assert!(
         && align_of::<Sha384>() <= align_of::<StedySha384State>()
 );
 
+const STEDY_SHA512_STATE_WORDS: usize = 26;
+
 #[repr(C)]
 pub struct StedySha512State {
-    opaque: [u64; 26],
+    opaque: [u64; STEDY_SHA512_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -56,9 +65,11 @@ const _: () = assert!(
         && align_of::<Sha512>() <= align_of::<StedySha512State>()
 );
 
+const STEDY_SHA3_224_STATE_WORDS: usize = 44;
+
 #[repr(C)]
 pub struct StedySha3224State {
-    opaque: [u64; 44],
+    opaque: [u64; STEDY_SHA3_224_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -66,9 +77,11 @@ const _: () = assert!(
         && align_of::<Sha3_224>() <= align_of::<StedySha3224State>()
 );
 
+const STEDY_SHA3_256_STATE_WORDS: usize = 43;
+
 #[repr(C)]
 pub struct StedySha3256State {
-    opaque: [u64; 43],
+    opaque: [u64; STEDY_SHA3_256_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -76,9 +89,11 @@ const _: () = assert!(
         && align_of::<Sha3_256>() <= align_of::<StedySha3256State>()
 );
 
+const STEDY_SHA3_384_STATE_WORDS: usize = 39;
+
 #[repr(C)]
 pub struct StedySha3384State {
-    opaque: [u64; 39],
+    opaque: [u64; STEDY_SHA3_384_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -86,9 +101,11 @@ const _: () = assert!(
         && align_of::<Sha3_384>() <= align_of::<StedySha3384State>()
 );
 
+const STEDY_SHA3_512_STATE_WORDS: usize = 35;
+
 #[repr(C)]
 pub struct StedySha3512State {
-    opaque: [u64; 35],
+    opaque: [u64; STEDY_SHA3_512_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -96,9 +113,11 @@ const _: () = assert!(
         && align_of::<Sha3_512>() <= align_of::<StedySha3512State>()
 );
 
+const STEDY_BLAKE2B160_STATE_WORDS: usize = 27;
+
 #[repr(C)]
 pub struct StedyBlake2b160State {
-    opaque: [u64; 27],
+    opaque: [u64; STEDY_BLAKE2B160_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -106,9 +125,11 @@ const _: () = assert!(
         && align_of::<Blake2b160>() <= align_of::<StedyBlake2b160State>()
 );
 
+const STEDY_BLAKE2B256_STATE_WORDS: usize = 27;
+
 #[repr(C)]
 pub struct StedyBlake2b256State {
-    opaque: [u64; 27],
+    opaque: [u64; STEDY_BLAKE2B256_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -116,9 +137,11 @@ const _: () = assert!(
         && align_of::<Blake2b256>() <= align_of::<StedyBlake2b256State>()
 );
 
+const STEDY_BLAKE2B384_STATE_WORDS: usize = 27;
+
 #[repr(C)]
 pub struct StedyBlake2b384State {
-    opaque: [u64; 27],
+    opaque: [u64; STEDY_BLAKE2B384_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -126,9 +149,11 @@ const _: () = assert!(
         && align_of::<Blake2b384>() <= align_of::<StedyBlake2b384State>()
 );
 
+const STEDY_BLAKE2B512_STATE_WORDS: usize = 27;
+
 #[repr(C)]
 pub struct StedyBlake2b512State {
-    opaque: [u64; 27],
+    opaque: [u64; STEDY_BLAKE2B512_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -136,9 +161,11 @@ const _: () = assert!(
         && align_of::<Blake2b512>() <= align_of::<StedyBlake2b512State>()
 );
 
+const STEDY_BLAKE2S128_STATE_WORDS: usize = 14;
+
 #[repr(C)]
 pub struct StedyBlake2s128State {
-    opaque: [u64; 14],
+    opaque: [u64; STEDY_BLAKE2S128_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -146,9 +173,11 @@ const _: () = assert!(
         && align_of::<Blake2s128>() <= align_of::<StedyBlake2s128State>()
 );
 
+const STEDY_BLAKE2S160_STATE_WORDS: usize = 14;
+
 #[repr(C)]
 pub struct StedyBlake2s160State {
-    opaque: [u64; 14],
+    opaque: [u64; STEDY_BLAKE2S160_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -156,9 +185,11 @@ const _: () = assert!(
         && align_of::<Blake2s160>() <= align_of::<StedyBlake2s160State>()
 );
 
+const STEDY_BLAKE2S224_STATE_WORDS: usize = 14;
+
 #[repr(C)]
 pub struct StedyBlake2s224State {
-    opaque: [u64; 14],
+    opaque: [u64; STEDY_BLAKE2S224_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -166,9 +197,11 @@ const _: () = assert!(
         && align_of::<Blake2s224>() <= align_of::<StedyBlake2s224State>()
 );
 
+const STEDY_BLAKE2S256_STATE_WORDS: usize = 14;
+
 #[repr(C)]
 pub struct StedyBlake2s256State {
-    opaque: [u64; 14],
+    opaque: [u64; STEDY_BLAKE2S256_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -176,9 +209,11 @@ const _: () = assert!(
         && align_of::<Blake2s256>() <= align_of::<StedyBlake2s256State>()
 );
 
+const STEDY_SHAKE128_STATE_WORDS: usize = 47;
+
 #[repr(C)]
 pub struct StedyShake128State {
-    opaque: [u64; 47],
+    opaque: [u64; STEDY_SHAKE128_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -186,9 +221,11 @@ const _: () = assert!(
         && align_of::<Shake128>() <= align_of::<StedyShake128State>()
 );
 
+const STEDY_SHAKE128_READER_STATE_WORDS: usize = 48;
+
 #[repr(C)]
 pub struct StedyShake128ReaderState {
-    opaque: [u64; 48],
+    opaque: [u64; STEDY_SHAKE128_READER_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -196,9 +233,11 @@ const _: () = assert!(
         && align_of::<Shake128Reader>() <= align_of::<StedyShake128ReaderState>()
 );
 
+const STEDY_SHAKE256_STATE_WORDS: usize = 43;
+
 #[repr(C)]
 pub struct StedyShake256State {
-    opaque: [u64; 43],
+    opaque: [u64; STEDY_SHAKE256_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -206,9 +245,11 @@ const _: () = assert!(
         && align_of::<Shake256>() <= align_of::<StedyShake256State>()
 );
 
+const STEDY_SHAKE256_READER_STATE_WORDS: usize = 44;
+
 #[repr(C)]
 pub struct StedyShake256ReaderState {
-    opaque: [u64; 44],
+    opaque: [u64; STEDY_SHAKE256_READER_STATE_WORDS],
 }
 
 const _: () = assert!(

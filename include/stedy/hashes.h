@@ -17,7 +17,7 @@ extern "C" {
 #define STEDY_SHA256_DIGEST_SIZE 32
 
 typedef struct stedy_sha256_state {
-  uint64_t opaque[14];
+  uint64_t opaque[STEDY_SHA256_STATE_WORDS];
 } stedy_sha256_state;
 
 bool stedy_sha256_is_accelerated(void);
@@ -36,7 +36,7 @@ int stedy_sha256_finalize(stedy_sha256_state *state,
 #define STEDY_SHA384_DIGEST_SIZE 48
 
 typedef struct stedy_sha384_state {
-  uint64_t opaque[26];
+  uint64_t opaque[STEDY_SHA384_STATE_WORDS];
 } stedy_sha384_state;
 
 bool stedy_sha384_is_accelerated(void);
@@ -55,7 +55,7 @@ int stedy_sha384_finalize(stedy_sha384_state *state,
 #define STEDY_SHA512_DIGEST_SIZE 64
 
 typedef struct stedy_sha512_state {
-  uint64_t opaque[26];
+  uint64_t opaque[STEDY_SHA512_STATE_WORDS];
 } stedy_sha512_state;
 
 bool stedy_sha512_is_accelerated(void);
@@ -74,7 +74,7 @@ int stedy_sha512_finalize(stedy_sha512_state *state,
 #define STEDY_SHA3_224_DIGEST_SIZE 28
 
 typedef struct stedy_sha3_224_state {
-  uint64_t opaque[44];
+  uint64_t opaque[STEDY_SHA3_224_STATE_WORDS];
 } stedy_sha3_224_state;
 
 int stedy_sha3_224(const uint8_t *message, size_t message_size,
@@ -91,7 +91,7 @@ int stedy_sha3_224_finalize(stedy_sha3_224_state *state,
 #define STEDY_SHA3_256_DIGEST_SIZE 32
 
 typedef struct stedy_sha3_256_state {
-  uint64_t opaque[43];
+  uint64_t opaque[STEDY_SHA3_256_STATE_WORDS];
 } stedy_sha3_256_state;
 
 int stedy_sha3_256(const uint8_t *message, size_t message_size,
@@ -108,7 +108,7 @@ int stedy_sha3_256_finalize(stedy_sha3_256_state *state,
 #define STEDY_SHA3_384_DIGEST_SIZE 48
 
 typedef struct stedy_sha3_384_state {
-  uint64_t opaque[39];
+  uint64_t opaque[STEDY_SHA3_384_STATE_WORDS];
 } stedy_sha3_384_state;
 
 int stedy_sha3_384(const uint8_t *message, size_t message_size,
@@ -125,7 +125,7 @@ int stedy_sha3_384_finalize(stedy_sha3_384_state *state,
 #define STEDY_SHA3_512_DIGEST_SIZE 64
 
 typedef struct stedy_sha3_512_state {
-  uint64_t opaque[35];
+  uint64_t opaque[STEDY_SHA3_512_STATE_WORDS];
 } stedy_sha3_512_state;
 
 int stedy_sha3_512(const uint8_t *message, size_t message_size,
@@ -142,7 +142,7 @@ int stedy_sha3_512_finalize(stedy_sha3_512_state *state,
 #define STEDY_BLAKE2B160_DIGEST_SIZE 20
 
 typedef struct stedy_blake2b160_state {
-  uint64_t opaque[27];
+  uint64_t opaque[STEDY_BLAKE2B160_STATE_WORDS];
 } stedy_blake2b160_state;
 
 int stedy_blake2b160(const uint8_t *message, size_t message_size,
@@ -163,7 +163,7 @@ int stedy_blake2b160_verify(stedy_blake2b160_state *state,
 #define STEDY_BLAKE2B256_DIGEST_SIZE 32
 
 typedef struct stedy_blake2b256_state {
-  uint64_t opaque[27];
+  uint64_t opaque[STEDY_BLAKE2B256_STATE_WORDS];
 } stedy_blake2b256_state;
 
 int stedy_blake2b256(const uint8_t *message, size_t message_size,
@@ -184,7 +184,7 @@ int stedy_blake2b256_verify(stedy_blake2b256_state *state,
 #define STEDY_BLAKE2B384_DIGEST_SIZE 48
 
 typedef struct stedy_blake2b384_state {
-  uint64_t opaque[27];
+  uint64_t opaque[STEDY_BLAKE2B384_STATE_WORDS];
 } stedy_blake2b384_state;
 
 int stedy_blake2b384(const uint8_t *message, size_t message_size,
@@ -205,7 +205,7 @@ int stedy_blake2b384_verify(stedy_blake2b384_state *state,
 #define STEDY_BLAKE2B512_DIGEST_SIZE 64
 
 typedef struct stedy_blake2b512_state {
-  uint64_t opaque[27];
+  uint64_t opaque[STEDY_BLAKE2B512_STATE_WORDS];
 } stedy_blake2b512_state;
 
 int stedy_blake2b512(const uint8_t *message, size_t message_size,
@@ -226,7 +226,7 @@ int stedy_blake2b512_verify(stedy_blake2b512_state *state,
 #define STEDY_BLAKE2S128_DIGEST_SIZE 16
 
 typedef struct stedy_blake2s128_state {
-  uint64_t opaque[14];
+  uint64_t opaque[STEDY_BLAKE2S128_STATE_WORDS];
 } stedy_blake2s128_state;
 
 int stedy_blake2s128(const uint8_t *message, size_t message_size,
@@ -247,7 +247,7 @@ int stedy_blake2s128_verify(stedy_blake2s128_state *state,
 #define STEDY_BLAKE2S160_DIGEST_SIZE 20
 
 typedef struct stedy_blake2s160_state {
-  uint64_t opaque[14];
+  uint64_t opaque[STEDY_BLAKE2S160_STATE_WORDS];
 } stedy_blake2s160_state;
 
 int stedy_blake2s160(const uint8_t *message, size_t message_size,
@@ -268,7 +268,7 @@ int stedy_blake2s160_verify(stedy_blake2s160_state *state,
 #define STEDY_BLAKE2S224_DIGEST_SIZE 28
 
 typedef struct stedy_blake2s224_state {
-  uint64_t opaque[14];
+  uint64_t opaque[STEDY_BLAKE2S224_STATE_WORDS];
 } stedy_blake2s224_state;
 
 int stedy_blake2s224(const uint8_t *message, size_t message_size,
@@ -289,7 +289,7 @@ int stedy_blake2s224_verify(stedy_blake2s224_state *state,
 #define STEDY_BLAKE2S256_DIGEST_SIZE 32
 
 typedef struct stedy_blake2s256_state {
-  uint64_t opaque[14];
+  uint64_t opaque[STEDY_BLAKE2S256_STATE_WORDS];
 } stedy_blake2s256_state;
 
 int stedy_blake2s256(const uint8_t *message, size_t message_size,
@@ -308,11 +308,11 @@ int stedy_blake2s256_verify(stedy_blake2s256_state *state,
                             const uint8_t code[STEDY_BLAKE2S256_DIGEST_SIZE]);
 
 typedef struct stedy_shake128_state {
-  uint64_t opaque[47];
+  uint64_t opaque[STEDY_SHAKE128_STATE_WORDS];
 } stedy_shake128_state;
 
 typedef struct stedy_shake128_reader_state {
-  uint64_t opaque[48];
+  uint64_t opaque[STEDY_SHAKE128_READER_STATE_WORDS];
 } stedy_shake128_reader_state;
 
 int stedy_shake128(const uint8_t *message, size_t message_size, uint8_t *output,
@@ -333,11 +333,11 @@ int stedy_shake128_read(stedy_shake128_reader_state *reader, uint8_t *output,
                         size_t output_size);
 
 typedef struct stedy_shake256_state {
-  uint64_t opaque[43];
+  uint64_t opaque[STEDY_SHAKE256_STATE_WORDS];
 } stedy_shake256_state;
 
 typedef struct stedy_shake256_reader_state {
-  uint64_t opaque[44];
+  uint64_t opaque[STEDY_SHAKE256_READER_STATE_WORDS];
 } stedy_shake256_reader_state;
 
 int stedy_shake256(const uint8_t *message, size_t message_size, uint8_t *output,
@@ -362,7 +362,7 @@ int stedy_shake256_read(stedy_shake256_reader_state *reader, uint8_t *output,
 #define STEDY_SHA1_DIGEST_SIZE 20
 
 typedef struct stedy_sha1_state {
-  uint64_t opaque[12];
+  uint64_t opaque[STEDY_SHA1_STATE_WORDS];
 } stedy_sha1_state;
 
 int stedy_sha1(const uint8_t *message, size_t message_size,

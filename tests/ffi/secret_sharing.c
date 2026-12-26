@@ -2,6 +2,7 @@
 
 #include <stedy/csprngs.h>
 #include <stedy/error.h>
+#include <stedy/memory.h>
 #include <stedy/secret_sharing.h>
 
 #include <assert.h>
@@ -52,6 +53,7 @@ int main(void) {
   memset(seed, 1, sizeof seed);
   assert(stedy_csprng_from(seed, &csprng) == STEDY_OK);
   test_shamir();
+  stedy_wipe(&csprng, sizeof csprng);
 #endif
   return 0;
 }

@@ -2,6 +2,7 @@
 
 #include <stedy/error.h>
 #include <stedy/hashes.h>
+#include <stedy/memory.h>
 
 #include <assert.h>
 #include <stddef.h>
@@ -23,6 +24,7 @@ static void test_sha256(void) {
   assert(stedy_sha256_update(&state, message + 1, 2) == STEDY_OK);
   assert(stedy_sha256_finalize(&state, digest) == STEDY_OK);
   assert(memcmp(digest, expected, sizeof digest) == 0);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_sha384(void) {
@@ -35,6 +37,7 @@ static void test_sha384(void) {
   assert(stedy_sha384_update(&state, message + 1, 2) == STEDY_OK);
   assert(stedy_sha384_finalize(&state, digest) == STEDY_OK);
   assert(memcmp(digest, expected, sizeof digest) == 0);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_sha512(void) {
@@ -47,6 +50,7 @@ static void test_sha512(void) {
   assert(stedy_sha512_update(&state, message + 1, 2) == STEDY_OK);
   assert(stedy_sha512_finalize(&state, digest) == STEDY_OK);
   assert(memcmp(digest, expected, sizeof digest) == 0);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_sha3_224(void) {
@@ -59,6 +63,7 @@ static void test_sha3_224(void) {
   assert(stedy_sha3_224_update(&state, message + 1, 2) == STEDY_OK);
   assert(stedy_sha3_224_finalize(&state, digest) == STEDY_OK);
   assert(memcmp(digest, expected, sizeof digest) == 0);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_sha3_256(void) {
@@ -71,6 +76,7 @@ static void test_sha3_256(void) {
   assert(stedy_sha3_256_update(&state, message + 1, 2) == STEDY_OK);
   assert(stedy_sha3_256_finalize(&state, digest) == STEDY_OK);
   assert(memcmp(digest, expected, sizeof digest) == 0);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_sha3_384(void) {
@@ -83,6 +89,7 @@ static void test_sha3_384(void) {
   assert(stedy_sha3_384_update(&state, message + 1, 2) == STEDY_OK);
   assert(stedy_sha3_384_finalize(&state, digest) == STEDY_OK);
   assert(memcmp(digest, expected, sizeof digest) == 0);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_sha3_512(void) {
@@ -95,6 +102,7 @@ static void test_sha3_512(void) {
   assert(stedy_sha3_512_update(&state, message + 1, 2) == STEDY_OK);
   assert(stedy_sha3_512_finalize(&state, digest) == STEDY_OK);
   assert(memcmp(digest, expected, sizeof digest) == 0);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_blake2b160(void) {
@@ -115,6 +123,7 @@ static void test_blake2b160(void) {
   assert(stedy_blake2b160_init(&state, key, sizeof key) == STEDY_OK);
   assert(stedy_blake2b160_update(&state, message, sizeof message) == STEDY_OK);
   assert(stedy_blake2b160_verify(&state, expected_keyed) == STEDY_OK);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_blake2b256(void) {
@@ -135,6 +144,7 @@ static void test_blake2b256(void) {
   assert(stedy_blake2b256_init(&state, key, sizeof key) == STEDY_OK);
   assert(stedy_blake2b256_update(&state, message, sizeof message) == STEDY_OK);
   assert(stedy_blake2b256_verify(&state, expected_keyed) == STEDY_OK);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_blake2b384(void) {
@@ -155,6 +165,7 @@ static void test_blake2b384(void) {
   assert(stedy_blake2b384_init(&state, key, sizeof key) == STEDY_OK);
   assert(stedy_blake2b384_update(&state, message, sizeof message) == STEDY_OK);
   assert(stedy_blake2b384_verify(&state, expected_keyed) == STEDY_OK);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_blake2b512(void) {
@@ -175,6 +186,7 @@ static void test_blake2b512(void) {
   assert(stedy_blake2b512_init(&state, key, sizeof key) == STEDY_OK);
   assert(stedy_blake2b512_update(&state, message, sizeof message) == STEDY_OK);
   assert(stedy_blake2b512_verify(&state, expected_keyed) == STEDY_OK);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_blake2s128(void) {
@@ -195,6 +207,7 @@ static void test_blake2s128(void) {
   assert(stedy_blake2s128_init(&state, key, sizeof key) == STEDY_OK);
   assert(stedy_blake2s128_update(&state, message, sizeof message) == STEDY_OK);
   assert(stedy_blake2s128_verify(&state, expected_keyed) == STEDY_OK);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_blake2s160(void) {
@@ -215,6 +228,7 @@ static void test_blake2s160(void) {
   assert(stedy_blake2s160_init(&state, key, sizeof key) == STEDY_OK);
   assert(stedy_blake2s160_update(&state, message, sizeof message) == STEDY_OK);
   assert(stedy_blake2s160_verify(&state, expected_keyed) == STEDY_OK);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_blake2s224(void) {
@@ -235,6 +249,7 @@ static void test_blake2s224(void) {
   assert(stedy_blake2s224_init(&state, key, sizeof key) == STEDY_OK);
   assert(stedy_blake2s224_update(&state, message, sizeof message) == STEDY_OK);
   assert(stedy_blake2s224_verify(&state, expected_keyed) == STEDY_OK);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_blake2s256(void) {
@@ -255,6 +270,7 @@ static void test_blake2s256(void) {
   assert(stedy_blake2s256_init(&state, key, sizeof key) == STEDY_OK);
   assert(stedy_blake2s256_update(&state, message, sizeof message) == STEDY_OK);
   assert(stedy_blake2s256_verify(&state, expected_keyed) == STEDY_OK);
+  stedy_wipe(&state, sizeof state);
 }
 
 static void test_shake128(void) {
@@ -275,6 +291,8 @@ static void test_shake128(void) {
   assert(stedy_shake128_read(&reader, output, 15) == STEDY_OK);
   assert(stedy_shake128_read(&reader, output + 15, 25) == STEDY_OK);
   assert(memcmp(output, expected, sizeof output) == 0);
+  stedy_wipe(&state, sizeof state);
+  stedy_wipe(&reader, sizeof reader);
 }
 
 static void test_shake256(void) {
@@ -295,6 +313,8 @@ static void test_shake256(void) {
   assert(stedy_shake256_read(&reader, output, 15) == STEDY_OK);
   assert(stedy_shake256_read(&reader, output + 15, 25) == STEDY_OK);
   assert(memcmp(output, expected, sizeof output) == 0);
+  stedy_wipe(&state, sizeof state);
+  stedy_wipe(&reader, sizeof reader);
 }
 
 #ifdef STEDY_HAZMAT
@@ -308,6 +328,7 @@ static void test_sha1(void) {
   assert(stedy_sha1_update(&state, message + 1, 2) == STEDY_OK);
   assert(stedy_sha1_finalize(&state, digest) == STEDY_OK);
   assert(memcmp(digest, expected, sizeof digest) == 0);
+  stedy_wipe(&state, sizeof state);
 }
 #endif
 

@@ -11,9 +11,11 @@ use {
 #[cfg(feature = "hazmat")]
 use crate::hashes::Sha1;
 
+const STEDY_HMAC_SHA256_STATE_WORDS: usize = 28;
+
 #[repr(C)]
 pub struct StedyHmacSha256State {
-    opaque: [u64; 28],
+    opaque: [u64; STEDY_HMAC_SHA256_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -21,9 +23,11 @@ const _: () = assert!(
         && align_of::<Hmac<Sha256>>() <= align_of::<StedyHmacSha256State>()
 );
 
+const STEDY_HMAC_SHA384_STATE_WORDS: usize = 52;
+
 #[repr(C)]
 pub struct StedyHmacSha384State {
-    opaque: [u64; 52],
+    opaque: [u64; STEDY_HMAC_SHA384_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -31,9 +35,11 @@ const _: () = assert!(
         && align_of::<Hmac<Sha384>>() <= align_of::<StedyHmacSha384State>()
 );
 
+const STEDY_HMAC_SHA512_STATE_WORDS: usize = 52;
+
 #[repr(C)]
 pub struct StedyHmacSha512State {
-    opaque: [u64; 52],
+    opaque: [u64; STEDY_HMAC_SHA512_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -41,9 +47,11 @@ const _: () = assert!(
         && align_of::<Hmac<Sha512>>() <= align_of::<StedyHmacSha512State>()
 );
 
+const STEDY_HMAC_SHA3_224_STATE_WORDS: usize = 88;
+
 #[repr(C)]
 pub struct StedyHmacSha3224State {
-    opaque: [u64; 88],
+    opaque: [u64; STEDY_HMAC_SHA3_224_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -51,9 +59,11 @@ const _: () = assert!(
         && align_of::<Hmac<Sha3_224>>() <= align_of::<StedyHmacSha3224State>()
 );
 
+const STEDY_HMAC_SHA3_256_STATE_WORDS: usize = 86;
+
 #[repr(C)]
 pub struct StedyHmacSha3256State {
-    opaque: [u64; 86],
+    opaque: [u64; STEDY_HMAC_SHA3_256_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -61,9 +71,11 @@ const _: () = assert!(
         && align_of::<Hmac<Sha3_256>>() <= align_of::<StedyHmacSha3256State>()
 );
 
+const STEDY_HMAC_SHA3_384_STATE_WORDS: usize = 78;
+
 #[repr(C)]
 pub struct StedyHmacSha3384State {
-    opaque: [u64; 78],
+    opaque: [u64; STEDY_HMAC_SHA3_384_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -71,9 +83,11 @@ const _: () = assert!(
         && align_of::<Hmac<Sha3_384>>() <= align_of::<StedyHmacSha3384State>()
 );
 
+const STEDY_HMAC_SHA3_512_STATE_WORDS: usize = 70;
+
 #[repr(C)]
 pub struct StedyHmacSha3512State {
-    opaque: [u64; 70],
+    opaque: [u64; STEDY_HMAC_SHA3_512_STATE_WORDS],
 }
 
 const _: () = assert!(
@@ -481,9 +495,12 @@ pub unsafe extern "C" fn stedy_hmac_sha3_512_verify(
 }
 
 #[cfg(feature = "hazmat")]
+const STEDY_HMAC_SHA1_STATE_WORDS: usize = 24;
+
+#[cfg(feature = "hazmat")]
 #[repr(C)]
 pub struct StedyHmacSha1State {
-    opaque: [u64; 24],
+    opaque: [u64; STEDY_HMAC_SHA1_STATE_WORDS],
 }
 
 #[cfg(feature = "hazmat")]

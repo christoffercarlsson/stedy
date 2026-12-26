@@ -3,6 +3,7 @@
 #include <stedy/aeads.h>
 #include <stedy/csprngs.h>
 #include <stedy/error.h>
+#include <stedy/memory.h>
 
 #include <assert.h>
 #include <stdint.h>
@@ -129,5 +130,6 @@ int main(void) {
   test_aes256_gcm();
   test_aes_gcm_is_accelerated();
 #endif
+  stedy_wipe(&csprng, sizeof csprng);
   return 0;
 }

@@ -3,6 +3,7 @@
 #include <stedy/csprngs.h>
 #include <stedy/error.h>
 #include <stedy/hashes.h>
+#include <stedy/memory.h>
 #include <stedy/signatures.h>
 
 #include <assert.h>
@@ -360,5 +361,6 @@ int main(void) {
   test_ml_dsa_44();
   test_ml_dsa_65();
   test_ml_dsa_87();
+  stedy_wipe(&csprng, sizeof csprng);
   return 0;
 }
