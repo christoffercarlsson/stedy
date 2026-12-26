@@ -21,5 +21,6 @@ int main(void) {
   for (i = 8; i < 16; i++) {
     assert(a[i] == b[i]);
   }
+  stedy_wipe_stack(4096);
   return 0;
 }

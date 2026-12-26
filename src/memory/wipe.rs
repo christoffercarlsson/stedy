@@ -7,16 +7,53 @@ use core::arch::x86_64::__m128i;
 use {
     crate::traits::ByteArray,
     core::{
-        mem::zeroed,
+        mem::{MaybeUninit, zeroed},
         ops::{Deref, DerefMut},
         ptr,
         sync::atomic::{Ordering, compiler_fence},
     },
 };
 
+const FRAME_WORDS: usize = 64;
+const OFFSET_FRAME_WORDS: usize = 29;
+
 #[inline]
 pub fn wipe(data: &mut [u8]) {
     data.wipe();
+}
+
+pub fn wipe_stack(size: usize) {
+    if size > 0 {
+        wipe_frames(size);
+        wipe_offset_frames(size);
+    }
+}
+
+#[inline(never)]
+#[allow(unsafe_code)]
+fn wipe_frames(size: usize) {
+    let mut words = [MaybeUninit::<u64>::uninit(); FRAME_WORDS];
+    let remaining = size.saturating_sub(size_of_val(&words));
+    if remaining > 0 {
+        wipe_frames(remaining);
+    }
+    for word in &mut words {
+        unsafe {
+            zero(word);
+        }
+    }
+}
+
+#[inline(never)]
+#[allow(unsafe_code)]
+fn wipe_offset_frames(size: usize) {
+    let mut words = [MaybeUninit::<u64>::uninit(); OFFSET_FRAME_WORDS];
+    wipe_frames(size);
+    for word in &mut words {
+        unsafe {
+            zero(word);
+        }
+    }
 }
 
 pub trait Wipe {
@@ -181,6 +218,13 @@ mod tests {
         assert_eq!(data, [0u8; 67]);
         let mut empty = [0u8; 0];
         wipe(&mut empty);
+    }
+
+    #[test]
+    fn test_wipe_stack() {
+        wipe_stack(0);
+        wipe_stack(1);
+        wipe_stack(4096);
     }
 
     #[test]

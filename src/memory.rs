@@ -9,4 +9,7 @@ pub(crate) use {
     wipe::{Wipe, Wiped, zero},
 };
 
-pub use {constant_time_eq::constant_time_eq, wipe::wipe};
+pub use {
+    constant_time_eq::constant_time_eq,
+    wipe::{wipe, wipe_stack},
+};

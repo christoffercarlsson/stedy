@@ -14,6 +14,8 @@ bool stedy_constant_time_eq(const uint8_t *a, size_t a_size, const uint8_t *b,
 
 void stedy_wipe(void *data, size_t size);
 
+void stedy_wipe_stack(size_t size);
+
 #ifdef __cplusplus
 }
 #endif

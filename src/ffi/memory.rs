@@ -1,5 +1,5 @@
 use {
-    crate::memory::{constant_time_eq, wipe},
+    crate::memory::{constant_time_eq, wipe, wipe_stack},
     core::{ffi::c_void, slice},
 };
 
@@ -37,4 +37,9 @@ pub unsafe extern "C" fn stedy_wipe(data: *mut c_void, size: usize) {
         slice::from_raw_parts_mut(data.cast::<u8>(), size)
     };
     wipe(data);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn stedy_wipe_stack(size: usize) {
+    wipe_stack(size);
 }
