@@ -306,7 +306,7 @@ mod tests {
         let mut private_key = [0u8; 114];
         let mut public_key = [0u8; 57];
         Ed448::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
-        assert_eq!(&private_key.as_ref()[57..], &public_key);
+        assert_eq!(private_key[57..], public_key);
         let mut computed = [0u8; 57];
         Ed448::public_key(&private_key, &mut computed);
         assert_eq!(computed, public_key);

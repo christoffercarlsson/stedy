@@ -149,18 +149,12 @@ mod tests {
         let mut public_key = [0u8; 32];
         X25519::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
         assert_eq!(
-            private_key.as_ref(),
-            &[
-                189, 98, 126, 118, 130, 133, 147, 107, 179, 195, 232, 245, 105, 149, 156, 11, 102,
-                238, 246, 149, 42, 27, 28, 74, 169, 187, 175, 23, 175, 195, 58, 204
-            ]
+            private_key,
+            hex!("bd627e768285936bb3c3e8f569959c0b66eef6952a1b1c4aa9bbaf17afc33acc")
         );
         assert_eq!(
             public_key,
-            [
-                48, 72, 76, 124, 65, 101, 69, 153, 133, 245, 18, 124, 94, 174, 138, 160, 31, 17,
-                101, 148, 187, 233, 40, 245, 70, 201, 97, 223, 58, 103, 188, 68
-            ]
+            hex!("30484c7c4165459985f5127c5eae8aa01f116594bbe928f546c961df3a67bc44")
         );
     }
 
@@ -186,10 +180,10 @@ mod tests {
         assert_eq!(public_key, bob_public_key);
         let mut secret = [0u8; 32];
         X25519::key_exchange(&alice_private_key, &bob_public_key, &mut secret).unwrap();
-        assert_eq!(secret.as_ref(), shared_secret.as_ref());
+        assert_eq!(secret, shared_secret);
         let mut secret = [0u8; 32];
         X25519::key_exchange(&bob_private_key, &alice_public_key, &mut secret).unwrap();
-        assert_eq!(secret.as_ref(), shared_secret.as_ref());
+        assert_eq!(secret, shared_secret);
     }
 
     // https://datatracker.ietf.org/doc/html/rfc7748#section-5.2
@@ -201,8 +195,8 @@ mod tests {
         let mut result = [0u8; 32];
         X25519::key_exchange(&k, &u, &mut result).unwrap();
         assert_eq!(
-            result.as_ref(),
-            &hex!("c3da55379de9c6908e94ea4df28d084f32eccf03491c71f754b4075577a28552")
+            result,
+            hex!("c3da55379de9c6908e94ea4df28d084f32eccf03491c71f754b4075577a28552")
         );
     }
 
@@ -213,8 +207,8 @@ mod tests {
         let mut result = [0u8; 32];
         X25519::key_exchange(&k, &u, &mut result).unwrap();
         assert_eq!(
-            result.as_ref(),
-            &hex!("95cbde9476e8907d7aade45cb4b873f88b595a68799fa152e6f8f7647aac7957")
+            result,
+            hex!("95cbde9476e8907d7aade45cb4b873f88b595a68799fa152e6f8f7647aac7957")
         );
     }
 
@@ -225,8 +219,8 @@ mod tests {
         let mut result = [0u8; 32];
         X25519::key_exchange(&k, &u, &mut result).unwrap();
         assert_eq!(
-            result.as_ref(),
-            &hex!("422c8e7a6227d7bca1350b3e2bb7279f7897b87bb6854b783c60e80311ae3079")
+            result,
+            hex!("422c8e7a6227d7bca1350b3e2bb7279f7897b87bb6854b783c60e80311ae3079")
         );
     }
 
@@ -249,14 +243,8 @@ mod tests {
 
     // #[test]
     // fn test_x25519_iter_1m() {
-    //     let mut k = [
-    //         9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    //         0, 0, 0,
-    //     ];
-    //     let mut u = [
-    //         9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    //         0, 0, 0,
-    //     ];
+    //     let mut k = hex!("0900000000000000000000000000000000000000000000000000000000000000");
+    //     let mut u = hex!("0900000000000000000000000000000000000000000000000000000000000000");
     //     for _ in 0..1000000 {
     //         let mut result = [0u8; 32];
     //         X25519::key_exchange(&k, &u, &mut result).unwrap();
@@ -265,10 +253,7 @@ mod tests {
     //     }
     //     assert_eq!(
     //         k,
-    //         [
-    //             124, 57, 17, 224, 171, 37, 134, 253, 134, 68, 151, 41, 126, 87, 94, 111, 59, 198,
-    //             1, 192, 136, 60, 48, 223, 95, 77, 210, 210, 79, 102, 84, 36,
-    //         ]
+    //         hex!("7c3911e0ab2586fd864497297e575e6f3bc601c0883c30df5f4dd2d24f665424")
     //     );
     // }
 

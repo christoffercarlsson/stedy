@@ -38,7 +38,7 @@ impl CryptoRng for ChaCha20Rng {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use {super::*, hex_literal::hex};
 
     #[test]
     fn test_fill() {
@@ -47,10 +47,7 @@ mod tests {
         rng.fill(&mut output).unwrap();
         assert_eq!(
             output,
-            [
-                189, 98, 126, 118, 130, 133, 147, 107, 179, 195, 232, 245, 105, 149, 156, 11, 102,
-                238, 246, 149, 42, 27, 28, 74, 169, 187, 175, 23, 175, 195, 58, 204
-            ]
+            hex!("bd627e768285936bb3c3e8f569959c0b66eef6952a1b1c4aa9bbaf17afc33acc")
         );
     }
 
@@ -63,7 +60,7 @@ mod tests {
         );
         assert_eq!(
             rng.next_u64().unwrap(),
-            u64::from_le_bytes([193, 7, 37, 184, 59, 235, 130, 107])
+            u64::from_le_bytes(hex!("c10725b83beb826b"))
         );
     }
 
@@ -74,28 +71,19 @@ mod tests {
         rng.fill(&mut output).unwrap();
         assert_eq!(
             output,
-            [
-                189, 98, 126, 118, 130, 133, 147, 107, 179, 195, 232, 245, 105, 149, 156, 11, 102,
-                238, 246, 149, 42, 27, 28, 74, 169, 187, 175, 23, 175, 195, 58, 204
-            ]
+            hex!("bd627e768285936bb3c3e8f569959c0b66eef6952a1b1c4aa9bbaf17afc33acc")
         );
         let mut output = [0u8; 48];
         rng.fill(&mut output).unwrap();
         assert_eq!(
             output,
-            [
-                18, 150, 139, 181, 190, 125, 198, 210, 166, 91, 222, 197, 54, 223, 113, 36, 208,
-                118, 135, 76, 185, 170, 40, 213, 133, 89, 38, 128, 235, 238, 253, 19, 250, 179, 37,
-                68, 229, 195, 14, 28, 199, 88, 227, 190, 222, 231, 244, 82
-            ]
+            hex!(
+                "12968bb5be7dc6d2a65bdec536df7124d076874cb9aa28d585592680ebeefd13
+                fab32544e5c30e1cc758e3bedee7f452"
+            )
         );
         let mut output = [0u8; 16];
         rng.fill(&mut output).unwrap();
-        assert_eq!(
-            output,
-            [
-                93, 147, 90, 229, 110, 35, 195, 48, 23, 20, 136, 161, 245, 70, 26, 211
-            ]
-        );
+        assert_eq!(output, hex!("5d935ae56e23c330171488a1f5461ad3"));
     }
 }

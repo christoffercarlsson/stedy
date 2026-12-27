@@ -170,31 +170,26 @@ mod tests {
         hex_literal::hex,
     };
 
-    const ALICE_PRIVATE_KEY: [u8; 48] = [
-        1, 8, 15, 22, 29, 36, 43, 50, 57, 64, 71, 78, 85, 92, 99, 106, 113, 120, 127, 134, 141,
-        148, 155, 162, 169, 176, 183, 190, 197, 204, 211, 218, 225, 232, 239, 246, 253, 4, 11, 18,
-        25, 32, 39, 46, 53, 60, 67, 74,
-    ];
-    const ALICE_PUBLIC_KEY: [u8; 49] = [
-        3, 159, 27, 107, 100, 55, 209, 91, 83, 176, 4, 135, 37, 237, 250, 170, 253, 212, 9, 79, 52,
-        174, 216, 1, 47, 200, 212, 16, 13, 78, 177, 183, 216, 176, 69, 138, 231, 98, 118, 23, 255,
-        54, 230, 4, 180, 45, 132, 78, 154,
-    ];
-    const BOB_PRIVATE_KEY: [u8; 48] = [
-        5, 18, 31, 44, 57, 70, 83, 96, 109, 122, 135, 148, 161, 174, 187, 200, 213, 226, 239, 252,
-        9, 22, 35, 48, 61, 74, 87, 100, 113, 126, 139, 152, 165, 178, 191, 204, 217, 230, 243, 0,
-        13, 26, 39, 52, 65, 78, 91, 104,
-    ];
-    const BOB_PUBLIC_KEY: [u8; 49] = [
-        3, 59, 199, 196, 169, 116, 224, 239, 124, 81, 149, 179, 149, 241, 36, 68, 45, 78, 86, 172,
-        139, 77, 146, 132, 76, 252, 185, 201, 72, 34, 59, 50, 26, 171, 166, 170, 186, 207, 52, 150,
-        76, 212, 102, 232, 56, 104, 89, 167, 0,
-    ];
-    const SHARED_SECRET: [u8; 48] = [
-        178, 223, 51, 152, 60, 207, 188, 90, 145, 250, 105, 101, 203, 251, 37, 219, 97, 116, 111,
-        41, 81, 1, 160, 108, 158, 147, 225, 231, 172, 24, 48, 77, 206, 222, 224, 250, 182, 217,
-        114, 7, 150, 130, 34, 157, 58, 210, 170, 74,
-    ];
+    const ALICE_PRIVATE_KEY: [u8; 48] = hex!(
+        "01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3da
+        e1e8eff6fd040b121920272e353c434a"
+    );
+    const ALICE_PUBLIC_KEY: [u8; 49] = hex!(
+        "039f1b6b6437d15b53b0048725edfaaafdd4094f34aed8012fc8d4100d4eb1b7
+        d8b0458ae7627617ff36e604b42d844e9a"
+    );
+    const BOB_PRIVATE_KEY: [u8; 48] = hex!(
+        "05121f2c394653606d7a8794a1aebbc8d5e2effc091623303d4a5764717e8b98
+        a5b2bfccd9e6f3000d1a2734414e5b68"
+    );
+    const BOB_PUBLIC_KEY: [u8; 49] = hex!(
+        "033bc7c4a974e0ef7c5195b395f124442d4e56ac8b4d92844cfcb9c948223b32
+        1aaba6aabacf34964cd466e8386859a700"
+    );
+    const SHARED_SECRET: [u8; 48] = hex!(
+        "b2df33983ccfbc5a91fa6965cbfb25db61746f295101a06c9e93e1e7ac18304d
+        cedee0fab6d972079682229d3ad2aa4a"
+    );
 
     const BASE_POINT: [u8; 49] = hex!(
         "03aa87ca22be8b05378eb1c71ef320ad746e1d3b628ba79b9859f741e082542a385502f25dbf55296c3a545e3872760ab7"
@@ -227,8 +222,8 @@ mod tests {
         P384::key_exchange(&ALICE_PRIVATE_KEY, &BOB_PUBLIC_KEY, &mut alice).unwrap();
         let mut bob = [0u8; 48];
         P384::key_exchange(&BOB_PRIVATE_KEY, &ALICE_PUBLIC_KEY, &mut bob).unwrap();
-        assert_eq!(alice.as_ref(), &SHARED_SECRET);
-        assert_eq!(bob.as_ref(), &SHARED_SECRET);
+        assert_eq!(alice, SHARED_SECRET);
+        assert_eq!(bob, SHARED_SECRET);
     }
 
     #[test]
@@ -323,7 +318,7 @@ mod tests {
 
     #[test]
     fn test_ecdh_p384_rejects_uncompressed_invalid_prefix() {
-        for prefix in [0, 1, 2, 3, 5, 6, 7, 255] {
+        for prefix in hex!("00010203050607ff") {
             let mut uncompressed = BASE_POINT_UNCOMPRESSED;
             uncompressed[0] = prefix;
             let mut computed = [0u8; 49];

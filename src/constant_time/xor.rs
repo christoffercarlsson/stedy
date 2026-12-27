@@ -6,22 +6,22 @@ pub fn xor(x: &mut [u8], y: &[u8]) {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use {super::*, hex_literal::hex};
 
     #[test]
     fn test_xor() {
-        let mut x = [0, 186, 88, 78, 141, 119, 241, 56, 159, 38, 140, 216];
-        let y = [0, 129, 129, 138, 254, 243, 236, 227, 82, 207, 10, 195];
-        let z = [0, 59, 217, 196, 115, 132, 29, 219, 205, 233, 134, 27];
+        let mut x = hex!("00ba584e8d77f1389f268cd8");
+        let y = hex!("0081818afef3ece352cf0ac3");
+        let z = hex!("003bd9c473841ddbcde9861b");
         xor(&mut x, &y);
         assert_eq!(x, z);
     }
 
     #[test]
     fn test_xor_different_sizes() {
-        let mut x = [0, 186, 88, 78, 141, 119, 241, 56, 159, 38, 140, 216];
-        let y = [0, 129, 129, 138, 254, 243, 236, 227];
-        let z = [0, 59, 217, 196, 115, 132, 29, 219, 159, 38, 140, 216];
+        let mut x = hex!("00ba584e8d77f1389f268cd8");
+        let y = hex!("0081818afef3ece3");
+        let z = hex!("003bd9c473841ddb9f268cd8");
         xor(&mut x, &y);
         assert_eq!(x, z);
     }

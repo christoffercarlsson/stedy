@@ -295,19 +295,13 @@ mod tests {
         let mut public_key = [0u8; 32];
         Ed25519::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
         assert_eq!(
-            &private_key.as_ref()[..32],
-            &[
-                189, 98, 126, 118, 130, 133, 147, 107, 179, 195, 232, 245, 105, 149, 156, 11, 102,
-                238, 246, 149, 42, 27, 28, 74, 169, 187, 175, 23, 175, 195, 58, 204
-            ]
+            private_key[..32],
+            hex!("bd627e768285936bb3c3e8f569959c0b66eef6952a1b1c4aa9bbaf17afc33acc")
         );
-        assert_eq!(&private_key.as_ref()[32..], &public_key);
+        assert_eq!(private_key[32..], public_key);
         assert_eq!(
             public_key,
-            [
-                37, 198, 137, 66, 34, 61, 206, 212, 186, 147, 185, 57, 197, 10, 163, 190, 60, 13,
-                197, 37, 80, 198, 219, 145, 132, 79, 238, 73, 4, 232, 83, 163
-            ]
+            hex!("25c68942223dced4ba93b939c50aa3be3c0dc52550c6db91844fee4904e853a3")
         );
     }
 

@@ -149,22 +149,18 @@ mod tests {
         let mut public_key = [0u8; 56];
         X448::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
         assert_eq!(
-            private_key.as_ref(),
-            &[
-                189, 98, 126, 118, 130, 133, 147, 107, 179, 195, 232, 245, 105, 149, 156, 11, 102,
-                238, 246, 149, 42, 27, 28, 74, 169, 187, 175, 23, 175, 195, 58, 204, 202, 29, 227,
-                98, 39, 63, 218, 245, 127, 170, 158, 94, 212, 115, 2, 22, 109, 212, 235, 42, 215,
-                1, 120, 200
-            ]
+            private_key,
+            hex!(
+                "bd627e768285936bb3c3e8f569959c0b66eef6952a1b1c4aa9bbaf17afc33acc
+                ca1de362273fdaf57faa9e5ed47302166dd4eb2ad70178c8"
+            )
         );
         assert_eq!(
             public_key,
-            [
-                245, 13, 33, 147, 52, 255, 222, 97, 96, 40, 91, 197, 22, 239, 229, 51, 235, 49, 81,
-                169, 105, 74, 180, 49, 145, 35, 172, 7, 162, 189, 229, 104, 38, 25, 254, 57, 22,
-                173, 162, 230, 250, 253, 212, 93, 169, 252, 111, 23, 253, 114, 169, 98, 223, 222,
-                179, 249
-            ]
+            hex!(
+                "f50d219334ffde6160285bc516efe533eb3151a9694ab4319123ac07a2bde568
+                2619fe3916ada2e6fafdd45da9fc6f17fd72a962dfdeb3f9"
+            )
         );
     }
 
@@ -196,10 +192,10 @@ mod tests {
         assert_eq!(public_key, bob_public_key);
         let mut secret = [0u8; 56];
         X448::key_exchange(&alice_private_key, &bob_public_key, &mut secret).unwrap();
-        assert_eq!(secret.as_ref(), shared_secret.as_ref());
+        assert_eq!(secret, shared_secret);
         let mut secret = [0u8; 56];
         X448::key_exchange(&bob_private_key, &alice_public_key, &mut secret).unwrap();
-        assert_eq!(secret.as_ref(), shared_secret.as_ref());
+        assert_eq!(secret, shared_secret);
     }
 
     // https://datatracker.ietf.org/doc/html/rfc7748#section-5.2
@@ -215,8 +211,8 @@ mod tests {
         let mut result = [0u8; 56];
         X448::key_exchange(&k, &u, &mut result).unwrap();
         assert_eq!(
-            result.as_ref(),
-            &hex!(
+            result,
+            hex!(
                 "ce3e4ff95a60dc6697da1db1d85e6afbdf79b50a2412d7546d5f239fe14fbaadeb445fc66a01b0779d98223961111e21766282f73dd96b6f"
             )
         );
@@ -233,8 +229,8 @@ mod tests {
         let mut result = [0u8; 56];
         X448::key_exchange(&k, &u, &mut result).unwrap();
         assert_eq!(
-            result.as_ref(),
-            &hex!(
+            result,
+            hex!(
                 "884a02576239ff7a2f2f63b2db6a9ff37047ac13568e1e30fe63c4a7ad1b3ee3a5700df34321d62077e63633c575c1c954514e99da7c179d"
             )
         );

@@ -351,12 +351,7 @@ mod tests {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
         let mut key = [0u8; 16];
         Aes128Gcm::generate_key(&mut rng, &mut key).unwrap();
-        assert_eq!(
-            key,
-            [
-                189, 98, 126, 118, 130, 133, 147, 107, 179, 195, 232, 245, 105, 149, 156, 11
-            ]
-        );
+        assert_eq!(key, hex!("bd627e768285936bb3c3e8f569959c0b"));
     }
 
     #[test]
@@ -366,10 +361,7 @@ mod tests {
         Aes256Gcm::generate_key(&mut rng, &mut key).unwrap();
         assert_eq!(
             key,
-            [
-                189, 98, 126, 118, 130, 133, 147, 107, 179, 195, 232, 245, 105, 149, 156, 11, 102,
-                238, 246, 149, 42, 27, 28, 74, 169, 187, 175, 23, 175, 195, 58, 204
-            ]
+            hex!("bd627e768285936bb3c3e8f569959c0b66eef6952a1b1c4aa9bbaf17afc33acc")
         );
     }
 
@@ -378,7 +370,7 @@ mod tests {
         let mut nonce = [42u8; 12];
         let incremented = Aes128Gcm::increment_nonce(&mut nonce);
         assert_eq!(incremented, Ok(()));
-        assert_eq!(nonce, [42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 43]);
+        assert_eq!(nonce, hex!("2a2a2a2a2a2a2a2a2a2a2a2b"));
         let mut nonce = [255u8; 12];
         let incremented = Aes128Gcm::increment_nonce(&mut nonce);
         assert_eq!(incremented, Err(Error::LimitExceeded));
@@ -390,7 +382,7 @@ mod tests {
         let mut nonce = [42u8; 12];
         let incremented = Aes256Gcm::increment_nonce(&mut nonce);
         assert_eq!(incremented, Ok(()));
-        assert_eq!(nonce, [42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 43]);
+        assert_eq!(nonce, hex!("2a2a2a2a2a2a2a2a2a2a2a2b"));
         let mut nonce = [255u8; 12];
         let incremented = Aes256Gcm::increment_nonce(&mut nonce);
         assert_eq!(incremented, Err(Error::LimitExceeded));

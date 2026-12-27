@@ -1293,12 +1293,12 @@ mod tests {
             hex!("4e3dd0337f60f24fb4a9c05542f35192439cf4cb15bbf2d7fbf7851d5d4d951b")
         );
         assert_eq!(
-            shared_secret.as_ref(),
-            &hex!("18759f7277a7e58985ef91f1bb7a9d4299305f1424c93ff4ee9a7e507e57d7b8")
+            shared_secret,
+            hex!("18759f7277a7e58985ef91f1bb7a9d4299305f1424c93ff4ee9a7e507e57d7b8")
         );
         let mut decapsulated = [0u8; 32];
         MlKem512::decapsulate(&private_key, &ciphertext, &mut decapsulated).unwrap();
-        assert_eq!(decapsulated.as_ref(), shared_secret.as_ref());
+        assert_eq!(decapsulated, shared_secret);
     }
 
     #[test]
@@ -1332,12 +1332,12 @@ mod tests {
             hex!("1e5e9e88b62706772b406fd023a4c73612fe9501a425860eb2f929af7104d456")
         );
         assert_eq!(
-            shared_secret.as_ref(),
-            &hex!("fadfbadbd2436efd17ac74eee9c24ce60ef678649fcb5b4d94eeaee70ef232c5")
+            shared_secret,
+            hex!("fadfbadbd2436efd17ac74eee9c24ce60ef678649fcb5b4d94eeaee70ef232c5")
         );
         let mut decapsulated = [0u8; 32];
         MlKem768::decapsulate(&private_key, &ciphertext, &mut decapsulated).unwrap();
-        assert_eq!(decapsulated.as_ref(), shared_secret.as_ref());
+        assert_eq!(decapsulated, shared_secret);
     }
 
     #[test]
@@ -1371,12 +1371,12 @@ mod tests {
             hex!("6ad48c5b9c85b882b967f6feb1d0b27e3329cfb071b52935e7812cd43af3aaf3")
         );
         assert_eq!(
-            shared_secret.as_ref(),
-            &hex!("599974ca29cd42594d2afa8996f7bc5a172b8fac930e7238b7ac813d9d098d74")
+            shared_secret,
+            hex!("599974ca29cd42594d2afa8996f7bc5a172b8fac930e7238b7ac813d9d098d74")
         );
         let mut decapsulated = [0u8; 32];
         MlKem1024::decapsulate(&private_key, &ciphertext, &mut decapsulated).unwrap();
-        assert_eq!(decapsulated.as_ref(), shared_secret.as_ref());
+        assert_eq!(decapsulated, shared_secret);
     }
 
     #[cfg(feature = "hazmat")]

@@ -170,26 +170,20 @@ mod tests {
         hex_literal::hex,
     };
 
-    const ALICE_PRIVATE_KEY: [u8; 32] = [
-        1, 8, 15, 22, 29, 36, 43, 50, 57, 64, 71, 78, 85, 92, 99, 106, 113, 120, 127, 134, 141,
-        148, 155, 162, 169, 176, 183, 190, 197, 204, 211, 218,
-    ];
-    const ALICE_PUBLIC_KEY: [u8; 33] = [
-        2, 235, 114, 223, 141, 151, 113, 101, 222, 128, 73, 149, 50, 162, 104, 83, 12, 214, 7, 119,
-        93, 22, 14, 187, 88, 136, 50, 255, 81, 134, 151, 101, 97,
-    ];
-    const BOB_PRIVATE_KEY: [u8; 32] = [
-        5, 18, 31, 44, 57, 70, 83, 96, 109, 122, 135, 148, 161, 174, 187, 200, 213, 226, 239, 252,
-        9, 22, 35, 48, 61, 74, 87, 100, 113, 126, 139, 152,
-    ];
-    const BOB_PUBLIC_KEY: [u8; 33] = [
-        2, 43, 63, 184, 25, 80, 184, 115, 27, 22, 252, 116, 136, 38, 89, 32, 81, 14, 136, 57, 81,
-        40, 1, 55, 65, 241, 129, 217, 2, 124, 83, 221, 41,
-    ];
-    const SHARED_SECRET: [u8; 32] = [
-        228, 122, 107, 150, 107, 142, 228, 107, 239, 63, 42, 58, 52, 184, 116, 232, 210, 108, 120,
-        6, 150, 12, 239, 78, 38, 20, 118, 28, 80, 242, 37, 238,
-    ];
+    const ALICE_PRIVATE_KEY: [u8; 32] =
+        hex!("01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3da");
+    const ALICE_PUBLIC_KEY: [u8; 33] = hex!(
+        "02eb72df8d977165de80499532a268530cd607775d160ebb588832ff51869765
+        61"
+    );
+    const BOB_PRIVATE_KEY: [u8; 32] =
+        hex!("05121f2c394653606d7a8794a1aebbc8d5e2effc091623303d4a5764717e8b98");
+    const BOB_PUBLIC_KEY: [u8; 33] = hex!(
+        "022b3fb81950b8731b16fc7488265920510e88395128013741f181d9027c53dd
+        29"
+    );
+    const SHARED_SECRET: [u8; 32] =
+        hex!("e47a6b966b8ee46bef3f2a3a34b874e8d26c7806960cef4e2614761c50f225ee");
 
     const BASE_POINT: [u8; 33] =
         hex!("036b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296");
@@ -220,8 +214,8 @@ mod tests {
         P256::key_exchange(&ALICE_PRIVATE_KEY, &BOB_PUBLIC_KEY, &mut alice).unwrap();
         let mut bob = [0u8; 32];
         P256::key_exchange(&BOB_PRIVATE_KEY, &ALICE_PUBLIC_KEY, &mut bob).unwrap();
-        assert_eq!(alice.as_ref(), &SHARED_SECRET);
-        assert_eq!(bob.as_ref(), &SHARED_SECRET);
+        assert_eq!(alice, SHARED_SECRET);
+        assert_eq!(bob, SHARED_SECRET);
     }
 
     #[test]
@@ -313,7 +307,7 @@ mod tests {
 
     #[test]
     fn test_ecdh_p256_rejects_uncompressed_invalid_prefix() {
-        for prefix in [0, 1, 2, 3, 5, 6, 7, 255] {
+        for prefix in hex!("00010203050607ff") {
             let mut uncompressed = BASE_POINT_UNCOMPRESSED;
             uncompressed[0] = prefix;
             let mut computed = [0u8; 33];

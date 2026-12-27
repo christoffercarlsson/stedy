@@ -217,10 +217,7 @@ mod tests {
         ChaCha20Poly1305::generate_key(&mut rng, &mut key).unwrap();
         assert_eq!(
             key,
-            [
-                189, 98, 126, 118, 130, 133, 147, 107, 179, 195, 232, 245, 105, 149, 156, 11, 102,
-                238, 246, 149, 42, 27, 28, 74, 169, 187, 175, 23, 175, 195, 58, 204
-            ]
+            hex!("bd627e768285936bb3c3e8f569959c0b66eef6952a1b1c4aa9bbaf17afc33acc")
         );
     }
 
@@ -262,10 +259,7 @@ mod tests {
         XChaCha20Poly1305::generate_key(&mut rng, &mut key).unwrap();
         assert_eq!(
             key,
-            [
-                189, 98, 126, 118, 130, 133, 147, 107, 179, 195, 232, 245, 105, 149, 156, 11, 102,
-                238, 246, 149, 42, 27, 28, 74, 169, 187, 175, 23, 175, 195, 58, 204
-            ]
+            hex!("bd627e768285936bb3c3e8f569959c0b66eef6952a1b1c4aa9bbaf17afc33acc")
         );
     }
 
@@ -276,10 +270,7 @@ mod tests {
         XChaCha20Poly1305::generate_nonce(&mut rng, &mut nonce).unwrap();
         assert_eq!(
             nonce,
-            [
-                189, 98, 126, 118, 130, 133, 147, 107, 179, 195, 232, 245, 105, 149, 156, 11, 102,
-                238, 246, 149, 42, 27, 28, 74
-            ]
+            hex!("bd627e768285936bb3c3e8f569959c0b66eef6952a1b1c4a")
         );
     }
 
@@ -288,7 +279,7 @@ mod tests {
         let mut nonce = [42u8; 12];
         let incremented = ChaCha20Poly1305::increment_nonce(&mut nonce);
         assert_eq!(incremented, Ok(()));
-        assert_eq!(nonce, [42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 43]);
+        assert_eq!(nonce, hex!("2a2a2a2a2a2a2a2a2a2a2a2b"));
         let mut nonce = [255u8; 12];
         let incremented = ChaCha20Poly1305::increment_nonce(&mut nonce);
         assert_eq!(incremented, Err(Error::LimitExceeded));
@@ -302,9 +293,7 @@ mod tests {
         assert_eq!(incremented, Ok(()));
         assert_eq!(
             nonce,
-            [
-                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
-            ]
+            hex!("000000000000000000000000000000000000000000000001")
         );
         let mut nonce = [255u8; 24];
         let incremented = XChaCha20Poly1305::increment_nonce(&mut nonce);

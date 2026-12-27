@@ -112,14 +112,8 @@ mod tests {
     //     let salt = b"salt";
     //     let iterations = 16777216;
     //     let mut output = [0u8; 20];
-    //     pbkdf2_hmac_sha1(password, salt, iterations, &mut output);
-    //     assert_eq!(
-    //         output,
-    //         [
-    //             238, 254, 61, 97, 205, 77, 164, 228, 233, 148, 91, 61, 107, 162, 21, 140, 38, 52,
-    //             233, 132
-    //         ]
-    //     );
+    //     Pbkdf2::<Sha1>::derive(password, salt, iterations, &mut output).unwrap();
+    //     assert_eq!(output, hex!("eefe3d61cd4da4e4e9945b3d6ba2158c2634e984"));
     // }
 
     #[cfg(feature = "hazmat")]
