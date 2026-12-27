@@ -250,6 +250,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_ecdsa_p384_sign() {
         let mut computed = [0u8; 96];
         P384::sign(&PRIVATE_KEY, b"sample", &mut computed).unwrap();
@@ -260,12 +261,14 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_ecdsa_p384_verify() {
         P384::verify(&PUBLIC_KEY, b"sample", &SIGNATURE_SAMPLE).unwrap();
         P384::verify(&PUBLIC_KEY, b"test", &SIGNATURE_TEST).unwrap();
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_ecdsa_p384_round_trip() {
         let mut rng = ChaCha20Rng::from(&[7u8; 96]);
         let mut private_key = [0u8; 48];

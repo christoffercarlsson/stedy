@@ -255,12 +255,14 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_ecdsa_p256_verify() {
         P256::verify(&PUBLIC_KEY, b"sample", &SIGNATURE_SAMPLE).unwrap();
         P256::verify(&PUBLIC_KEY, b"test", &SIGNATURE_TEST).unwrap();
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_ecdsa_p256_round_trip() {
         let mut rng = ChaCha20Rng::from(&[7u8; 96]);
         let mut private_key = [0u8; 32];

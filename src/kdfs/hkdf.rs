@@ -169,6 +169,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_hkdf_size_too_large() {
         let ikm = [11u8; 22];
         let mut okm = [0u8; 255 * 32];

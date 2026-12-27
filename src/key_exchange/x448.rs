@@ -175,6 +175,7 @@ mod tests {
     // https://datatracker.ietf.org/doc/html/rfc7748#section-6.2
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_x448() {
         let alice_private_key = hex!(
             "9a8f4925d1519f5775cf46b04b5800d4ee9ee8bae8bc5565d498c28dd9c9baf574a9419744897391006382a6f127ab1d9ac2d8c0a598726b"

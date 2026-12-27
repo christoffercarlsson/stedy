@@ -119,6 +119,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     #[allow(clippy::large_stack_arrays)]
     fn test_stream_cipher_rng_long_request_matches_split_at_interval() {
         let mut long = Rng::from(&[7u8; 96]);

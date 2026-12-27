@@ -881,6 +881,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_sha3_224_1m() {
         let mut hasher = Sha3_224::new();
         for _ in 0..1000000 {
@@ -938,6 +939,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_sha3_256_1m() {
         let mut hasher = Sha3_256::new();
         for _ in 0..1000000 {
@@ -1003,6 +1005,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_sha3_384_1m() {
         let mut hasher = Sha3_384::new();
         for _ in 0..1000000 {
@@ -1070,6 +1073,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_sha3_512_1m() {
         let mut hasher = Sha3_512::new();
         for _ in 0..1000000 {

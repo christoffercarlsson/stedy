@@ -31,7 +31,7 @@ jobs:
             target: aarch64-unknown-linux-gnu
             aes: +aes
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - run: rustup update stable --no-self-update && rustup default stable
       - run: rustup target add ${{ matrix.target }}
       - if: matrix.apt != ''
@@ -91,7 +91,7 @@ jobs:
             esac
           done
           echo "supported=$supported" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - if: steps.cpu.outputs.supported == 'true'
         run: rustup update stable --no-self-update && rustup default stable
       - if: steps.cpu.outputs.supported == 'true'
@@ -133,7 +133,7 @@ jobs:
           - { target: aarch64-unknown-none, flags: --features aes }
           - { target: aarch64-unknown-none, flags: '--features aes,hazmat', rustflags: -C target-feature=+aes }
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - run: rustup update stable --no-self-update && rustup default stable
       - run: rustup target add ${{ matrix.target }}
       - run: cargo build --target ${{ matrix.target }} ${{ matrix.flags }}
@@ -156,7 +156,7 @@ jobs:
           - --features hazmat
           - --all-features
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - run: rustup update stable --no-self-update && rustup default stable
       - run: cargo test ${{ matrix.flags }}
 
@@ -175,7 +175,7 @@ jobs:
           - { runner: ubuntu-24.04-arm }
           - { runner: macos-latest }
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - run: rustup update stable --no-self-update && rustup default stable
       - run: rustup toolchain install nightly --profile minimal --component rust-src --no-self-update
       - if: ${{ !matrix.sanitizer }}
@@ -196,7 +196,7 @@ jobs:
           - thumbv7em-none-eabihf
           - riscv32imc-unknown-none-elf
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - run: rustup update stable --no-self-update && rustup default stable
       - run: rustup toolchain install nightly --profile minimal --component rust-src --no-self-update
       - run: make ffi FFI_TARGET=${{ matrix.target }}
@@ -212,17 +212,27 @@ jobs:
           - { flags: --all-features }
           - { flags: --all-features, rustflags: '-C target-feature=+aes,+pclmulqdq' }
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - run: rustup update stable --no-self-update && rustup default stable
       - run: cargo test --test wycheproof --release ${{ matrix.flags }} -- --nocapture
         env:
           RUSTFLAGS: --cfg stedy_wycheproof ${{ matrix.rustflags }}
 
+  miri:
+    name: miri
+    runs-on: ubuntu-latest
+    env:
+      MIRI_TOOLCHAIN: nightly-2026-11-25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - run: rustup toolchain install "$MIRI_TOOLCHAIN" --profile minimal --component miri,rust-src --no-self-update
+      - run: cargo "+$MIRI_TOOLCHAIN" miri test --all-features --lib
+
   msrv:
     name: msrv
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - id: msrv
         run: echo "version=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)" >> "$GITHUB_OUTPUT"
       - run: rustup toolchain install ${{ steps.msrv.outputs.version }} --profile minimal --no-self-update
@@ -232,7 +242,7 @@ jobs:
     name: lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - run: rustup update stable --no-self-update && rustup default stable
       - run: rustup component add rustfmt
       - run: cargo fmt --all -- --check
@@ -271,7 +281,7 @@ jobs:
           - { target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm, flags: --all-features, rustflags: -C target-feature=+aes }
           - { target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm, flags: --all-features, rustflags: '-C target-feature=+sha2,+sha3' }
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - run: rustup update stable --no-self-update && rustup default stable
       - run: rustup component add clippy
       - if: matrix.target != ''
@@ -286,6 +296,6 @@ jobs:
     name: package
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - run: rustup update stable --no-self-update && rustup default stable
       - run: cargo publish --dry-run

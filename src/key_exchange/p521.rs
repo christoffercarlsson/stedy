@@ -225,6 +225,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_ecdh_p521_key_exchange() {
         let mut alice = [0u8; 66];
         P521::key_exchange(&ALICE_PRIVATE_KEY, &BOB_PUBLIC_KEY, &mut alice).unwrap();
@@ -235,6 +236,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_ecdh_p521_generate_key_pair() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
         let mut private_key = [0u8; 66];

@@ -683,6 +683,7 @@ mod tests {
     // https://datatracker.ietf.org/doc/html/rfc9106#section-5
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_argon2d() {
         let params = Argon2Params::new(Argon2Variant::Argon2d).memory(32);
         let password = [1u8; 32];
@@ -727,6 +728,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_argon2i() {
         let params = Argon2Params::new(Argon2Variant::Argon2i).memory(32);
         let password = [1u8; 32];
@@ -771,6 +773,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_argon2id() {
         let params = Argon2Params::new(Argon2Variant::Argon2id).memory(32);
         let password = [1u8; 32];

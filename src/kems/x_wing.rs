@@ -417,6 +417,7 @@ mod tests {
     type Engine = XWingKem<MlKemNtt, Curve25519, KeccakF1600>;
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_x_wing_generate_key_pair() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
         let mut private_key = [0u8; 32];
@@ -443,6 +444,7 @@ mod tests {
     // https://datatracker.ietf.org/doc/html/draft-connolly-cfrg-xwing-kem-11#appendix-C
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_x_wing_tc1() {
         let seed = hex!("7f9c2ba4e88f827d616045507605853ed73b8093f6efbc88eb1a6eacfa66ef26");
         let public_key_ref = hex!(
@@ -476,6 +478,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_x_wing_tc2() {
         let seed = hex!("badfd6dfaac359a5efbb7bcc4b59d538df9a04302e10c8bc1cbf1a0b3a5120ea");
         let public_key_ref = hex!(
@@ -509,6 +512,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_x_wing_tc3() {
         let seed = hex!("ef58538b8d23f87732ea63b02b4fa0f4873360e2841928cd60dd4cee8cc0d4c9");
         let public_key_ref = hex!(

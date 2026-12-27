@@ -210,6 +210,7 @@ mod tests {
     );
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_ecdh_p384_public_key() {
         let mut computed = [0u8; 49];
         P384::public_key(&ALICE_PRIVATE_KEY, &mut computed).unwrap();
@@ -220,6 +221,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_ecdh_p384_key_exchange() {
         let mut alice = [0u8; 48];
         P384::key_exchange(&ALICE_PRIVATE_KEY, &BOB_PUBLIC_KEY, &mut alice).unwrap();
@@ -230,6 +232,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_ecdh_p384_generate_key_pair() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
         let mut private_key = [0u8; 48];

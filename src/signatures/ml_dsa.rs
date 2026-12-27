@@ -2041,6 +2041,7 @@ mod tests {
     const MESSAGE: &[u8] = b"example";
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_ml_dsa_44() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
         let mut private_key = [0u8; 2560];
@@ -2082,6 +2083,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_ml_dsa_44_context() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
         let mut private_key = [0u8; 2560];
@@ -2143,6 +2145,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_ml_dsa_65() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
         let mut private_key = [0u8; 4032];
@@ -2184,6 +2187,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_ml_dsa_87() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
         let mut private_key = [0u8; 4896];

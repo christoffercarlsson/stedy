@@ -49,11 +49,13 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_signer_p256() {
         test_signer::<P256>();
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_signer_ml_dsa_44() {
         test_signer::<MlDsa44>();
     }

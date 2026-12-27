@@ -349,6 +349,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_sha512_1m() {
         let mut hasher = Sha512::new();
         for _ in 0..1000000 {

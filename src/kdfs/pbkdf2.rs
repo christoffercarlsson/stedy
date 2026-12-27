@@ -95,6 +95,7 @@ mod tests {
 
     #[cfg(feature = "hazmat")]
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_pbkdf2_hmac_sha1_tc3() {
         let password = b"password";
         let salt = b"salt";
@@ -123,6 +124,7 @@ mod tests {
 
     #[cfg(feature = "hazmat")]
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_pbkdf2_hmac_sha1_tc5() {
         let password = b"passwordPASSWORDpassword";
         let salt = b"saltSALTsaltSALTsaltSALTsaltSALTsalt";
@@ -137,6 +139,7 @@ mod tests {
 
     #[cfg(feature = "hazmat")]
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_pbkdf2_hmac_sha1_tc6() {
         let password = b"pass\0word";
         let salt = b"sa\0lt";
@@ -147,6 +150,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_pbkdf2_hmac_sha256() {
         let password = b"password";
         let salt = b"salt";
@@ -160,6 +164,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_pbkdf2_hmac_sha512() {
         let password = b"password";
         let salt = b"salt";

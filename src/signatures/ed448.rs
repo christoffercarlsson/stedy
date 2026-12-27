@@ -300,6 +300,7 @@ mod tests {
     };
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_ed448_generate_key_pair() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
         let mut private_key = [0u8; 114];
@@ -317,6 +318,7 @@ mod tests {
     // https://datatracker.ietf.org/doc/html/rfc8032#section-7.4
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_ed448_tc1() {
         let seed = hex!(
             "6c82a562cb808d10d632be89c8513ebf6c929f34ddfa8c9f63c9960ef6e348a3528c8a3fcc2f044e39a3fc5b94492f8f032e7549a20098f95b"
@@ -342,6 +344,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_ed448_tc2() {
         let seed = hex!(
             "c4eab05d357007c632f3dbb48489924d552b08fe0c353a0d4a1f00acda2c463afbea67c5e8d2877c5e3bc397a659949ef8021e954e0a12274e"
@@ -367,6 +370,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_ed448_tc3() {
         let seed = hex!(
             "cd23d24f714274e744343237b93290f511f6425f98e64459ff203e8985083ffdf60500553abc0e05cd02184bdb89c4ccd67e187951267eb328"
@@ -392,6 +396,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_ed448_tc4() {
         let seed = hex!(
             "258cdd4ada32ed9c9ff54e63756ae582fb8fab2ac721f2c8e676a72768513d939f63dddb55609133f29adf86ec9929dccb52c1c5fd2ff7e21b"
@@ -417,6 +422,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_ed448_tc5() {
         let seed = hex!(
             "7ef4e84544236752fbb56b8f31a23a10e42814f5f55ca037cdcc11c64c9a3b2949c1bb60700314611732a6c2fea98eebc0266a11a93970100e"
@@ -444,6 +450,7 @@ mod tests {
     // https://datatracker.ietf.org/doc/html/rfc8032#section-7.5
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_ed448ph_tc1() {
         let seed = hex!(
             "833fe62409237b9d62ec77587520911e9a759cec1d19755b7da901b96dca3d42ef7822e0d5104127dc05d6dbefde69e3ab2cec7c867c6e2c49"
@@ -482,6 +489,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn test_ed448ph_tc2() {
         let seed = hex!(
             "833fe62409237b9d62ec77587520911e9a759cec1d19755b7da901b96dca3d42ef7822e0d5104127dc05d6dbefde69e3ab2cec7c867c6e2c49"
