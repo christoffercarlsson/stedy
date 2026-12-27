@@ -27,8 +27,10 @@ pub trait Aead: Sealed {
     type Nonce: ByteArray;
     type Tag: ByteArray;
 
+    fn new(key: &Self::Key) -> Self;
+
     fn encrypt(
-        key: &Self::Key,
+        &self,
         nonce: &Self::Nonce,
         aad: Option<&[u8]>,
         message: &mut [u8],
@@ -36,7 +38,7 @@ pub trait Aead: Sealed {
     ) -> Result<(), Error>;
 
     fn decrypt(
-        key: &Self::Key,
+        &self,
         nonce: &Self::Nonce,
         aad: Option<&[u8]>,
         message: &mut [u8],

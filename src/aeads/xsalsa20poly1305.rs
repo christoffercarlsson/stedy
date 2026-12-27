@@ -1,24 +1,29 @@
 use crate::{Error, aeads::Aead, ciphers::XSalsa20, macs::Poly1305, traits::CryptoRng};
 
-pub struct XSalsa20Poly1305;
+pub struct XSalsa20Poly1305(XSalsa20Poly1305Core);
 
 impl XSalsa20Poly1305 {
+    #[must_use]
+    pub fn new(key: &[u8; 32]) -> Self {
+        Self(XSalsa20Poly1305Core::new(key))
+    }
+
     pub fn encrypt(
-        key: &[u8; 32],
+        &self,
         nonce: &[u8; 24],
         message: &mut [u8],
         tag: &mut [u8; 16],
     ) -> Result<(), Error> {
-        XSalsa20Poly1305Core::encrypt(key, nonce, None, message, tag)
+        self.0.encrypt(nonce, None, message, tag)
     }
 
     pub fn decrypt(
-        key: &[u8; 32],
+        &self,
         nonce: &[u8; 24],
         message: &mut [u8],
         tag: &[u8; 16],
     ) -> Result<(), Error> {
-        XSalsa20Poly1305Core::decrypt(key, nonce, None, message, tag)
+        self.0.decrypt(nonce, None, message, tag)
     }
 
     pub fn generate_key(rng: &mut impl CryptoRng, key: &mut [u8; 32]) -> Result<(), Error> {
@@ -66,11 +71,33 @@ mod tests {
     fn test_xsalsa20poly1305() {
         let mut message = PLAINTEXT;
         let mut tag = [0u8; 16];
-        XSalsa20Poly1305::encrypt(&KEY, &NONCE, &mut message, &mut tag).unwrap();
+        XSalsa20Poly1305::new(&KEY)
+            .encrypt(&NONCE, &mut message, &mut tag)
+            .unwrap();
         assert_eq!(message, CIPHERTEXT);
         assert_eq!(tag, TAG);
-        let verified = XSalsa20Poly1305::decrypt(&KEY, &NONCE, &mut message, &tag);
+        let verified = XSalsa20Poly1305::new(&KEY).decrypt(&NONCE, &mut message, &tag);
         assert_eq!(verified, Ok(()));
         assert_eq!(message, PLAINTEXT);
+    }
+
+    #[test]
+    fn test_xsalsa20poly1305_reuses_one_key_for_many_messages() {
+        let cipher = XSalsa20Poly1305::new(&[7u8; 32]);
+        for i in 0..3u8 {
+            let nonce = [i; 24];
+            let mut message = [i; 40];
+            let mut tag = [0u8; 16];
+            cipher.encrypt(&nonce, &mut message, &mut tag).unwrap();
+            let mut expected = [i; 40];
+            let mut expected_tag = [0u8; 16];
+            XSalsa20Poly1305::new(&[7u8; 32])
+                .encrypt(&nonce, &mut expected, &mut expected_tag)
+                .unwrap();
+            assert_eq!(message, expected);
+            assert_eq!(tag, expected_tag);
+            cipher.decrypt(&nonce, &mut message, &tag).unwrap();
+            assert_eq!(message, [i; 40]);
+        }
     }
 }

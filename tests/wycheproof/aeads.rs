@@ -40,26 +40,21 @@ macro_rules! aead {
         (
             |key: &[u8], nonce: &[u8], aad: &[u8], message: &mut [u8]| {
                 let mut tag = [0u8; 16];
-                <$aead>::encrypt(
-                    &key.try_into().ok()?,
-                    &nonce.try_into().ok()?,
-                    Some(aad),
-                    message,
-                    &mut tag,
-                )
-                .ok()?;
+                <$aead>::new(&key.try_into().ok()?)
+                    .encrypt(&nonce.try_into().ok()?, Some(aad), message, &mut tag)
+                    .ok()?;
                 Some(tag)
             },
             |key: &[u8], nonce: &[u8], aad: &[u8], message: &mut [u8], tag: &[u8]| {
                 Some(
-                    <$aead>::decrypt(
-                        &key.try_into().ok()?,
-                        &nonce.try_into().ok()?,
-                        Some(aad),
-                        message,
-                        &tag.try_into().ok()?,
-                    )
-                    .is_ok(),
+                    <$aead>::new(&key.try_into().ok()?)
+                        .decrypt(
+                            &nonce.try_into().ok()?,
+                            Some(aad),
+                            message,
+                            &tag.try_into().ok()?,
+                        )
+                        .is_ok(),
                 )
             },
         )

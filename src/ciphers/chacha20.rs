@@ -94,16 +94,22 @@ impl StreamCipher for ChaCha20 {
     type Key = [u8; 32];
     type Nonce = [u8; 12];
 
-    fn new(key: &Self::Key, nonce: &Self::Nonce) -> Self {
-        Self::new(key, nonce)
-    }
-
     fn apply_keystream(&mut self, data: &mut [u8]) -> Result<(), Error> {
         self.apply_keystream(data)
     }
 }
 
 impl SeekableStreamCipher for ChaCha20 {
+    type Schedule = [u8; 32];
+
+    fn schedule(key: &Self::Key, schedule: &mut Self::Schedule) {
+        *schedule = *key;
+    }
+
+    fn with_schedule(schedule: &Self::Schedule, nonce: &Self::Nonce) -> Self {
+        Self::new(schedule, nonce)
+    }
+
     fn seek(&mut self, counter: u32) {
         self.seek(counter);
     }
@@ -257,16 +263,22 @@ impl StreamCipher for XChaCha20 {
     type Key = [u8; Self::KEY_SIZE];
     type Nonce = [u8; Self::NONCE_SIZE];
 
-    fn new(key: &Self::Key, nonce: &Self::Nonce) -> Self {
-        Self::new(key, nonce)
-    }
-
     fn apply_keystream(&mut self, data: &mut [u8]) -> Result<(), Error> {
         self.apply_keystream(data)
     }
 }
 
 impl SeekableStreamCipher for XChaCha20 {
+    type Schedule = [u8; 32];
+
+    fn schedule(key: &Self::Key, schedule: &mut Self::Schedule) {
+        *schedule = *key;
+    }
+
+    fn with_schedule(schedule: &Self::Schedule, nonce: &Self::Nonce) -> Self {
+        Self::new(schedule, nonce)
+    }
+
     fn seek(&mut self, counter: u32) {
         self.seek(counter);
     }

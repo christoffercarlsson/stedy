@@ -6,7 +6,7 @@ use crate::{
     traits::{self, CryptoRng, Sealed},
 };
 
-pub struct Aes128Gcm;
+pub struct Aes128Gcm(Aes128GcmCore);
 
 impl Aes128Gcm {
     #[must_use]
@@ -14,24 +14,29 @@ impl Aes128Gcm {
         AesCtr::<16>::is_accelerated()
     }
 
+    #[must_use]
+    pub fn new(key: &[u8; 16]) -> Self {
+        Self(Aes128GcmCore::new(key))
+    }
+
     pub fn encrypt(
-        key: &[u8; 16],
+        &self,
         nonce: &[u8; 12],
         aad: Option<&[u8]>,
         message: &mut [u8],
         tag: &mut [u8; 16],
     ) -> Result<(), Error> {
-        Aes128GcmCore::encrypt(key, nonce, aad, message, tag)
+        self.0.encrypt(nonce, aad, message, tag)
     }
 
     pub fn decrypt(
-        key: &[u8; 16],
+        &self,
         nonce: &[u8; 12],
         aad: Option<&[u8]>,
         message: &mut [u8],
         tag: &[u8; 16],
     ) -> Result<(), Error> {
-        Aes128GcmCore::decrypt(key, nonce, aad, message, tag)
+        self.0.decrypt(nonce, aad, message, tag)
     }
 
     pub fn generate_key(rng: &mut impl CryptoRng, key: &mut [u8; 16]) -> Result<(), Error> {
@@ -51,24 +56,28 @@ impl traits::Aead for Aes128Gcm {
     type Nonce = [u8; 12];
     type Tag = [u8; 16];
 
+    fn new(key: &Self::Key) -> Self {
+        Self::new(key)
+    }
+
     fn encrypt(
-        key: &Self::Key,
+        &self,
         nonce: &Self::Nonce,
         aad: Option<&[u8]>,
         message: &mut [u8],
         tag: &mut Self::Tag,
     ) -> Result<(), Error> {
-        Self::encrypt(key, nonce, aad, message, tag)
+        self.encrypt(nonce, aad, message, tag)
     }
 
     fn decrypt(
-        key: &Self::Key,
+        &self,
         nonce: &Self::Nonce,
         aad: Option<&[u8]>,
         message: &mut [u8],
         tag: &Self::Tag,
     ) -> Result<(), Error> {
-        Self::decrypt(key, nonce, aad, message, tag)
+        self.decrypt(nonce, aad, message, tag)
     }
 
     fn generate_key(rng: &mut impl CryptoRng, key: &mut Self::Key) -> Result<(), Error> {
@@ -80,7 +89,7 @@ impl traits::Aead for Aes128Gcm {
     }
 }
 
-pub struct Aes256Gcm;
+pub struct Aes256Gcm(Aes256GcmCore);
 
 impl Aes256Gcm {
     #[must_use]
@@ -88,24 +97,29 @@ impl Aes256Gcm {
         AesCtr::<32>::is_accelerated()
     }
 
+    #[must_use]
+    pub fn new(key: &[u8; 32]) -> Self {
+        Self(Aes256GcmCore::new(key))
+    }
+
     pub fn encrypt(
-        key: &[u8; 32],
+        &self,
         nonce: &[u8; 12],
         aad: Option<&[u8]>,
         message: &mut [u8],
         tag: &mut [u8; 16],
     ) -> Result<(), Error> {
-        Aes256GcmCore::encrypt(key, nonce, aad, message, tag)
+        self.0.encrypt(nonce, aad, message, tag)
     }
 
     pub fn decrypt(
-        key: &[u8; 32],
+        &self,
         nonce: &[u8; 12],
         aad: Option<&[u8]>,
         message: &mut [u8],
         tag: &[u8; 16],
     ) -> Result<(), Error> {
-        Aes256GcmCore::decrypt(key, nonce, aad, message, tag)
+        self.0.decrypt(nonce, aad, message, tag)
     }
 
     pub fn generate_key(rng: &mut impl CryptoRng, key: &mut [u8; 32]) -> Result<(), Error> {
@@ -125,24 +139,28 @@ impl traits::Aead for Aes256Gcm {
     type Nonce = [u8; 12];
     type Tag = [u8; 16];
 
+    fn new(key: &Self::Key) -> Self {
+        Self::new(key)
+    }
+
     fn encrypt(
-        key: &Self::Key,
+        &self,
         nonce: &Self::Nonce,
         aad: Option<&[u8]>,
         message: &mut [u8],
         tag: &mut Self::Tag,
     ) -> Result<(), Error> {
-        Self::encrypt(key, nonce, aad, message, tag)
+        self.encrypt(nonce, aad, message, tag)
     }
 
     fn decrypt(
-        key: &Self::Key,
+        &self,
         nonce: &Self::Nonce,
         aad: Option<&[u8]>,
         message: &mut [u8],
         tag: &Self::Tag,
     ) -> Result<(), Error> {
-        Self::decrypt(key, nonce, aad, message, tag)
+        self.decrypt(nonce, aad, message, tag)
     }
 
     fn generate_key(rng: &mut impl CryptoRng, key: &mut Self::Key) -> Result<(), Error> {
@@ -174,8 +192,10 @@ mod tests {
         let nonce = [0u8; 12];
         let message: &mut [u8] = &mut [];
         let mut tag = [0u8; 16];
-        Aes128Gcm::encrypt(&key, &nonce, None, message, &mut tag).unwrap();
-        let decrypted = Aes128Gcm::decrypt(&key, &nonce, None, message, &tag);
+        Aes128Gcm::new(&key)
+            .encrypt(&nonce, None, message, &mut tag)
+            .unwrap();
+        let decrypted = Aes128Gcm::new(&key).decrypt(&nonce, None, message, &tag);
         assert_eq!(decrypted, Ok(()));
         assert_eq!(tag, hex!("58e2fccefa7e3061367f1d57a4e7455a"));
     }
@@ -187,9 +207,11 @@ mod tests {
         let nonce = [0u8; 12];
         let mut message = plaintext;
         let mut tag = [0u8; 16];
-        Aes128Gcm::encrypt(&key, &nonce, None, &mut message, &mut tag).unwrap();
+        Aes128Gcm::new(&key)
+            .encrypt(&nonce, None, &mut message, &mut tag)
+            .unwrap();
         assert_eq!(message, hex!("0388dace60b6a392f328c2b971b2fe78"));
-        let decrypted = Aes128Gcm::decrypt(&key, &nonce, None, &mut message, &tag);
+        let decrypted = Aes128Gcm::new(&key).decrypt(&nonce, None, &mut message, &tag);
         assert_eq!(decrypted, Ok(()));
         assert_eq!(message, plaintext);
         assert_eq!(tag, hex!("ab6e47d42cec13bdf53a67b21257bddf"));
@@ -204,14 +226,16 @@ mod tests {
         let nonce = hex!("cafebabefacedbaddecaf888");
         let mut message = plaintext;
         let mut tag = [0u8; 16];
-        Aes128Gcm::encrypt(&key, &nonce, None, &mut message, &mut tag).unwrap();
+        Aes128Gcm::new(&key)
+            .encrypt(&nonce, None, &mut message, &mut tag)
+            .unwrap();
         assert_eq!(
             message,
             hex!(
                 "42831ec2217774244b7221b784d0d49ce3aa212f2c02a4e035c17e2329aca12e21d514b25466931c7d8f6a5aac84aa051ba30b396a0aac973d58e091473f5985"
             )
         );
-        let decrypted = Aes128Gcm::decrypt(&key, &nonce, None, &mut message, &tag);
+        let decrypted = Aes128Gcm::new(&key).decrypt(&nonce, None, &mut message, &tag);
         assert_eq!(decrypted, Ok(()));
         assert_eq!(message, plaintext);
         assert_eq!(tag, hex!("4d5c2af327cd64a62cf35abd2ba6fab4"));
@@ -227,14 +251,16 @@ mod tests {
         let aad = hex!("feedfacedeadbeeffeedfacedeadbeefabaddad2");
         let mut message = plaintext;
         let mut tag = [0u8; 16];
-        Aes128Gcm::encrypt(&key, &nonce, Some(&aad), &mut message, &mut tag).unwrap();
+        Aes128Gcm::new(&key)
+            .encrypt(&nonce, Some(&aad), &mut message, &mut tag)
+            .unwrap();
         assert_eq!(
             message,
             hex!(
                 "42831ec2217774244b7221b784d0d49ce3aa212f2c02a4e035c17e2329aca12e21d514b25466931c7d8f6a5aac84aa051ba30b396a0aac973d58e091"
             )
         );
-        let decrypted = Aes128Gcm::decrypt(&key, &nonce, Some(&aad), &mut message, &tag);
+        let decrypted = Aes128Gcm::new(&key).decrypt(&nonce, Some(&aad), &mut message, &tag);
         assert_eq!(decrypted, Ok(()));
         assert_eq!(message, plaintext);
         assert_eq!(tag, hex!("5bc94fbc3221a5db94fae95ae7121a47"));
@@ -246,8 +272,10 @@ mod tests {
         let nonce = [0u8; 12];
         let message: &mut [u8] = &mut [];
         let mut tag = [0u8; 16];
-        Aes256Gcm::encrypt(&key, &nonce, None, message, &mut tag).unwrap();
-        let decrypted = Aes256Gcm::decrypt(&key, &nonce, None, message, &tag);
+        Aes256Gcm::new(&key)
+            .encrypt(&nonce, None, message, &mut tag)
+            .unwrap();
+        let decrypted = Aes256Gcm::new(&key).decrypt(&nonce, None, message, &tag);
         assert_eq!(decrypted, Ok(()));
         assert_eq!(tag, hex!("530f8afbc74536b9a963b4f1c4cb738b"));
     }
@@ -259,9 +287,11 @@ mod tests {
         let nonce = [0u8; 12];
         let mut message = plaintext;
         let mut tag = [0u8; 16];
-        Aes256Gcm::encrypt(&key, &nonce, None, &mut message, &mut tag).unwrap();
+        Aes256Gcm::new(&key)
+            .encrypt(&nonce, None, &mut message, &mut tag)
+            .unwrap();
         assert_eq!(message, hex!("cea7403d4d606b6e074ec5d3baf39d18"));
-        let decrypted = Aes256Gcm::decrypt(&key, &nonce, None, &mut message, &tag);
+        let decrypted = Aes256Gcm::new(&key).decrypt(&nonce, None, &mut message, &tag);
         assert_eq!(decrypted, Ok(()));
         assert_eq!(message, plaintext);
         assert_eq!(tag, hex!("d0d1c8a799996bf0265b98b5d48ab919"));
@@ -276,14 +306,16 @@ mod tests {
         let nonce = hex!("cafebabefacedbaddecaf888");
         let mut message = plaintext;
         let mut tag = [0u8; 16];
-        Aes256Gcm::encrypt(&key, &nonce, None, &mut message, &mut tag).unwrap();
+        Aes256Gcm::new(&key)
+            .encrypt(&nonce, None, &mut message, &mut tag)
+            .unwrap();
         assert_eq!(
             message,
             hex!(
                 "522dc1f099567d07f47f37a32a84427d643a8cdcbfe5c0c97598a2bd2555d1aa8cb08e48590dbb3da7b08b1056828838c5f61e6393ba7a0abcc9f662898015ad"
             )
         );
-        let decrypted = Aes256Gcm::decrypt(&key, &nonce, None, &mut message, &tag);
+        let decrypted = Aes256Gcm::new(&key).decrypt(&nonce, None, &mut message, &tag);
         assert_eq!(decrypted, Ok(()));
         assert_eq!(message, plaintext);
         assert_eq!(tag, hex!("b094dac5d93471bdec1a502270e3cc6c"));
@@ -299,14 +331,16 @@ mod tests {
         let aad = hex!("feedfacedeadbeeffeedfacedeadbeefabaddad2");
         let mut message = plaintext;
         let mut tag = [0u8; 16];
-        Aes256Gcm::encrypt(&key, &nonce, Some(&aad), &mut message, &mut tag).unwrap();
+        Aes256Gcm::new(&key)
+            .encrypt(&nonce, Some(&aad), &mut message, &mut tag)
+            .unwrap();
         assert_eq!(
             message,
             hex!(
                 "522dc1f099567d07f47f37a32a84427d643a8cdcbfe5c0c97598a2bd2555d1aa8cb08e48590dbb3da7b08b1056828838c5f61e6393ba7a0abcc9f662"
             )
         );
-        let decrypted = Aes256Gcm::decrypt(&key, &nonce, Some(&aad), &mut message, &tag);
+        let decrypted = Aes256Gcm::new(&key).decrypt(&nonce, Some(&aad), &mut message, &tag);
         assert_eq!(decrypted, Ok(()));
         assert_eq!(message, plaintext);
         assert_eq!(tag, hex!("76fc6ece0f4e1768cddf8853bb2d551b"));
@@ -361,5 +395,53 @@ mod tests {
         let incremented = Aes256Gcm::increment_nonce(&mut nonce);
         assert_eq!(incremented, Err(Error::LimitExceeded));
         assert_eq!(nonce, [0u8; 12]);
+    }
+
+    #[test]
+    fn test_aes128gcm_reuses_one_key_for_many_messages() {
+        let cipher = Aes128Gcm::new(&[7u8; 16]);
+        for i in 0..3u8 {
+            let nonce = [i; 12];
+            let mut message = [i; 40];
+            let mut tag = [0u8; 16];
+            cipher
+                .encrypt(&nonce, Some(b"aad"), &mut message, &mut tag)
+                .unwrap();
+            let mut expected = [i; 40];
+            let mut expected_tag = [0u8; 16];
+            Aes128Gcm::new(&[7u8; 16])
+                .encrypt(&nonce, Some(b"aad"), &mut expected, &mut expected_tag)
+                .unwrap();
+            assert_eq!(message, expected);
+            assert_eq!(tag, expected_tag);
+            cipher
+                .decrypt(&nonce, Some(b"aad"), &mut message, &tag)
+                .unwrap();
+            assert_eq!(message, [i; 40]);
+        }
+    }
+
+    #[test]
+    fn test_aes256gcm_reuses_one_key_for_many_messages() {
+        let cipher = Aes256Gcm::new(&[7u8; 32]);
+        for i in 0..3u8 {
+            let nonce = [i; 12];
+            let mut message = [i; 40];
+            let mut tag = [0u8; 16];
+            cipher
+                .encrypt(&nonce, Some(b"aad"), &mut message, &mut tag)
+                .unwrap();
+            let mut expected = [i; 40];
+            let mut expected_tag = [0u8; 16];
+            Aes256Gcm::new(&[7u8; 32])
+                .encrypt(&nonce, Some(b"aad"), &mut expected, &mut expected_tag)
+                .unwrap();
+            assert_eq!(message, expected);
+            assert_eq!(tag, expected_tag);
+            cipher
+                .decrypt(&nonce, Some(b"aad"), &mut message, &tag)
+                .unwrap();
+            assert_eq!(message, [i; 40]);
+        }
     }
 }

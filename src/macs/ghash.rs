@@ -20,19 +20,23 @@ impl Drop for GHash {
 
 impl<const KEY_SIZE: usize> Authenticator<AesCtr<KEY_SIZE>> for GHash
 where
-    AesCtr<KEY_SIZE>: SeekableStreamCipher,
+    AesCtr<KEY_SIZE>: SeekableStreamCipher<Schedule = [[u8; 16]; 15]>,
 {
+    type Key = [u8; 16];
     type Output = [u8; 16];
 
-    fn new(cipher: &mut AesCtr<KEY_SIZE>) -> Self {
-        let mut hash_subkey = Wiped::new([0u8; 16]);
+    fn key(schedule: &[[u8; 16]; 15], key: &mut Self::Key) {
+        let cipher = AesCtr::<KEY_SIZE>::with_round_keys(schedule, &[0u8; 12]);
+        cipher.hash_subkey(key);
+    }
+
+    fn new(cipher: &mut AesCtr<KEY_SIZE>, key: &Self::Key) -> Self {
         let mut mac = Self {
-            h: 0,
+            h: Self::element(key),
             y: 0,
             mask: [0u8; 16],
         };
-        cipher.authentication_keys(&mut hash_subkey, &mut mac.mask);
-        mac.h = Self::element(&hash_subkey);
+        cipher.authentication_mask(&mut mac.mask);
         mac
     }
 

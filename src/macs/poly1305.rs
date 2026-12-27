@@ -70,9 +70,12 @@ impl Poly1305 {
 }
 
 impl Authenticator<ChaCha20> for Poly1305 {
+    type Key = [u8; 0];
     type Output = [u8; 16];
 
-    fn new(cipher: &mut ChaCha20) -> Self {
+    fn key(_schedule: &[u8; 32], _key: &mut Self::Key) {}
+
+    fn new(cipher: &mut ChaCha20, _key: &Self::Key) -> Self {
         Self::create_mac(cipher)
     }
 
@@ -88,9 +91,12 @@ impl Authenticator<ChaCha20> for Poly1305 {
 }
 
 impl Authenticator<XChaCha20> for Poly1305 {
+    type Key = [u8; 0];
     type Output = [u8; 16];
 
-    fn new(cipher: &mut XChaCha20) -> Self {
+    fn key(_schedule: &[u8; 32], _key: &mut Self::Key) {}
+
+    fn new(cipher: &mut XChaCha20, _key: &Self::Key) -> Self {
         Self::create_mac(cipher)
     }
 
@@ -106,9 +112,12 @@ impl Authenticator<XChaCha20> for Poly1305 {
 }
 
 impl Authenticator<XSalsa20> for Poly1305 {
+    type Key = [u8; 0];
     type Output = [u8; 16];
 
-    fn new(cipher: &mut XSalsa20) -> Self {
+    fn key(_schedule: &[u8; 32], _key: &mut Self::Key) {}
+
+    fn new(cipher: &mut XSalsa20, _key: &Self::Key) -> Self {
         let mut key = Wiped::new([0u8; 32]);
         cipher
             .apply_keystream(key.as_mut())

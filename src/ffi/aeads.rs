@@ -11,9 +11,33 @@ use {
 #[cfg(feature = "aes")]
 use crate::aeads::{Aes128Gcm, Aes256Gcm};
 
+const STEDY_CHACHA20POLY1305_STATE_WORDS: usize = 4;
+
+#[repr(C)]
+pub struct StedyChaCha20Poly1305State {
+    opaque: [u64; STEDY_CHACHA20POLY1305_STATE_WORDS],
+}
+
+const _: () = assert!(
+    size_of::<ChaCha20Poly1305>() <= size_of::<StedyChaCha20Poly1305State>()
+        && align_of::<ChaCha20Poly1305>() <= align_of::<StedyChaCha20Poly1305State>()
+);
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_chacha20poly1305_init(
+    state: *mut StedyChaCha20Poly1305State,
+    key: *const u8,
+) -> c_int {
+    let key = &*key.cast::<[u8; 32]>();
+    state
+        .cast::<ChaCha20Poly1305>()
+        .write(ChaCha20Poly1305::new(key));
+    0
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn stedy_chacha20poly1305_encrypt(
-    key: *const u8,
+    state: *const StedyChaCha20Poly1305State,
     nonce: *const u8,
     aad: *const u8,
     aad_size: usize,
@@ -21,7 +45,7 @@ pub unsafe extern "C" fn stedy_chacha20poly1305_encrypt(
     message_size: usize,
     tag: *mut u8,
 ) -> c_int {
-    let key = &*key.cast::<[u8; 32]>();
+    let state = &*state.cast::<ChaCha20Poly1305>();
     let nonce = &*nonce.cast::<[u8; 12]>();
     let aad = if aad_size == 0 {
         None
@@ -38,12 +62,12 @@ pub unsafe extern "C" fn stedy_chacha20poly1305_encrypt(
         slice::from_raw_parts_mut(message, message_size)
     };
     let tag = &mut *tag.cast::<[u8; 16]>();
-    Error::status(ChaCha20Poly1305::encrypt(key, nonce, aad, message, tag))
+    Error::status(state.encrypt(nonce, aad, message, tag))
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn stedy_chacha20poly1305_decrypt(
-    key: *const u8,
+    state: *const StedyChaCha20Poly1305State,
     nonce: *const u8,
     aad: *const u8,
     aad_size: usize,
@@ -51,7 +75,7 @@ pub unsafe extern "C" fn stedy_chacha20poly1305_decrypt(
     message_size: usize,
     tag: *const u8,
 ) -> c_int {
-    let key = &*key.cast::<[u8; 32]>();
+    let state = &*state.cast::<ChaCha20Poly1305>();
     let nonce = &*nonce.cast::<[u8; 12]>();
     let aad = if aad_size == 0 {
         None
@@ -68,7 +92,7 @@ pub unsafe extern "C" fn stedy_chacha20poly1305_decrypt(
         slice::from_raw_parts_mut(message, message_size)
     };
     let tag = &*tag.cast::<[u8; 16]>();
-    Error::status(ChaCha20Poly1305::decrypt(key, nonce, aad, message, tag))
+    Error::status(state.decrypt(nonce, aad, message, tag))
 }
 
 #[unsafe(no_mangle)]
@@ -87,9 +111,33 @@ pub unsafe extern "C" fn stedy_chacha20poly1305_increment_nonce(nonce: *mut u8) 
     Error::status(ChaCha20Poly1305::increment_nonce(nonce))
 }
 
+const STEDY_XCHACHA20POLY1305_STATE_WORDS: usize = 4;
+
+#[repr(C)]
+pub struct StedyXChaCha20Poly1305State {
+    opaque: [u64; STEDY_XCHACHA20POLY1305_STATE_WORDS],
+}
+
+const _: () = assert!(
+    size_of::<XChaCha20Poly1305>() <= size_of::<StedyXChaCha20Poly1305State>()
+        && align_of::<XChaCha20Poly1305>() <= align_of::<StedyXChaCha20Poly1305State>()
+);
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_xchacha20poly1305_init(
+    state: *mut StedyXChaCha20Poly1305State,
+    key: *const u8,
+) -> c_int {
+    let key = &*key.cast::<[u8; 32]>();
+    state
+        .cast::<XChaCha20Poly1305>()
+        .write(XChaCha20Poly1305::new(key));
+    0
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn stedy_xchacha20poly1305_encrypt(
-    key: *const u8,
+    state: *const StedyXChaCha20Poly1305State,
     nonce: *const u8,
     aad: *const u8,
     aad_size: usize,
@@ -97,7 +145,7 @@ pub unsafe extern "C" fn stedy_xchacha20poly1305_encrypt(
     message_size: usize,
     tag: *mut u8,
 ) -> c_int {
-    let key = &*key.cast::<[u8; 32]>();
+    let state = &*state.cast::<XChaCha20Poly1305>();
     let nonce = &*nonce.cast::<[u8; 24]>();
     let aad = if aad_size == 0 {
         None
@@ -114,12 +162,12 @@ pub unsafe extern "C" fn stedy_xchacha20poly1305_encrypt(
         slice::from_raw_parts_mut(message, message_size)
     };
     let tag = &mut *tag.cast::<[u8; 16]>();
-    Error::status(XChaCha20Poly1305::encrypt(key, nonce, aad, message, tag))
+    Error::status(state.encrypt(nonce, aad, message, tag))
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn stedy_xchacha20poly1305_decrypt(
-    key: *const u8,
+    state: *const StedyXChaCha20Poly1305State,
     nonce: *const u8,
     aad: *const u8,
     aad_size: usize,
@@ -127,7 +175,7 @@ pub unsafe extern "C" fn stedy_xchacha20poly1305_decrypt(
     message_size: usize,
     tag: *const u8,
 ) -> c_int {
-    let key = &*key.cast::<[u8; 32]>();
+    let state = &*state.cast::<XChaCha20Poly1305>();
     let nonce = &*nonce.cast::<[u8; 24]>();
     let aad = if aad_size == 0 {
         None
@@ -144,7 +192,7 @@ pub unsafe extern "C" fn stedy_xchacha20poly1305_decrypt(
         slice::from_raw_parts_mut(message, message_size)
     };
     let tag = &*tag.cast::<[u8; 16]>();
-    Error::status(XChaCha20Poly1305::decrypt(key, nonce, aad, message, tag))
+    Error::status(state.decrypt(nonce, aad, message, tag))
 }
 
 #[unsafe(no_mangle)]
@@ -173,15 +221,39 @@ pub unsafe extern "C" fn stedy_xchacha20poly1305_increment_nonce(nonce: *mut u8)
     Error::status(XChaCha20Poly1305::increment_nonce(nonce))
 }
 
+const STEDY_XSALSA20POLY1305_STATE_WORDS: usize = 4;
+
+#[repr(C)]
+pub struct StedyXSalsa20Poly1305State {
+    opaque: [u64; STEDY_XSALSA20POLY1305_STATE_WORDS],
+}
+
+const _: () = assert!(
+    size_of::<XSalsa20Poly1305>() <= size_of::<StedyXSalsa20Poly1305State>()
+        && align_of::<XSalsa20Poly1305>() <= align_of::<StedyXSalsa20Poly1305State>()
+);
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_xsalsa20poly1305_init(
+    state: *mut StedyXSalsa20Poly1305State,
+    key: *const u8,
+) -> c_int {
+    let key = &*key.cast::<[u8; 32]>();
+    state
+        .cast::<XSalsa20Poly1305>()
+        .write(XSalsa20Poly1305::new(key));
+    0
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn stedy_xsalsa20poly1305_encrypt(
-    key: *const u8,
+    state: *const StedyXSalsa20Poly1305State,
     nonce: *const u8,
     message: *mut u8,
     message_size: usize,
     tag: *mut u8,
 ) -> c_int {
-    let key = &*key.cast::<[u8; 32]>();
+    let state = &*state.cast::<XSalsa20Poly1305>();
     let nonce = &*nonce.cast::<[u8; 24]>();
     let message = if message_size == 0 {
         &mut []
@@ -191,18 +263,18 @@ pub unsafe extern "C" fn stedy_xsalsa20poly1305_encrypt(
         slice::from_raw_parts_mut(message, message_size)
     };
     let tag = &mut *tag.cast::<[u8; 16]>();
-    Error::status(XSalsa20Poly1305::encrypt(key, nonce, message, tag))
+    Error::status(state.encrypt(nonce, message, tag))
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn stedy_xsalsa20poly1305_decrypt(
-    key: *const u8,
+    state: *const StedyXSalsa20Poly1305State,
     nonce: *const u8,
     message: *mut u8,
     message_size: usize,
     tag: *const u8,
 ) -> c_int {
-    let key = &*key.cast::<[u8; 32]>();
+    let state = &*state.cast::<XSalsa20Poly1305>();
     let nonce = &*nonce.cast::<[u8; 24]>();
     let message = if message_size == 0 {
         &mut []
@@ -212,7 +284,7 @@ pub unsafe extern "C" fn stedy_xsalsa20poly1305_decrypt(
         slice::from_raw_parts_mut(message, message_size)
     };
     let tag = &*tag.cast::<[u8; 16]>();
-    Error::status(XSalsa20Poly1305::decrypt(key, nonce, message, tag))
+    Error::status(state.decrypt(nonce, message, tag))
 }
 
 #[unsafe(no_mangle)]
@@ -248,9 +320,35 @@ pub extern "C" fn stedy_aes128_gcm_is_accelerated() -> bool {
 }
 
 #[cfg(feature = "aes")]
+const STEDY_AES128_GCM_STATE_WORDS: usize = 32;
+
+#[cfg(feature = "aes")]
+#[repr(C)]
+pub struct StedyAes128GcmState {
+    opaque: [u64; STEDY_AES128_GCM_STATE_WORDS],
+}
+
+#[cfg(feature = "aes")]
+const _: () = assert!(
+    size_of::<Aes128Gcm>() <= size_of::<StedyAes128GcmState>()
+        && align_of::<Aes128Gcm>() <= align_of::<StedyAes128GcmState>()
+);
+
+#[cfg(feature = "aes")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_aes128_gcm_init(
+    state: *mut StedyAes128GcmState,
+    key: *const u8,
+) -> c_int {
+    let key = &*key.cast::<[u8; 16]>();
+    state.cast::<Aes128Gcm>().write(Aes128Gcm::new(key));
+    0
+}
+
+#[cfg(feature = "aes")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn stedy_aes128_gcm_encrypt(
-    key: *const u8,
+    state: *const StedyAes128GcmState,
     nonce: *const u8,
     aad: *const u8,
     aad_size: usize,
@@ -258,7 +356,7 @@ pub unsafe extern "C" fn stedy_aes128_gcm_encrypt(
     message_size: usize,
     tag: *mut u8,
 ) -> c_int {
-    let key = &*key.cast::<[u8; 16]>();
+    let state = &*state.cast::<Aes128Gcm>();
     let nonce = &*nonce.cast::<[u8; 12]>();
     let aad = if aad_size == 0 {
         None
@@ -275,13 +373,13 @@ pub unsafe extern "C" fn stedy_aes128_gcm_encrypt(
         slice::from_raw_parts_mut(message, message_size)
     };
     let tag = &mut *tag.cast::<[u8; 16]>();
-    Error::status(Aes128Gcm::encrypt(key, nonce, aad, message, tag))
+    Error::status(state.encrypt(nonce, aad, message, tag))
 }
 
 #[cfg(feature = "aes")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn stedy_aes128_gcm_decrypt(
-    key: *const u8,
+    state: *const StedyAes128GcmState,
     nonce: *const u8,
     aad: *const u8,
     aad_size: usize,
@@ -289,7 +387,7 @@ pub unsafe extern "C" fn stedy_aes128_gcm_decrypt(
     message_size: usize,
     tag: *const u8,
 ) -> c_int {
-    let key = &*key.cast::<[u8; 16]>();
+    let state = &*state.cast::<Aes128Gcm>();
     let nonce = &*nonce.cast::<[u8; 12]>();
     let aad = if aad_size == 0 {
         None
@@ -306,7 +404,7 @@ pub unsafe extern "C" fn stedy_aes128_gcm_decrypt(
         slice::from_raw_parts_mut(message, message_size)
     };
     let tag = &*tag.cast::<[u8; 16]>();
-    Error::status(Aes128Gcm::decrypt(key, nonce, aad, message, tag))
+    Error::status(state.decrypt(nonce, aad, message, tag))
 }
 
 #[cfg(feature = "aes")]
@@ -334,9 +432,35 @@ pub extern "C" fn stedy_aes256_gcm_is_accelerated() -> bool {
 }
 
 #[cfg(feature = "aes")]
+const STEDY_AES256_GCM_STATE_WORDS: usize = 32;
+
+#[cfg(feature = "aes")]
+#[repr(C)]
+pub struct StedyAes256GcmState {
+    opaque: [u64; STEDY_AES256_GCM_STATE_WORDS],
+}
+
+#[cfg(feature = "aes")]
+const _: () = assert!(
+    size_of::<Aes256Gcm>() <= size_of::<StedyAes256GcmState>()
+        && align_of::<Aes256Gcm>() <= align_of::<StedyAes256GcmState>()
+);
+
+#[cfg(feature = "aes")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn stedy_aes256_gcm_init(
+    state: *mut StedyAes256GcmState,
+    key: *const u8,
+) -> c_int {
+    let key = &*key.cast::<[u8; 32]>();
+    state.cast::<Aes256Gcm>().write(Aes256Gcm::new(key));
+    0
+}
+
+#[cfg(feature = "aes")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn stedy_aes256_gcm_encrypt(
-    key: *const u8,
+    state: *const StedyAes256GcmState,
     nonce: *const u8,
     aad: *const u8,
     aad_size: usize,
@@ -344,7 +468,7 @@ pub unsafe extern "C" fn stedy_aes256_gcm_encrypt(
     message_size: usize,
     tag: *mut u8,
 ) -> c_int {
-    let key = &*key.cast::<[u8; 32]>();
+    let state = &*state.cast::<Aes256Gcm>();
     let nonce = &*nonce.cast::<[u8; 12]>();
     let aad = if aad_size == 0 {
         None
@@ -361,13 +485,13 @@ pub unsafe extern "C" fn stedy_aes256_gcm_encrypt(
         slice::from_raw_parts_mut(message, message_size)
     };
     let tag = &mut *tag.cast::<[u8; 16]>();
-    Error::status(Aes256Gcm::encrypt(key, nonce, aad, message, tag))
+    Error::status(state.encrypt(nonce, aad, message, tag))
 }
 
 #[cfg(feature = "aes")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn stedy_aes256_gcm_decrypt(
-    key: *const u8,
+    state: *const StedyAes256GcmState,
     nonce: *const u8,
     aad: *const u8,
     aad_size: usize,
@@ -375,7 +499,7 @@ pub unsafe extern "C" fn stedy_aes256_gcm_decrypt(
     message_size: usize,
     tag: *const u8,
 ) -> c_int {
-    let key = &*key.cast::<[u8; 32]>();
+    let state = &*state.cast::<Aes256Gcm>();
     let nonce = &*nonce.cast::<[u8; 12]>();
     let aad = if aad_size == 0 {
         None
@@ -392,7 +516,7 @@ pub unsafe extern "C" fn stedy_aes256_gcm_decrypt(
         slice::from_raw_parts_mut(message, message_size)
     };
     let tag = &*tag.cast::<[u8; 16]>();
-    Error::status(Aes256Gcm::decrypt(key, nonce, aad, message, tag))
+    Error::status(state.decrypt(nonce, aad, message, tag))
 }
 
 #[cfg(feature = "aes")]

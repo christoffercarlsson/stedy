@@ -1,4 +1,4 @@
-use crate::{Error, traits::ByteArray};
+use crate::{Error, memory::Wipe, traits::ByteArray};
 
 pub trait StreamCipher {
     const KEY_SIZE: usize;
@@ -7,12 +7,16 @@ pub trait StreamCipher {
     type Key: ByteArray;
     type Nonce: ByteArray;
 
-    fn new(key: &Self::Key, nonce: &Self::Nonce) -> Self;
-
     fn apply_keystream(&mut self, data: &mut [u8]) -> Result<(), Error>;
 }
 
 pub trait SeekableStreamCipher: StreamCipher {
+    type Schedule: Default + Wipe;
+
+    fn schedule(key: &Self::Key, schedule: &mut Self::Schedule);
+
+    fn with_schedule(schedule: &Self::Schedule, nonce: &Self::Nonce) -> Self;
+
     fn seek(&mut self, counter: u32);
 }
 

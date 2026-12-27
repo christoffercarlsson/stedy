@@ -52,17 +52,11 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
         backend::is_accelerated()
     }
 
+    #[cfg(any(test, feature = "hazmat"))]
     pub fn new(key: &[u8; KEY_SIZE], nonce: &[u8; 12]) -> Self {
         let mut round_keys = Wiped::new([[0u8; 16]; 15]);
         Self::expand_key(key, &mut round_keys);
-        Self {
-            round_keys: *round_keys,
-            nonce: *nonce,
-            counter: 1,
-            keystream: [0u8; 128],
-            offset: 128,
-            blocks: u64::from(u32::MAX),
-        }
+        Self::with_round_keys(&round_keys, nonce)
     }
 
     pub fn apply_keystream(&mut self, mut data: &mut [u8]) -> Result<(), Error> {
@@ -106,10 +100,6 @@ impl<const KEY_SIZE: usize> StreamCipher for AesCtr<KEY_SIZE> {
     type Key = [u8; KEY_SIZE];
     type Nonce = [u8; 12];
 
-    fn new(key: &Self::Key, nonce: &Self::Nonce) -> Self {
-        Self::new(key, nonce)
-    }
-
     fn apply_keystream(&mut self, data: &mut [u8]) -> Result<(), Error> {
         self.apply_keystream(data)
     }
@@ -118,6 +108,16 @@ impl<const KEY_SIZE: usize> StreamCipher for AesCtr<KEY_SIZE> {
 macro_rules! impl_seekable_stream_cipher {
     ($key_size:literal) => {
         impl SeekableStreamCipher for AesCtr<$key_size> {
+            type Schedule = [[u8; 16]; 15];
+
+            fn schedule(key: &Self::Key, schedule: &mut Self::Schedule) {
+                Self::expand_key(key, schedule);
+            }
+
+            fn with_schedule(schedule: &Self::Schedule, nonce: &Self::Nonce) -> Self {
+                Self::with_round_keys(schedule, nonce)
+            }
+
             fn seek(&mut self, counter: u32) {
                 self.seek(counter);
             }
@@ -151,21 +151,40 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
         KEY_SIZE / 4 + 6
     };
 
-    pub(crate) fn authentication_keys(&mut self, subkey: &mut [u8; 16], mask: &mut [u8; 16]) {
+    pub(crate) fn hash_subkey(&self, subkey: &mut [u8; 16]) {
+        *subkey = [0u8; 16];
+        Self::encrypt_blocks(
+            &self.round_keys,
+            &[[0u8; 16]],
+            core::array::from_mut(subkey),
+        );
+    }
+
+    pub(crate) fn authentication_mask(&mut self, mask: &mut [u8; 16]) {
         let mut blocks = [[0u8; 16]; 8];
-        for (i, block) in blocks.iter_mut().enumerate().skip(1) {
-            *block = self.counter_block(i as u32);
+        for (i, block) in blocks.iter_mut().enumerate() {
+            *block = self.counter_block(i as u32 + 1);
         }
         self.keystream = [0u8; 128];
         let (chunks, _) = self.keystream.as_chunks_mut::<16>();
         let chunks: &mut [[u8; 16]; 8] = chunks.try_into().expect("the keystream holds 8 blocks");
         Self::encrypt_blocks(&self.round_keys, &blocks, chunks);
-        *subkey = chunks[0];
-        *mask = chunks[1];
-        self.keystream[..32].wipe();
-        self.counter = 8;
-        self.offset = 32;
-        self.blocks = u64::from(u32::MAX) - 7;
+        *mask = chunks[0];
+        self.keystream[..16].wipe();
+        self.counter = 9;
+        self.offset = 16;
+        self.blocks = u64::from(u32::MAX) - 8;
+    }
+
+    pub(crate) fn with_round_keys(round_keys: &[[u8; 16]; 15], nonce: &[u8; 12]) -> Self {
+        Self {
+            round_keys: *round_keys,
+            nonce: *nonce,
+            counter: 1,
+            keystream: [0u8; 128],
+            offset: 128,
+            blocks: u64::from(u32::MAX),
+        }
     }
 
     #[inline(never)]
