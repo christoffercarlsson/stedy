@@ -58,6 +58,17 @@ fn wipe_offset_frames(size: usize) {
 
 pub trait Wipe {
     fn wipe(&mut self);
+
+    #[doc(hidden)]
+    #[inline]
+    fn wipe_slice(slice: &mut [Self])
+    where
+        Self: Sized,
+    {
+        for item in slice.iter_mut() {
+            item.wipe();
+        }
+    }
 }
 
 #[inline]
@@ -94,7 +105,47 @@ macro_rules! impl_wipe_array {
     )*};
 }
 
-impl_wipe!(u8, u16, u32, u64, u128, i8, i16, i32);
+impl Wipe for u8 {
+    #[inline]
+    #[allow(unsafe_code)]
+    fn wipe(&mut self) {
+        unsafe {
+            zero(self);
+        }
+    }
+
+    #[inline]
+    #[allow(unsafe_code)]
+    fn wipe_slice(slice: &mut [Self]) {
+        if slice.len() < 16 {
+            for byte in slice.iter_mut() {
+                unsafe {
+                    zero(byte);
+                }
+            }
+        } else {
+            wipe_bytes(slice);
+        }
+    }
+}
+
+#[inline(never)]
+#[allow(unsafe_code)]
+fn wipe_bytes(bytes: &mut [u8]) {
+    let (chunks, remaining) = bytes.as_chunks_mut::<16>();
+    for chunk in chunks.iter_mut() {
+        unsafe {
+            zero(chunk);
+        }
+    }
+    for byte in remaining.iter_mut() {
+        unsafe {
+            zero(byte);
+        }
+    }
+}
+
+impl_wipe!(u16, u32, u64, u128, i8, i16, i32);
 impl_wipe_array!(u16, u32, u64, u128, i8, i16, i32);
 #[cfg(target_arch = "aarch64")]
 impl_wipe!(uint8x16_t, uint32x4_t, uint64x2_t);
@@ -121,9 +172,7 @@ where
 {
     #[inline]
     fn wipe(&mut self) {
-        for item in self.iter_mut() {
-            item.wipe();
-        }
+        T::wipe_slice(self);
     }
 }
 
@@ -225,6 +274,15 @@ mod tests {
         wipe_stack(0);
         wipe_stack(1);
         wipe_stack(4096);
+    }
+
+    #[test]
+    fn test_wipe_zeroes_only_the_given_bytes() {
+        let mut data = [u8::MAX; 100];
+        data[3..70].wipe();
+        let mut expected = [u8::MAX; 100];
+        expected[3..70].fill(0);
+        assert_eq!(data, expected);
     }
 
     #[test]
