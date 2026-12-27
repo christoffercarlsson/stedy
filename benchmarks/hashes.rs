@@ -113,20 +113,18 @@ pub fn bench(c: &mut Criterion) {
         b.iter(|| Shake256::digest(black_box(&message), black_box(&mut output)));
     });
 
-    c.bench_function("shake128_reader", |b| {
+    c.bench_function("shake128_squeeze", |b| {
         let mut hasher = Shake128::new();
         hasher.update(&message);
-        let mut reader = hasher.finalize_xof();
         let mut output = [0u8; 168];
-        b.iter(|| reader.read(black_box(&mut output)));
+        b.iter(|| hasher.squeeze(black_box(&mut output)));
     });
 
-    c.bench_function("shake256_reader", |b| {
+    c.bench_function("shake256_squeeze", |b| {
         let mut hasher = Shake256::new();
         hasher.update(&message);
-        let mut reader = hasher.finalize_xof();
         let mut output = [0u8; 136];
-        b.iter(|| reader.read(black_box(&mut output)));
+        b.iter(|| hasher.squeeze(black_box(&mut output)));
     });
 
     c.bench_function("blake2b160", |b| {

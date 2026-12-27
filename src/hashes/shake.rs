@@ -1,7 +1,4 @@
-use {
-    crate::hashes::{Hasher, KeccakF1600, KeccakPermutation, Sponge, Xof, XofReader},
-    core::mem::replace,
-};
+use crate::hashes::{Hasher, KeccakF1600, KeccakPermutation, Sponge, Xof};
 
 #[derive(Clone)]
 pub struct Shake128(Shake<168, KeccakF1600>);
@@ -22,12 +19,10 @@ impl Shake128 {
 
     pub fn finalize_into(&mut self, output: &mut [u8]) {
         self.0.finalize_into(output);
-        *self = Self::new();
     }
 
-    #[must_use]
-    pub fn finalize_xof(&mut self) -> Shake128Reader {
-        Shake128Reader(self.0.finalize_xof())
+    pub fn squeeze(&mut self, output: &mut [u8]) {
+        self.0.squeeze(output);
     }
 }
 
@@ -56,80 +51,16 @@ impl Shake256 {
 
     pub fn finalize_into(&mut self, output: &mut [u8]) {
         self.0.finalize_into(output);
-        *self = Self::new();
     }
 
-    #[must_use]
-    pub fn finalize_xof(&mut self) -> Shake256Reader {
-        Shake256Reader(self.0.finalize_xof())
+    pub fn squeeze(&mut self, output: &mut [u8]) {
+        self.0.squeeze(output);
     }
 }
 
 impl Default for Shake256 {
     fn default() -> Self {
         Self::new()
-    }
-}
-
-#[derive(Clone)]
-pub struct Shake128Reader(ShakeReader<168, KeccakF1600>);
-
-impl Shake128Reader {
-    pub fn read(&mut self, output: &mut [u8]) {
-        self.0.read(output);
-    }
-}
-
-#[derive(Clone)]
-pub struct Shake256Reader(ShakeReader<136, KeccakF1600>);
-
-impl Shake256Reader {
-    pub fn read(&mut self, output: &mut [u8]) {
-        self.0.read(output);
-    }
-}
-
-pub struct Shake128ReaderWith<P>(ShakeReader<168, P>)
-where
-    P: KeccakPermutation;
-
-impl<P> Clone for Shake128ReaderWith<P>
-where
-    P: KeccakPermutation,
-{
-    fn clone(&self) -> Self {
-        Self(self.0.clone())
-    }
-}
-
-impl<P> Shake128ReaderWith<P>
-where
-    P: KeccakPermutation,
-{
-    pub fn read(&mut self, output: &mut [u8]) {
-        self.0.read(output);
-    }
-}
-
-pub struct Shake256ReaderWith<P>(ShakeReader<136, P>)
-where
-    P: KeccakPermutation;
-
-impl<P> Clone for Shake256ReaderWith<P>
-where
-    P: KeccakPermutation,
-{
-    fn clone(&self) -> Self {
-        Self(self.0.clone())
-    }
-}
-
-impl<P> Shake256ReaderWith<P>
-where
-    P: KeccakPermutation,
-{
-    pub fn read(&mut self, output: &mut [u8]) {
-        self.0.read(output);
     }
 }
 
@@ -165,12 +96,10 @@ where
 
     pub fn finalize_into(&mut self, output: &mut [u8]) {
         self.0.finalize_into(output);
-        *self = Self::new();
     }
 
-    #[must_use]
-    pub fn finalize_xof(&mut self) -> Shake128ReaderWith<P> {
-        Shake128ReaderWith(self.0.finalize_xof())
+    pub fn squeeze(&mut self, output: &mut [u8]) {
+        self.0.squeeze(output);
     }
 }
 
@@ -215,12 +144,10 @@ where
 
     pub fn finalize_into(&mut self, output: &mut [u8]) {
         self.0.finalize_into(output);
-        *self = Self::new();
     }
 
-    #[must_use]
-    pub fn finalize_xof(&mut self) -> Shake256ReaderWith<P> {
-        Shake256ReaderWith(self.0.finalize_xof())
+    pub fn squeeze(&mut self, output: &mut [u8]) {
+        self.0.squeeze(output);
     }
 }
 
@@ -255,7 +182,6 @@ impl<const N: usize> Shake256Digest<N> {
 
     pub fn finalize_into(&mut self, digest: &mut [u8; N]) {
         self.0.finalize_into(digest);
-        *self = Self::new();
     }
 }
 
@@ -303,7 +229,6 @@ where
 
     pub fn finalize_into(&mut self, digest: &mut [u8; N]) {
         self.0.finalize_into(digest);
-        *self = Self::new();
     }
 }
 
@@ -373,7 +298,6 @@ where
 
 impl Xof for Shake128 {
     type Block = [u8; 168];
-    type Reader = Shake128Reader;
 
     fn new() -> Self {
         Self::new()
@@ -391,20 +315,13 @@ impl Xof for Shake128 {
         self.finalize_into(output);
     }
 
-    fn finalize_xof(&mut self) -> Self::Reader {
-        self.finalize_xof()
-    }
-}
-
-impl XofReader for Shake128Reader {
-    fn read(&mut self, output: &mut [u8]) {
-        self.read(output);
+    fn squeeze(&mut self, output: &mut [u8]) {
+        self.squeeze(output);
     }
 }
 
 impl Xof for Shake256 {
     type Block = [u8; 136];
-    type Reader = Shake256Reader;
 
     fn new() -> Self {
         Self::new()
@@ -422,14 +339,8 @@ impl Xof for Shake256 {
         self.finalize_into(output);
     }
 
-    fn finalize_xof(&mut self) -> Self::Reader {
-        self.finalize_xof()
-    }
-}
-
-impl XofReader for Shake256Reader {
-    fn read(&mut self, output: &mut [u8]) {
-        self.read(output);
+    fn squeeze(&mut self, output: &mut [u8]) {
+        self.squeeze(output);
     }
 }
 
@@ -438,7 +349,6 @@ where
     P: KeccakPermutation,
 {
     type Block = [u8; 168];
-    type Reader = Shake128ReaderWith<P>;
 
     fn new() -> Self {
         Self::new()
@@ -456,17 +366,8 @@ where
         self.finalize_into(output);
     }
 
-    fn finalize_xof(&mut self) -> Self::Reader {
-        self.finalize_xof()
-    }
-}
-
-impl<P> XofReader for Shake128ReaderWith<P>
-where
-    P: KeccakPermutation,
-{
-    fn read(&mut self, output: &mut [u8]) {
-        self.read(output);
+    fn squeeze(&mut self, output: &mut [u8]) {
+        self.squeeze(output);
     }
 }
 
@@ -475,7 +376,6 @@ where
     P: KeccakPermutation,
 {
     type Block = [u8; 136];
-    type Reader = Shake256ReaderWith<P>;
 
     fn new() -> Self {
         Self::new()
@@ -493,30 +393,30 @@ where
         self.finalize_into(output);
     }
 
-    fn finalize_xof(&mut self) -> Self::Reader {
-        self.finalize_xof()
+    fn squeeze(&mut self, output: &mut [u8]) {
+        self.squeeze(output);
     }
 }
 
-impl<P> XofReader for Shake256ReaderWith<P>
+struct Shake<const RATE: usize, P>
 where
     P: KeccakPermutation,
 {
-    fn read(&mut self, output: &mut [u8]) {
-        self.read(output);
-    }
+    sponge: Sponge<RATE, P>,
+    offset: u8,
+    squeezing: bool,
 }
-
-struct Shake<const RATE: usize, P>(Sponge<RATE, P>)
-where
-    P: KeccakPermutation;
 
 impl<const RATE: usize, P> Clone for Shake<RATE, P>
 where
     P: KeccakPermutation,
 {
     fn clone(&self) -> Self {
-        Self(self.0.clone())
+        Self {
+            sponge: self.sponge.clone(),
+            offset: self.offset,
+            squeezing: self.squeezing,
+        }
     }
 }
 
@@ -529,7 +429,7 @@ where
     pub(crate) fn digest(message: &[u8], output: &mut [u8]) {
         let mut hasher = Self::new();
         hasher.update(message);
-        hasher.finalize_into(output);
+        hasher.squeeze(output);
     }
 
     pub(crate) fn new() -> Self {
@@ -539,64 +439,49 @@ where
                 "SHAKE rates are 168 or 136 bytes"
             );
         }
-        Self(Sponge::<RATE, P>::new())
+        Self {
+            sponge: Sponge::<RATE, P>::new(),
+            offset: 0,
+            squeezing: false,
+        }
     }
 
     pub(crate) fn update(&mut self, message: &[u8]) {
-        self.0.update(message);
+        if self.squeezing {
+            self.reset();
+        }
+        self.sponge.update(message);
+    }
+
+    pub(crate) fn squeeze(&mut self, output: &mut [u8]) {
+        if !self.squeezing {
+            self.sponge.pad(Self::DOMAIN);
+            self.squeezing = true;
+        }
+        let mut output = output;
+        while !output.is_empty() {
+            let mut offset = usize::from(self.offset);
+            if offset == RATE {
+                self.sponge.permute();
+                offset = 0;
+            }
+            let take = output.len().min(RATE - offset);
+            let (head, tail) = output.split_at_mut(take);
+            self.sponge.read(offset, head);
+            self.offset = (offset + take) as u8;
+            output = tail;
+        }
     }
 
     pub(crate) fn finalize_into(&mut self, output: &mut [u8]) {
-        self.0.pad(Self::DOMAIN);
-        self.0.squeeze(output);
+        self.squeeze(output);
+        self.reset();
     }
 
-    pub(crate) fn finalize_xof(&mut self) -> ShakeReader<RATE, P> {
-        self.0.pad(Self::DOMAIN);
-        ShakeReader {
-            sponge: replace(&mut self.0, Sponge::<RATE, P>::new()),
-            offset: 0,
-        }
-    }
-}
-
-struct ShakeReader<const RATE: usize, P>
-where
-    P: KeccakPermutation,
-{
-    sponge: Sponge<RATE, P>,
-    offset: usize,
-}
-
-impl<const RATE: usize, P> Clone for ShakeReader<RATE, P>
-where
-    P: KeccakPermutation,
-{
-    fn clone(&self) -> Self {
-        Self {
-            sponge: self.sponge.clone(),
-            offset: self.offset,
-        }
-    }
-}
-
-impl<const RATE: usize, P> ShakeReader<RATE, P>
-where
-    P: KeccakPermutation,
-{
-    pub(crate) fn read(&mut self, output: &mut [u8]) {
-        let mut output = output;
-        while !output.is_empty() {
-            if self.offset == RATE {
-                self.sponge.permute();
-                self.offset = 0;
-            }
-            let take = output.len().min(RATE - self.offset);
-            let (head, tail) = output.split_at_mut(take);
-            self.sponge.read(self.offset, head);
-            self.offset += take;
-            output = tail;
-        }
+    fn reset(&mut self) {
+        self.sponge.reset();
+        self.offset = 0;
+        self.squeezing = false;
     }
 }
 
@@ -644,5 +529,34 @@ mod tests {
             digest,
             hex!("483366601360a8771c6863080cc4114d8db44530f8f1e1ee4f94ea37e78b5739")
         );
+    }
+
+    #[test]
+    fn test_shake_squeeze_continues_the_output() {
+        let mut expected = [0u8; 400];
+        Shake128::digest(b"abc", &mut expected);
+        let mut hasher = Shake128::new();
+        hasher.update(b"abc");
+        let mut output = [0u8; 400];
+        let (head, tail) = output.split_at_mut(15);
+        hasher.squeeze(head);
+        hasher.squeeze(tail);
+        assert_eq!(output, expected);
+    }
+
+    #[test]
+    fn test_shake_update_after_squeeze_starts_a_new_message() {
+        let mut expected = [0u8; 32];
+        Shake256::digest(b"abc", &mut expected);
+        let mut hasher = Shake256::new();
+        hasher.update(b"secret");
+        let mut output = [0u8; 32];
+        hasher.squeeze(&mut output);
+        hasher.update(b"abc");
+        hasher.finalize_into(&mut output);
+        assert_eq!(output, expected);
+        hasher.update(b"abc");
+        hasher.squeeze(&mut output);
+        assert_eq!(output, expected);
     }
 }

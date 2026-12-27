@@ -19,7 +19,7 @@ pub(crate) use blake2b::Blake2bVar;
 pub(crate) use {
     hasher::Hasher,
     keccak::{KeccakF1600, KeccakPermutation, Sponge},
-    xof::{Xof, XofReader},
+    xof::Xof,
 };
 
 pub use {
@@ -29,17 +29,14 @@ pub use {
     sha256::*,
     sha384::*,
     sha512::*,
-    shake::{Shake128, Shake128Reader, Shake256, Shake256Reader},
+    shake::{Shake128, Shake256},
 };
 
 #[cfg(feature = "hazmat")]
 pub use {
     sha1::*,
     sha3::{Sha3_224With, Sha3_256With, Sha3_384With, Sha3_512With},
-    shake::{
-        Shake128ReaderWith, Shake128With, Shake256Digest, Shake256DigestWith, Shake256ReaderWith,
-        Shake256With,
-    },
+    shake::{Shake128With, Shake256Digest, Shake256DigestWith, Shake256With},
 };
 
 #[cfg(not(feature = "hazmat"))]

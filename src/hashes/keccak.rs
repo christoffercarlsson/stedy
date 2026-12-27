@@ -57,6 +57,11 @@ where
         }
     }
 
+    pub fn reset(&mut self) {
+        self.lanes.wipe();
+        self.block.clear();
+    }
+
     pub fn update(&mut self, message: &[u8]) {
         self.block
             .blocks(message, |block| Self::absorb(&mut self.lanes, block));

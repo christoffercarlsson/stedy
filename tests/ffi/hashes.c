@@ -277,7 +277,6 @@ static void test_shake128(void) {
   uint8_t expected[40];
   uint8_t output[40];
   stedy_shake128_state state;
-  stedy_shake128_reader_state reader;
   assert(stedy_shake128(message, sizeof message, expected, sizeof expected) ==
          STEDY_OK);
   assert(stedy_shake128_init(&state) == STEDY_OK);
@@ -287,19 +286,16 @@ static void test_shake128(void) {
   memset(output, 0, sizeof output);
   assert(stedy_shake128_init(&state) == STEDY_OK);
   assert(stedy_shake128_update(&state, message, sizeof message) == STEDY_OK);
-  assert(stedy_shake128_finalize_xof(&state, &reader) == STEDY_OK);
-  assert(stedy_shake128_read(&reader, output, 15) == STEDY_OK);
-  assert(stedy_shake128_read(&reader, output + 15, 25) == STEDY_OK);
+  assert(stedy_shake128_squeeze(&state, output, 15) == STEDY_OK);
+  assert(stedy_shake128_squeeze(&state, output + 15, 25) == STEDY_OK);
   assert(memcmp(output, expected, sizeof output) == 0);
   stedy_wipe(&state, sizeof state);
-  stedy_wipe(&reader, sizeof reader);
 }
 
 static void test_shake256(void) {
   uint8_t expected[40];
   uint8_t output[40];
   stedy_shake256_state state;
-  stedy_shake256_reader_state reader;
   assert(stedy_shake256(message, sizeof message, expected, sizeof expected) ==
          STEDY_OK);
   assert(stedy_shake256_init(&state) == STEDY_OK);
@@ -309,12 +305,10 @@ static void test_shake256(void) {
   memset(output, 0, sizeof output);
   assert(stedy_shake256_init(&state) == STEDY_OK);
   assert(stedy_shake256_update(&state, message, sizeof message) == STEDY_OK);
-  assert(stedy_shake256_finalize_xof(&state, &reader) == STEDY_OK);
-  assert(stedy_shake256_read(&reader, output, 15) == STEDY_OK);
-  assert(stedy_shake256_read(&reader, output + 15, 25) == STEDY_OK);
+  assert(stedy_shake256_squeeze(&state, output, 15) == STEDY_OK);
+  assert(stedy_shake256_squeeze(&state, output + 15, 25) == STEDY_OK);
   assert(memcmp(output, expected, sizeof output) == 0);
   stedy_wipe(&state, sizeof state);
-  stedy_wipe(&reader, sizeof reader);
 }
 
 #ifdef STEDY_HAZMAT

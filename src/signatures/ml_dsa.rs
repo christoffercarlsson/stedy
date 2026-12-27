@@ -4,7 +4,7 @@ use {
     crate::{
         Error,
         constant_time::{Choice, Choices},
-        hashes::{Shake128, Shake256, Xof, XofReader},
+        hashes::{Shake128, Shake256, Xof},
         memory::{Wiped, constant_time_eq, wipe},
         traits::{ByteArray, CryptoRng, Sealed, SignatureScheme},
     },
@@ -1754,15 +1754,14 @@ where
         *c = [0; 256];
         let mut xof = H::new();
         xof.update(rho);
-        let mut reader = xof.finalize_xof();
         let mut s = [0u8; 8];
-        reader.read(&mut s);
+        xof.squeeze(&mut s);
         let h = u64::from_le_bytes(s);
         let mut j = [0u8; 1];
         for i in 256 - P::TAU..256 {
-            reader.read(&mut j);
+            xof.squeeze(&mut j);
             while usize::from(j[0]) > i {
-                reader.read(&mut j);
+                xof.squeeze(&mut j);
             }
             let sign = 1 - 2 * ((h >> (i + P::TAU - 256)) & 1) as i32;
             let mut swapped = 0;
@@ -1780,11 +1779,10 @@ where
         let mut xof = G::new();
         xof.update(rho);
         xof.update(&[s, r]);
-        let mut reader = xof.finalize_xof();
         let mut j = 0;
         while j < 256 {
             let mut block = [[0u8; 3]; 56];
-            reader.read(block.as_flattened_mut());
+            xof.squeeze(block.as_flattened_mut());
             for &[b0, b1, b2] in &block {
                 if j < 256
                     && let Some(z) = Self::coeff_from_three_bytes(b0, b1, b2)
@@ -1801,11 +1799,10 @@ where
         let mut xof = H::new();
         xof.update(rho);
         xof.update(&r.to_le_bytes());
-        let mut reader = xof.finalize_xof();
         let mut j = 0;
         while j < 256 {
             let mut block = Wiped::new([0u8; 136]);
-            reader.read(block.as_mut());
+            xof.squeeze(block.as_mut());
             let coefficients = block
                 .iter()
                 .flat_map(|&z| {

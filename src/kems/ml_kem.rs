@@ -4,7 +4,7 @@ use {
     crate::{
         Error,
         constant_time::{Choice, Choices},
-        hashes::{Hasher, Sha3_256, Sha3_512, Shake128, Shake256, Xof, XofReader},
+        hashes::{Hasher, Sha3_256, Sha3_512, Shake128, Shake256, Xof},
         memory::{Wiped, constant_time_eq, wipe},
         traits::{ByteArray, CryptoRng, Kem, Sealed},
     },
@@ -997,12 +997,11 @@ where
         let mut xof = X::new();
         xof.update(rho);
         xof.update(&[j, i]);
-        let mut reader = xof.finalize_xof();
         let mut a = [0i16; 256];
         let mut j = 0;
         while j < 256 {
             let mut block = [[0u8; 3]; 56];
-            reader.read(block.as_flattened_mut());
+            xof.squeeze(block.as_flattened_mut());
             for c in block {
                 let d1 = i16::from(c[0]) + 256 * i16::from(c[1] % 16);
                 let d2 = i16::from(c[1] / 16) + 16 * i16::from(c[2]);

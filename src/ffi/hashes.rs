@@ -4,7 +4,7 @@ use {
         hashes::{
             Blake2b160, Blake2b256, Blake2b384, Blake2b512, Blake2s128, Blake2s160, Blake2s224,
             Blake2s256, Sha3_224, Sha3_256, Sha3_384, Sha3_512, Sha256, Sha384, Sha512, Shake128,
-            Shake128Reader, Shake256, Shake256Reader,
+            Shake256,
         },
         memory::Wipe,
     },
@@ -209,7 +209,7 @@ const _: () = assert!(
         && align_of::<Blake2s256>() <= align_of::<StedyBlake2s256State>()
 );
 
-const STEDY_SHAKE128_STATE_WORDS: usize = 47;
+const STEDY_SHAKE128_STATE_WORDS: usize = 48;
 
 #[repr(C)]
 pub struct StedyShake128State {
@@ -221,19 +221,7 @@ const _: () = assert!(
         && align_of::<Shake128>() <= align_of::<StedyShake128State>()
 );
 
-const STEDY_SHAKE128_READER_STATE_WORDS: usize = 48;
-
-#[repr(C)]
-pub struct StedyShake128ReaderState {
-    opaque: [u64; STEDY_SHAKE128_READER_STATE_WORDS],
-}
-
-const _: () = assert!(
-    size_of::<Shake128Reader>() <= size_of::<StedyShake128ReaderState>()
-        && align_of::<Shake128Reader>() <= align_of::<StedyShake128ReaderState>()
-);
-
-const STEDY_SHAKE256_STATE_WORDS: usize = 43;
+const STEDY_SHAKE256_STATE_WORDS: usize = 44;
 
 #[repr(C)]
 pub struct StedyShake256State {
@@ -243,18 +231,6 @@ pub struct StedyShake256State {
 const _: () = assert!(
     size_of::<Shake256>() <= size_of::<StedyShake256State>()
         && align_of::<Shake256>() <= align_of::<StedyShake256State>()
-);
-
-const STEDY_SHAKE256_READER_STATE_WORDS: usize = 44;
-
-#[repr(C)]
-pub struct StedyShake256ReaderState {
-    opaque: [u64; STEDY_SHAKE256_READER_STATE_WORDS],
-}
-
-const _: () = assert!(
-    size_of::<Shake256Reader>() <= size_of::<StedyShake256ReaderState>()
-        && align_of::<Shake256Reader>() <= align_of::<StedyShake256ReaderState>()
 );
 
 #[unsafe(no_mangle)]
@@ -1327,23 +1303,11 @@ pub unsafe extern "C" fn stedy_shake128_finalize(
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn stedy_shake128_finalize_xof(
+pub unsafe extern "C" fn stedy_shake128_squeeze(
     state: *mut StedyShake128State,
-    reader: *mut StedyShake128ReaderState,
-) -> c_int {
-    reader
-        .cast::<Shake128Reader>()
-        .write((*state.cast::<Shake128>()).finalize_xof());
-    0
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn stedy_shake128_read(
-    reader: *mut StedyShake128ReaderState,
     output: *mut u8,
     output_size: usize,
 ) -> c_int {
-    let reader = &mut *reader.cast::<Shake128Reader>();
     let output = if output_size == 0 {
         &mut []
     } else if output.is_null() {
@@ -1351,7 +1315,7 @@ pub unsafe extern "C" fn stedy_shake128_read(
     } else {
         slice::from_raw_parts_mut(output, output_size)
     };
-    reader.read(output);
+    (*state.cast::<Shake128>()).squeeze(output);
     0
 }
 
@@ -1422,23 +1386,11 @@ pub unsafe extern "C" fn stedy_shake256_finalize(
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn stedy_shake256_finalize_xof(
+pub unsafe extern "C" fn stedy_shake256_squeeze(
     state: *mut StedyShake256State,
-    reader: *mut StedyShake256ReaderState,
-) -> c_int {
-    reader
-        .cast::<Shake256Reader>()
-        .write((*state.cast::<Shake256>()).finalize_xof());
-    0
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn stedy_shake256_read(
-    reader: *mut StedyShake256ReaderState,
     output: *mut u8,
     output_size: usize,
 ) -> c_int {
-    let reader = &mut *reader.cast::<Shake256Reader>();
     let output = if output_size == 0 {
         &mut []
     } else if output.is_null() {
@@ -1446,7 +1398,7 @@ pub unsafe extern "C" fn stedy_shake256_read(
     } else {
         slice::from_raw_parts_mut(output, output_size)
     };
-    reader.read(output);
+    (*state.cast::<Shake256>()).squeeze(output);
     0
 }
 

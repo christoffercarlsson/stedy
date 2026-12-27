@@ -22,7 +22,7 @@ const _: () = assert!(
         && align_of::<Ed25519ph>() <= align_of::<StedyEd25519phState>()
 );
 
-const STEDY_ED448PH_STATE_WORDS: usize = 43;
+const STEDY_ED448PH_STATE_WORDS: usize = 44;
 
 #[repr(C)]
 pub struct StedyEd448phState {

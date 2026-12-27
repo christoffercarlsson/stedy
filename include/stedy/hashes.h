@@ -311,10 +311,6 @@ typedef struct stedy_shake128_state {
   uint64_t opaque[STEDY_SHAKE128_STATE_WORDS];
 } stedy_shake128_state;
 
-typedef struct stedy_shake128_reader_state {
-  uint64_t opaque[STEDY_SHAKE128_READER_STATE_WORDS];
-} stedy_shake128_reader_state;
-
 int stedy_shake128(const uint8_t *message, size_t message_size, uint8_t *output,
                    size_t output_size);
 
@@ -326,19 +322,12 @@ int stedy_shake128_update(stedy_shake128_state *state, const uint8_t *message,
 int stedy_shake128_finalize(stedy_shake128_state *state, uint8_t *output,
                             size_t output_size);
 
-int stedy_shake128_finalize_xof(stedy_shake128_state *state,
-                                stedy_shake128_reader_state *reader);
-
-int stedy_shake128_read(stedy_shake128_reader_state *reader, uint8_t *output,
-                        size_t output_size);
+int stedy_shake128_squeeze(stedy_shake128_state *state, uint8_t *output,
+                           size_t output_size);
 
 typedef struct stedy_shake256_state {
   uint64_t opaque[STEDY_SHAKE256_STATE_WORDS];
 } stedy_shake256_state;
-
-typedef struct stedy_shake256_reader_state {
-  uint64_t opaque[STEDY_SHAKE256_READER_STATE_WORDS];
-} stedy_shake256_reader_state;
 
 int stedy_shake256(const uint8_t *message, size_t message_size, uint8_t *output,
                    size_t output_size);
@@ -351,11 +340,8 @@ int stedy_shake256_update(stedy_shake256_state *state, const uint8_t *message,
 int stedy_shake256_finalize(stedy_shake256_state *state, uint8_t *output,
                             size_t output_size);
 
-int stedy_shake256_finalize_xof(stedy_shake256_state *state,
-                                stedy_shake256_reader_state *reader);
-
-int stedy_shake256_read(stedy_shake256_reader_state *reader, uint8_t *output,
-                        size_t output_size);
+int stedy_shake256_squeeze(stedy_shake256_state *state, uint8_t *output,
+                           size_t output_size);
 
 #ifdef STEDY_HAZMAT
 
