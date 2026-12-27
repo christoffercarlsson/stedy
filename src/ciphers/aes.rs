@@ -43,6 +43,8 @@ pub struct AesCtr<const KEY_SIZE: usize> {
 impl<const KEY_SIZE: usize> Drop for AesCtr<KEY_SIZE> {
     fn drop(&mut self) {
         self.round_keys.wipe();
+        self.nonce.wipe();
+        self.counter.wipe();
         self.keystream.wipe();
     }
 }
@@ -54,9 +56,9 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
 
     #[cfg(any(test, feature = "hazmat"))]
     pub fn new(key: &[u8; KEY_SIZE], nonce: &[u8; 12]) -> Self {
-        let mut round_keys = Wiped::new([[0u8; 16]; 15]);
-        Self::expand_key(key, &mut round_keys);
-        Self::with_round_keys(&round_keys, nonce)
+        let mut cipher = Self::with_round_keys(&[[0u8; 16]; 15], nonce);
+        Self::expand_key(key, &mut cipher.round_keys);
+        core::mem::replace(&mut cipher, Self::with_round_keys(&[[0u8; 16]; 15], nonce))
     }
 
     pub fn apply_keystream(&mut self, mut data: &mut [u8]) -> Result<(), Error> {
@@ -128,8 +130,8 @@ macro_rules! impl_seekable_stream_cipher {
 
             type Seed = [u8; Self::SEED_SIZE];
 
-            fn seed(seed: &Self::Seed) -> Self {
-                Self::seed(seed)
+            fn unseeded() -> Self {
+                Self::with_round_keys(&[[0u8; 16]; 15], &[0u8; 12])
             }
 
             fn reseed(&mut self, seed: &Self::Seed) {
@@ -184,24 +186,6 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
             keystream: [0u8; 128],
             offset: 128,
             blocks: u64::from(u32::MAX),
-        }
-    }
-
-    #[inline(never)]
-    fn seed(seed: &[u8]) -> Self {
-        let (key, remaining) = seed.split_at(KEY_SIZE);
-        let (nonce, counter) = remaining.split_at(12);
-        let key = <&[u8; KEY_SIZE]>::try_from(key).expect("AES key fits within the seed");
-        let counter = <&[u8; 4]>::try_from(counter).expect("AES counter fits within the seed");
-        let mut round_keys = Wiped::new([[0u8; 16]; 15]);
-        Self::expand_key(key, &mut round_keys);
-        Self {
-            round_keys: *round_keys,
-            nonce: <[u8; 12]>::try_from(nonce).expect("AES nonce fits within the seed"),
-            counter: u32::from_be_bytes(*counter),
-            keystream: [0u8; 128],
-            offset: 128,
-            blocks: u64::MAX,
         }
     }
 

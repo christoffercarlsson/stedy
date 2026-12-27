@@ -109,7 +109,10 @@ pub unsafe extern "C" fn stedy_hmac_sha256_init(
     } else {
         slice::from_raw_parts(key, key_size)
     };
-    state.cast::<Hmac<Sha256>>().write(Hmac::new(key));
+    let value = Hmac::new(key);
+    state
+        .cast::<Hmac<Sha256>>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -165,7 +168,10 @@ pub unsafe extern "C" fn stedy_hmac_sha384_init(
     } else {
         slice::from_raw_parts(key, key_size)
     };
-    state.cast::<Hmac<Sha384>>().write(Hmac::new(key));
+    let value = Hmac::new(key);
+    state
+        .cast::<Hmac<Sha384>>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -221,7 +227,10 @@ pub unsafe extern "C" fn stedy_hmac_sha512_init(
     } else {
         slice::from_raw_parts(key, key_size)
     };
-    state.cast::<Hmac<Sha512>>().write(Hmac::new(key));
+    let value = Hmac::new(key);
+    state
+        .cast::<Hmac<Sha512>>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -277,7 +286,10 @@ pub unsafe extern "C" fn stedy_hmac_sha3_224_init(
     } else {
         slice::from_raw_parts(key, key_size)
     };
-    state.cast::<Hmac<Sha3_224>>().write(Hmac::new(key));
+    let value = Hmac::new(key);
+    state
+        .cast::<Hmac<Sha3_224>>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -333,7 +345,10 @@ pub unsafe extern "C" fn stedy_hmac_sha3_256_init(
     } else {
         slice::from_raw_parts(key, key_size)
     };
-    state.cast::<Hmac<Sha3_256>>().write(Hmac::new(key));
+    let value = Hmac::new(key);
+    state
+        .cast::<Hmac<Sha3_256>>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -389,7 +404,10 @@ pub unsafe extern "C" fn stedy_hmac_sha3_384_init(
     } else {
         slice::from_raw_parts(key, key_size)
     };
-    state.cast::<Hmac<Sha3_384>>().write(Hmac::new(key));
+    let value = Hmac::new(key);
+    state
+        .cast::<Hmac<Sha3_384>>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -445,7 +463,10 @@ pub unsafe extern "C" fn stedy_hmac_sha3_512_init(
     } else {
         slice::from_raw_parts(key, key_size)
     };
-    state.cast::<Hmac<Sha3_512>>().write(Hmac::new(key));
+    let value = Hmac::new(key);
+    state
+        .cast::<Hmac<Sha3_512>>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -517,7 +538,10 @@ pub unsafe extern "C" fn stedy_hmac_sha1_init(
     } else {
         slice::from_raw_parts(key, key_size)
     };
-    state.cast::<Hmac<Sha1>>().write(Hmac::new(key));
+    let value = Hmac::new(key);
+    state
+        .cast::<Hmac<Sha1>>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 

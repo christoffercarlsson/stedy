@@ -25,7 +25,7 @@ pub trait SeedableStreamCipher: StreamCipher {
 
     type Seed: ByteArray;
 
-    fn seed(seed: &Self::Seed) -> Self;
+    fn unseeded() -> Self;
 
     fn reseed(&mut self, seed: &Self::Seed);
 }

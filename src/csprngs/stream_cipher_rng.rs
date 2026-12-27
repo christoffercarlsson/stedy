@@ -62,13 +62,20 @@ where
 {
     const REKEY_INTERVAL: usize = 1 << 16;
 
+    #[inline(never)]
     fn from_seed(seed: &[u8]) -> Self {
         let mut hasher = H::new();
         hasher.update(seed);
         let mut seed = Wiped::new(C::Seed::new());
         hasher.finalize_into(&mut seed);
+        let mut rng = Self::unseeded();
+        rng.cipher.reseed(&seed);
+        core::mem::replace(&mut rng, Self::unseeded())
+    }
+
+    fn unseeded() -> Self {
         Self {
-            cipher: C::seed(&seed),
+            cipher: C::unseeded(),
             _marker: PhantomData::<H>,
         }
     }

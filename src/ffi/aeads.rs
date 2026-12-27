@@ -29,9 +29,10 @@ pub unsafe extern "C" fn stedy_chacha20poly1305_init(
     key: *const u8,
 ) -> c_int {
     let key = &*key.cast::<[u8; 32]>();
+    let value = ChaCha20Poly1305::new(key);
     state
         .cast::<ChaCha20Poly1305>()
-        .write(ChaCha20Poly1305::new(key));
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -129,9 +130,10 @@ pub unsafe extern "C" fn stedy_xchacha20poly1305_init(
     key: *const u8,
 ) -> c_int {
     let key = &*key.cast::<[u8; 32]>();
+    let value = XChaCha20Poly1305::new(key);
     state
         .cast::<XChaCha20Poly1305>()
-        .write(XChaCha20Poly1305::new(key));
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -239,9 +241,10 @@ pub unsafe extern "C" fn stedy_xsalsa20poly1305_init(
     key: *const u8,
 ) -> c_int {
     let key = &*key.cast::<[u8; 32]>();
+    let value = XSalsa20Poly1305::new(key);
     state
         .cast::<XSalsa20Poly1305>()
-        .write(XSalsa20Poly1305::new(key));
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -341,7 +344,10 @@ pub unsafe extern "C" fn stedy_aes128_gcm_init(
     key: *const u8,
 ) -> c_int {
     let key = &*key.cast::<[u8; 16]>();
-    state.cast::<Aes128Gcm>().write(Aes128Gcm::new(key));
+    let value = Aes128Gcm::new(key);
+    state
+        .cast::<Aes128Gcm>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -453,7 +459,10 @@ pub unsafe extern "C" fn stedy_aes256_gcm_init(
     key: *const u8,
 ) -> c_int {
     let key = &*key.cast::<[u8; 32]>();
-    state.cast::<Aes256Gcm>().write(Aes256Gcm::new(key));
+    let value = Aes256Gcm::new(key);
+    state
+        .cast::<Aes256Gcm>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 

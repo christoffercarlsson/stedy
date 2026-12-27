@@ -147,7 +147,14 @@ impl<const N: usize> Blake2b<N> {
         };
         hasher.core.absorb_key(key, N);
         hasher.key[..key.len()].copy_from_slice(key);
-        hasher
+        core::mem::replace(
+            &mut hasher,
+            Self {
+                core: Blake2bCore::new(),
+                key: [0u8; Blake2bCore::MAX_KEY_SIZE],
+                key_size: 0,
+            },
+        )
     }
 }
 

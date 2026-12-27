@@ -120,17 +120,8 @@ impl SeedableStreamCipher for ChaCha20 {
 
     type Seed = [u8; Self::SEED_SIZE];
 
-    #[inline(never)]
-    fn seed(seed: &Self::Seed) -> Self {
-        let mut state = Wiped::new([0u32; 16]);
-        state[..4].copy_from_slice(&Self::SIGMA);
-        Self::load(seed, &mut state);
-        Self {
-            state: *state,
-            keystream: [0u8; 64],
-            offset: 64,
-            blocks: u64::MAX,
-        }
+    fn unseeded() -> Self {
+        Self::init(&[0u32; 8], &[0u32; 3])
     }
 
     fn reseed(&mut self, seed: &Self::Seed) {

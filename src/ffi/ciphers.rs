@@ -29,7 +29,10 @@ pub unsafe extern "C" fn stedy_chacha20_init(
 ) -> c_int {
     let key = &*key.cast::<[u8; 32]>();
     let nonce = &*nonce.cast::<[u8; 12]>();
-    state.cast::<ChaCha20>().write(ChaCha20::new(key, nonce));
+    let value = ChaCha20::new(key, nonce);
+    state
+        .cast::<ChaCha20>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -80,7 +83,10 @@ pub unsafe extern "C" fn stedy_xchacha20_init(
 ) -> c_int {
     let key = &*key.cast::<[u8; 32]>();
     let nonce = &*nonce.cast::<[u8; 24]>();
-    state.cast::<XChaCha20>().write(XChaCha20::new(key, nonce));
+    let value = XChaCha20::new(key, nonce);
+    state
+        .cast::<XChaCha20>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -131,7 +137,10 @@ pub unsafe extern "C" fn stedy_salsa20_init(
 ) -> c_int {
     let key = &*key.cast::<[u8; 32]>();
     let nonce = &*nonce.cast::<[u8; 8]>();
-    state.cast::<Salsa20>().write(Salsa20::new(key, nonce));
+    let value = Salsa20::new(key, nonce);
+    state
+        .cast::<Salsa20>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -179,7 +188,10 @@ pub unsafe extern "C" fn stedy_xsalsa20_init(
 ) -> c_int {
     let key = &*key.cast::<[u8; 32]>();
     let nonce = &*nonce.cast::<[u8; 24]>();
-    state.cast::<XSalsa20>().write(XSalsa20::new(key, nonce));
+    let value = XSalsa20::new(key, nonce);
+    state
+        .cast::<XSalsa20>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -240,7 +252,10 @@ pub unsafe extern "C" fn stedy_aes128_ctr_init(
 ) -> c_int {
     let key = &*key.cast::<[u8; 16]>();
     let nonce = &*nonce.cast::<[u8; 12]>();
-    state.cast::<Aes128Ctr>().write(Aes128Ctr::new(key, nonce));
+    let value = Aes128Ctr::new(key, nonce);
+    state
+        .cast::<Aes128Ctr>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -303,7 +318,10 @@ pub unsafe extern "C" fn stedy_aes256_ctr_init(
 ) -> c_int {
     let key = &*key.cast::<[u8; 32]>();
     let nonce = &*nonce.cast::<[u8; 12]>();
-    state.cast::<Aes256Ctr>().write(Aes256Ctr::new(key, nonce));
+    let value = Aes256Ctr::new(key, nonce);
+    state
+        .cast::<Aes256Ctr>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 

@@ -92,7 +92,10 @@ const _: () = assert!(
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn stedy_csprng_from(seed: *const u8, csprng: *mut StedyCsprng) -> c_int {
     let seed = &*seed.cast::<[u8; 96]>();
-    csprng.cast::<ChaCha20Rng>().write(ChaCha20Rng::from(seed));
+    let value = ChaCha20Rng::from(seed);
+    csprng
+        .cast::<ChaCha20Rng>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -146,9 +149,10 @@ pub unsafe extern "C" fn stedy_aes128_ctr_csprng_from(
     csprng: *mut StedyAes128CtrCsprng,
 ) -> c_int {
     let seed = &*seed.cast::<[u8; 64]>();
+    let value = Aes128CtrRng::from(seed);
     csprng
         .cast::<Aes128CtrRng>()
-        .write(Aes128CtrRng::from(seed));
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -211,9 +215,10 @@ pub unsafe extern "C" fn stedy_aes256_ctr_csprng_from(
     csprng: *mut StedyAes256CtrCsprng,
 ) -> c_int {
     let seed = &*seed.cast::<[u8; 96]>();
+    let value = Aes256CtrRng::from(seed);
     csprng
         .cast::<Aes256CtrRng>()
-        .write(Aes256CtrRng::from(seed));
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -275,9 +280,10 @@ pub unsafe extern "C" fn stedy_hmac_drbg_sha256_from(
     csprng: *mut StedyHmacDrbgSha256,
 ) -> c_int {
     let seed = &*seed.cast::<[u8; 32]>();
+    let value = HmacDrbg::<Sha256>::from(seed);
     csprng
         .cast::<HmacDrbg<Sha256>>()
-        .write(HmacDrbg::<Sha256>::from(seed));
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -309,9 +315,10 @@ pub unsafe extern "C" fn stedy_hmac_drbg_sha256_instantiate(
         (*csprng).opaque.wipe();
         return Error::Misuse.code();
     }
+    let value = HmacDrbg::<Sha256>::new(entropy, nonce);
     csprng
         .cast::<HmacDrbg<Sha256>>()
-        .write(HmacDrbg::<Sha256>::new(entropy, nonce));
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -370,9 +377,10 @@ pub unsafe extern "C" fn stedy_hmac_drbg_sha384_from(
     csprng: *mut StedyHmacDrbgSha384,
 ) -> c_int {
     let seed = &*seed.cast::<[u8; 48]>();
+    let value = HmacDrbg::<Sha384>::from(seed);
     csprng
         .cast::<HmacDrbg<Sha384>>()
-        .write(HmacDrbg::<Sha384>::from(seed));
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -404,9 +412,10 @@ pub unsafe extern "C" fn stedy_hmac_drbg_sha384_instantiate(
         (*csprng).opaque.wipe();
         return Error::Misuse.code();
     }
+    let value = HmacDrbg::<Sha384>::new(entropy, nonce);
     csprng
         .cast::<HmacDrbg<Sha384>>()
-        .write(HmacDrbg::<Sha384>::new(entropy, nonce));
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -465,9 +474,10 @@ pub unsafe extern "C" fn stedy_hmac_drbg_sha512_from(
     csprng: *mut StedyHmacDrbgSha512,
 ) -> c_int {
     let seed = &*seed.cast::<[u8; 64]>();
+    let value = HmacDrbg::<Sha512>::from(seed);
     csprng
         .cast::<HmacDrbg<Sha512>>()
-        .write(HmacDrbg::<Sha512>::from(seed));
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -499,9 +509,10 @@ pub unsafe extern "C" fn stedy_hmac_drbg_sha512_instantiate(
         (*csprng).opaque.wipe();
         return Error::Misuse.code();
     }
+    let value = HmacDrbg::<Sha512>::new(entropy, nonce);
     csprng
         .cast::<HmacDrbg<Sha512>>()
-        .write(HmacDrbg::<Sha512>::new(entropy, nonce));
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 

@@ -40,7 +40,13 @@ where
         };
         C::schedule(key, &mut aead.schedule);
         M::key(&aead.schedule, &mut aead.key);
-        aead
+        core::mem::replace(
+            &mut aead,
+            Self {
+                schedule: C::Schedule::default(),
+                key: M::Key::default(),
+            },
+        )
     }
 
     pub fn encrypt(

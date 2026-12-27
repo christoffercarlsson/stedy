@@ -30,6 +30,24 @@ where
                 "the digest fits within a block"
             );
         }
+        let mut mac = Self {
+            state: H::new(),
+            inner: H::new(),
+            outer: H::new(),
+        };
+        mac.set_key(key);
+        core::mem::replace(
+            &mut mac,
+            Self {
+                state: H::new(),
+                inner: H::new(),
+                outer: H::new(),
+            },
+        )
+    }
+
+    #[inline(never)]
+    fn set_key(&mut self, key: &[u8]) {
         let mut k = Wiped::new(H::Block::new());
         if key.len() > H::BLOCK_SIZE {
             let mut hasher = H::new();
@@ -46,15 +64,9 @@ where
         outer_key.as_mut().fill(92);
         xor(inner_key.as_mut(), k.as_ref());
         xor(outer_key.as_mut(), k.as_ref());
-        let mut mac = Self {
-            state: H::new(),
-            inner: H::new(),
-            outer: H::new(),
-        };
-        mac.inner.update(inner_key.as_ref());
-        mac.outer.update(outer_key.as_ref());
-        mac.state.clone_from(&mac.inner);
-        mac
+        self.inner.update(inner_key.as_ref());
+        self.outer.update(outer_key.as_ref());
+        self.state.clone_from(&self.inner);
     }
 
     pub fn update(&mut self, message: &[u8]) {

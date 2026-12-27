@@ -648,7 +648,10 @@ pub unsafe extern "C" fn stedy_blake2b160_init(
         (*state).opaque.wipe();
         return Error::InvalidKey.code();
     }
-    state.cast::<Blake2b160>().write(Blake2b160::from_key(key));
+    let value = Blake2b160::from_key(key);
+    state
+        .cast::<Blake2b160>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -726,7 +729,10 @@ pub unsafe extern "C" fn stedy_blake2b256_init(
         (*state).opaque.wipe();
         return Error::InvalidKey.code();
     }
-    state.cast::<Blake2b256>().write(Blake2b256::from_key(key));
+    let value = Blake2b256::from_key(key);
+    state
+        .cast::<Blake2b256>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -804,7 +810,10 @@ pub unsafe extern "C" fn stedy_blake2b384_init(
         (*state).opaque.wipe();
         return Error::InvalidKey.code();
     }
-    state.cast::<Blake2b384>().write(Blake2b384::from_key(key));
+    let value = Blake2b384::from_key(key);
+    state
+        .cast::<Blake2b384>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -882,7 +891,10 @@ pub unsafe extern "C" fn stedy_blake2b512_init(
         (*state).opaque.wipe();
         return Error::InvalidKey.code();
     }
-    state.cast::<Blake2b512>().write(Blake2b512::from_key(key));
+    let value = Blake2b512::from_key(key);
+    state
+        .cast::<Blake2b512>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -960,7 +972,10 @@ pub unsafe extern "C" fn stedy_blake2s128_init(
         (*state).opaque.wipe();
         return Error::InvalidKey.code();
     }
-    state.cast::<Blake2s128>().write(Blake2s128::from_key(key));
+    let value = Blake2s128::from_key(key);
+    state
+        .cast::<Blake2s128>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -1038,7 +1053,10 @@ pub unsafe extern "C" fn stedy_blake2s160_init(
         (*state).opaque.wipe();
         return Error::InvalidKey.code();
     }
-    state.cast::<Blake2s160>().write(Blake2s160::from_key(key));
+    let value = Blake2s160::from_key(key);
+    state
+        .cast::<Blake2s160>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -1116,7 +1134,10 @@ pub unsafe extern "C" fn stedy_blake2s224_init(
         (*state).opaque.wipe();
         return Error::InvalidKey.code();
     }
-    state.cast::<Blake2s224>().write(Blake2s224::from_key(key));
+    let value = Blake2s224::from_key(key);
+    state
+        .cast::<Blake2s224>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
@@ -1194,7 +1215,10 @@ pub unsafe extern "C" fn stedy_blake2s256_init(
         (*state).opaque.wipe();
         return Error::InvalidKey.code();
     }
-    state.cast::<Blake2s256>().write(Blake2s256::from_key(key));
+    let value = Blake2s256::from_key(key);
+    state
+        .cast::<Blake2s256>()
+        .copy_from_nonoverlapping(&raw const value, 1);
     0
 }
 
