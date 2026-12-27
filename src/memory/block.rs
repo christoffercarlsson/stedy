@@ -1,9 +1,22 @@
 use crate::memory::Wipe;
 
-#[derive(Clone)]
 pub struct Block<const BLOCK_SIZE: usize> {
     buffer: [u8; BLOCK_SIZE],
     buffer_size: u32,
+}
+
+impl<const BLOCK_SIZE: usize> Clone for Block<BLOCK_SIZE> {
+    fn clone(&self) -> Self {
+        Self {
+            buffer: self.buffer,
+            buffer_size: self.buffer_size,
+        }
+    }
+
+    fn clone_from(&mut self, source: &Self) {
+        self.buffer = source.buffer;
+        self.buffer_size = source.buffer_size;
+    }
 }
 
 impl<const BLOCK_SIZE: usize> Drop for Block<BLOCK_SIZE> {

@@ -22,11 +22,26 @@ use crate::{
 )]
 mod backend;
 
-#[derive(Clone)]
 pub(super) struct Sha512Core {
     h: [u64; 8],
     block: Block<128>,
     total_size: u64,
+}
+
+impl Clone for Sha512Core {
+    fn clone(&self) -> Self {
+        Self {
+            h: self.h,
+            block: self.block.clone(),
+            total_size: self.total_size,
+        }
+    }
+
+    fn clone_from(&mut self, source: &Self) {
+        self.h = source.h;
+        self.block.clone_from(&source.block);
+        self.total_size = source.total_size;
+    }
 }
 
 impl Drop for Sha512Core {
@@ -162,8 +177,17 @@ impl Sha512Core {
     }
 }
 
-#[derive(Clone)]
 pub struct Sha512(Sha512Core);
+
+impl Clone for Sha512 {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+
+    fn clone_from(&mut self, source: &Self) {
+        self.0.clone_from(&source.0);
+    }
+}
 
 impl Sha512 {
     #[must_use]

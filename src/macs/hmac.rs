@@ -11,6 +11,7 @@ pub struct Hmac<H>
 where
     H: Hasher,
 {
+    state: H,
     inner: H,
     outer: H,
 }
@@ -19,6 +20,7 @@ impl<H> Hmac<H>
 where
     H: Hasher,
 {
+    #[inline(never)]
     #[must_use]
     pub fn new(key: &[u8]) -> Self {
         const {
@@ -45,23 +47,27 @@ where
         xor(inner_key.as_mut(), k.as_ref());
         xor(outer_key.as_mut(), k.as_ref());
         let mut mac = Self {
+            state: H::new(),
             inner: H::new(),
             outer: H::new(),
         };
         mac.inner.update(inner_key.as_ref());
         mac.outer.update(outer_key.as_ref());
+        mac.state.clone_from(&mac.inner);
         mac
     }
 
     pub fn update(&mut self, message: &[u8]) {
-        self.inner.update(message);
+        self.state.update(message);
     }
 
     pub fn finalize_into(&mut self, code: &mut H::Output) {
         let mut digest = Wiped::new(H::Output::new());
-        self.inner.finalize_into(&mut digest);
-        self.outer.update(digest.as_ref());
-        self.outer.finalize_into(code);
+        self.state.finalize_into(&mut digest);
+        self.state.clone_from(&self.outer);
+        self.state.update(digest.as_ref());
+        self.state.finalize_into(code);
+        self.state.clone_from(&self.inner);
     }
 
     pub fn verify(&mut self, code: &H::Output) -> Result<(), Error> {
@@ -136,19 +142,19 @@ mod tests {
     // https://datatracker.ietf.org/doc/html/rfc2202#section-3
 
     #[test]
-    fn test_hmac_resets_to_unkeyed_after_finalize() {
-        let mut expected = [0u8; 32];
-        Sha256::digest(b"abc", &mut expected);
-        let inner = expected;
-        Sha256::digest(&inner, &mut expected);
-        let mut mac = Hmac::<Sha256>::new(&[7u8; 32]);
-        mac.update(b"abc");
+    fn test_hmac_resets_to_keyed_after_finalize() {
+        let key = [7u8; 32];
+        let expected = calculate_code::<Sha256>(&key, b"second");
+        let mut mac = Hmac::<Sha256>::new(&key);
+        mac.update(b"first");
         let mut code = [0u8; 32];
         mac.finalize_into(&mut code);
         assert_ne!(code, expected);
-        mac.update(b"abc");
+        mac.update(b"second");
         mac.finalize_into(&mut code);
         assert_eq!(code, expected);
+        mac.update(b"second");
+        mac.verify(&expected).unwrap();
     }
 
     #[cfg(feature = "hazmat")]

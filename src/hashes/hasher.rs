@@ -1,6 +1,6 @@
 use crate::traits::ByteArray;
 
-pub trait Hasher: Sized {
+pub trait Hasher: Clone + Sized {
     const BLOCK_SIZE: usize;
     const OUTPUT_SIZE: usize;
 

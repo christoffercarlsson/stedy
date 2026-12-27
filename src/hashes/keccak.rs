@@ -38,6 +38,11 @@ where
             _marker: PhantomData,
         }
     }
+
+    fn clone_from(&mut self, source: &Self) {
+        self.lanes = source.lanes;
+        self.block.clone_from(&source.block);
+    }
 }
 
 impl<const RATE: usize, P> Sponge<RATE, P>

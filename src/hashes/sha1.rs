@@ -4,11 +4,26 @@ use crate::{
     traits::{HashFunction, Sealed},
 };
 
-#[derive(Clone)]
 pub struct Sha1 {
     h: [u32; 5],
     block: Block<64>,
     total_size: u64,
+}
+
+impl Clone for Sha1 {
+    fn clone(&self) -> Self {
+        Self {
+            h: self.h,
+            block: self.block.clone(),
+            total_size: self.total_size,
+        }
+    }
+
+    fn clone_from(&mut self, source: &Self) {
+        self.h = source.h;
+        self.block.clone_from(&source.block);
+        self.total_size = source.total_size;
+    }
 }
 
 impl Drop for Sha1 {

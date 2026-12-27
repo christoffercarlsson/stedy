@@ -3,7 +3,6 @@ use {
         Error,
         hashes::{Sha3_224, Sha3_256, Sha3_384, Sha3_512, Sha256, Sha384, Sha512},
         macs::Hmac,
-        memory::Wipe,
     },
     core::{ffi::c_int, slice},
 };
@@ -11,7 +10,7 @@ use {
 #[cfg(feature = "hazmat")]
 use crate::hashes::Sha1;
 
-const STEDY_HMAC_SHA256_STATE_WORDS: usize = 28;
+const STEDY_HMAC_SHA256_STATE_WORDS: usize = 42;
 
 #[repr(C)]
 pub struct StedyHmacSha256State {
@@ -23,7 +22,7 @@ const _: () = assert!(
         && align_of::<Hmac<Sha256>>() <= align_of::<StedyHmacSha256State>()
 );
 
-const STEDY_HMAC_SHA384_STATE_WORDS: usize = 52;
+const STEDY_HMAC_SHA384_STATE_WORDS: usize = 78;
 
 #[repr(C)]
 pub struct StedyHmacSha384State {
@@ -35,7 +34,7 @@ const _: () = assert!(
         && align_of::<Hmac<Sha384>>() <= align_of::<StedyHmacSha384State>()
 );
 
-const STEDY_HMAC_SHA512_STATE_WORDS: usize = 52;
+const STEDY_HMAC_SHA512_STATE_WORDS: usize = 78;
 
 #[repr(C)]
 pub struct StedyHmacSha512State {
@@ -47,7 +46,7 @@ const _: () = assert!(
         && align_of::<Hmac<Sha512>>() <= align_of::<StedyHmacSha512State>()
 );
 
-const STEDY_HMAC_SHA3_224_STATE_WORDS: usize = 88;
+const STEDY_HMAC_SHA3_224_STATE_WORDS: usize = 132;
 
 #[repr(C)]
 pub struct StedyHmacSha3224State {
@@ -59,7 +58,7 @@ const _: () = assert!(
         && align_of::<Hmac<Sha3_224>>() <= align_of::<StedyHmacSha3224State>()
 );
 
-const STEDY_HMAC_SHA3_256_STATE_WORDS: usize = 86;
+const STEDY_HMAC_SHA3_256_STATE_WORDS: usize = 129;
 
 #[repr(C)]
 pub struct StedyHmacSha3256State {
@@ -71,7 +70,7 @@ const _: () = assert!(
         && align_of::<Hmac<Sha3_256>>() <= align_of::<StedyHmacSha3256State>()
 );
 
-const STEDY_HMAC_SHA3_384_STATE_WORDS: usize = 78;
+const STEDY_HMAC_SHA3_384_STATE_WORDS: usize = 117;
 
 #[repr(C)]
 pub struct StedyHmacSha3384State {
@@ -83,7 +82,7 @@ const _: () = assert!(
         && align_of::<Hmac<Sha3_384>>() <= align_of::<StedyHmacSha3384State>()
 );
 
-const STEDY_HMAC_SHA3_512_STATE_WORDS: usize = 70;
+const STEDY_HMAC_SHA3_512_STATE_WORDS: usize = 105;
 
 #[repr(C)]
 pub struct StedyHmacSha3512State {
@@ -137,7 +136,6 @@ pub unsafe extern "C" fn stedy_hmac_sha256_finalize(
 ) -> c_int {
     let code = &mut *code.cast::<[u8; 32]>();
     (*state.cast::<Hmac<Sha256>>()).finalize_into(code);
-    (*state).opaque.wipe();
     0
 }
 
@@ -148,7 +146,6 @@ pub unsafe extern "C" fn stedy_hmac_sha256_verify(
 ) -> c_int {
     let code = &*code.cast::<[u8; 32]>();
     let result = (*state.cast::<Hmac<Sha256>>()).verify(code);
-    (*state).opaque.wipe();
     Error::status(result)
 }
 
@@ -194,7 +191,6 @@ pub unsafe extern "C" fn stedy_hmac_sha384_finalize(
 ) -> c_int {
     let code = &mut *code.cast::<[u8; 48]>();
     (*state.cast::<Hmac<Sha384>>()).finalize_into(code);
-    (*state).opaque.wipe();
     0
 }
 
@@ -205,7 +201,6 @@ pub unsafe extern "C" fn stedy_hmac_sha384_verify(
 ) -> c_int {
     let code = &*code.cast::<[u8; 48]>();
     let result = (*state.cast::<Hmac<Sha384>>()).verify(code);
-    (*state).opaque.wipe();
     Error::status(result)
 }
 
@@ -251,7 +246,6 @@ pub unsafe extern "C" fn stedy_hmac_sha512_finalize(
 ) -> c_int {
     let code = &mut *code.cast::<[u8; 64]>();
     (*state.cast::<Hmac<Sha512>>()).finalize_into(code);
-    (*state).opaque.wipe();
     0
 }
 
@@ -262,7 +256,6 @@ pub unsafe extern "C" fn stedy_hmac_sha512_verify(
 ) -> c_int {
     let code = &*code.cast::<[u8; 64]>();
     let result = (*state.cast::<Hmac<Sha512>>()).verify(code);
-    (*state).opaque.wipe();
     Error::status(result)
 }
 
@@ -308,7 +301,6 @@ pub unsafe extern "C" fn stedy_hmac_sha3_224_finalize(
 ) -> c_int {
     let code = &mut *code.cast::<[u8; 28]>();
     (*state.cast::<Hmac<Sha3_224>>()).finalize_into(code);
-    (*state).opaque.wipe();
     0
 }
 
@@ -319,7 +311,6 @@ pub unsafe extern "C" fn stedy_hmac_sha3_224_verify(
 ) -> c_int {
     let code = &*code.cast::<[u8; 28]>();
     let result = (*state.cast::<Hmac<Sha3_224>>()).verify(code);
-    (*state).opaque.wipe();
     Error::status(result)
 }
 
@@ -365,7 +356,6 @@ pub unsafe extern "C" fn stedy_hmac_sha3_256_finalize(
 ) -> c_int {
     let code = &mut *code.cast::<[u8; 32]>();
     (*state.cast::<Hmac<Sha3_256>>()).finalize_into(code);
-    (*state).opaque.wipe();
     0
 }
 
@@ -376,7 +366,6 @@ pub unsafe extern "C" fn stedy_hmac_sha3_256_verify(
 ) -> c_int {
     let code = &*code.cast::<[u8; 32]>();
     let result = (*state.cast::<Hmac<Sha3_256>>()).verify(code);
-    (*state).opaque.wipe();
     Error::status(result)
 }
 
@@ -422,7 +411,6 @@ pub unsafe extern "C" fn stedy_hmac_sha3_384_finalize(
 ) -> c_int {
     let code = &mut *code.cast::<[u8; 48]>();
     (*state.cast::<Hmac<Sha3_384>>()).finalize_into(code);
-    (*state).opaque.wipe();
     0
 }
 
@@ -433,7 +421,6 @@ pub unsafe extern "C" fn stedy_hmac_sha3_384_verify(
 ) -> c_int {
     let code = &*code.cast::<[u8; 48]>();
     let result = (*state.cast::<Hmac<Sha3_384>>()).verify(code);
-    (*state).opaque.wipe();
     Error::status(result)
 }
 
@@ -479,7 +466,6 @@ pub unsafe extern "C" fn stedy_hmac_sha3_512_finalize(
 ) -> c_int {
     let code = &mut *code.cast::<[u8; 64]>();
     (*state.cast::<Hmac<Sha3_512>>()).finalize_into(code);
-    (*state).opaque.wipe();
     0
 }
 
@@ -490,12 +476,11 @@ pub unsafe extern "C" fn stedy_hmac_sha3_512_verify(
 ) -> c_int {
     let code = &*code.cast::<[u8; 64]>();
     let result = (*state.cast::<Hmac<Sha3_512>>()).verify(code);
-    (*state).opaque.wipe();
     Error::status(result)
 }
 
 #[cfg(feature = "hazmat")]
-const STEDY_HMAC_SHA1_STATE_WORDS: usize = 24;
+const STEDY_HMAC_SHA1_STATE_WORDS: usize = 36;
 
 #[cfg(feature = "hazmat")]
 #[repr(C)]
@@ -554,7 +539,6 @@ pub unsafe extern "C" fn stedy_hmac_sha1_finalize(
 ) -> c_int {
     let code = &mut *code.cast::<[u8; 20]>();
     (*state.cast::<Hmac<Sha1>>()).finalize_into(code);
-    (*state).opaque.wipe();
     0
 }
 
@@ -566,6 +550,5 @@ pub unsafe extern "C" fn stedy_hmac_sha1_verify(
 ) -> c_int {
     let code = &*code.cast::<[u8; 20]>();
     let result = (*state.cast::<Hmac<Sha1>>()).verify(code);
-    (*state).opaque.wipe();
     Error::status(result)
 }

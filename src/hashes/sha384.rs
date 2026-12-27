@@ -3,8 +3,17 @@ use crate::{
     traits::{HashFunction, Sealed},
 };
 
-#[derive(Clone)]
 pub struct Sha384(Sha512Core);
+
+impl Clone for Sha384 {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+
+    fn clone_from(&mut self, source: &Self) {
+        self.0.clone_from(&source.0);
+    }
+}
 
 impl Sha384 {
     #[must_use]

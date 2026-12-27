@@ -39,11 +39,26 @@ use crate::{
 )]
 mod backend;
 
-#[derive(Clone)]
 pub struct Sha256 {
     h: [u32; 8],
     block: Block<64>,
     total_size: u64,
+}
+
+impl Clone for Sha256 {
+    fn clone(&self) -> Self {
+        Self {
+            h: self.h,
+            block: self.block.clone(),
+            total_size: self.total_size,
+        }
+    }
+
+    fn clone_from(&mut self, source: &Self) {
+        self.h = source.h;
+        self.block.clone_from(&source.block);
+        self.total_size = source.total_size;
+    }
 }
 
 impl Drop for Sha256 {

@@ -6,7 +6,6 @@ use {
             Blake2s256, Sha3_224, Sha3_256, Sha3_384, Sha3_512, Sha256, Sha384, Sha512, Shake128,
             Shake128Reader, Shake256, Shake256Reader,
         },
-        memory::Wipe,
     },
     core::{ffi::c_int, slice},
 };
@@ -113,7 +112,7 @@ const _: () = assert!(
         && align_of::<Sha3_512>() <= align_of::<StedySha3512State>()
 );
 
-const STEDY_BLAKE2B160_STATE_WORDS: usize = 27;
+const STEDY_BLAKE2B160_STATE_WORDS: usize = 36;
 
 #[repr(C)]
 pub struct StedyBlake2b160State {
@@ -125,7 +124,7 @@ const _: () = assert!(
         && align_of::<Blake2b160>() <= align_of::<StedyBlake2b160State>()
 );
 
-const STEDY_BLAKE2B256_STATE_WORDS: usize = 27;
+const STEDY_BLAKE2B256_STATE_WORDS: usize = 36;
 
 #[repr(C)]
 pub struct StedyBlake2b256State {
@@ -137,7 +136,7 @@ const _: () = assert!(
         && align_of::<Blake2b256>() <= align_of::<StedyBlake2b256State>()
 );
 
-const STEDY_BLAKE2B384_STATE_WORDS: usize = 27;
+const STEDY_BLAKE2B384_STATE_WORDS: usize = 36;
 
 #[repr(C)]
 pub struct StedyBlake2b384State {
@@ -149,7 +148,7 @@ const _: () = assert!(
         && align_of::<Blake2b384>() <= align_of::<StedyBlake2b384State>()
 );
 
-const STEDY_BLAKE2B512_STATE_WORDS: usize = 27;
+const STEDY_BLAKE2B512_STATE_WORDS: usize = 36;
 
 #[repr(C)]
 pub struct StedyBlake2b512State {
@@ -161,7 +160,7 @@ const _: () = assert!(
         && align_of::<Blake2b512>() <= align_of::<StedyBlake2b512State>()
 );
 
-const STEDY_BLAKE2S128_STATE_WORDS: usize = 14;
+const STEDY_BLAKE2S128_STATE_WORDS: usize = 19;
 
 #[repr(C)]
 pub struct StedyBlake2s128State {
@@ -173,7 +172,7 @@ const _: () = assert!(
         && align_of::<Blake2s128>() <= align_of::<StedyBlake2s128State>()
 );
 
-const STEDY_BLAKE2S160_STATE_WORDS: usize = 14;
+const STEDY_BLAKE2S160_STATE_WORDS: usize = 19;
 
 #[repr(C)]
 pub struct StedyBlake2s160State {
@@ -185,7 +184,7 @@ const _: () = assert!(
         && align_of::<Blake2s160>() <= align_of::<StedyBlake2s160State>()
 );
 
-const STEDY_BLAKE2S224_STATE_WORDS: usize = 14;
+const STEDY_BLAKE2S224_STATE_WORDS: usize = 19;
 
 #[repr(C)]
 pub struct StedyBlake2s224State {
@@ -197,7 +196,7 @@ const _: () = assert!(
         && align_of::<Blake2s224>() <= align_of::<StedyBlake2s224State>()
 );
 
-const STEDY_BLAKE2S256_STATE_WORDS: usize = 14;
+const STEDY_BLAKE2S256_STATE_WORDS: usize = 19;
 
 #[repr(C)]
 pub struct StedyBlake2s256State {
@@ -311,7 +310,6 @@ pub unsafe extern "C" fn stedy_sha256_finalize(
 ) -> c_int {
     let digest = &mut *digest.cast::<[u8; 32]>();
     (*state.cast::<Sha256>()).finalize_into(digest);
-    (*state).opaque.wipe();
     0
 }
 
@@ -369,7 +367,6 @@ pub unsafe extern "C" fn stedy_sha384_finalize(
 ) -> c_int {
     let digest = &mut *digest.cast::<[u8; 48]>();
     (*state.cast::<Sha384>()).finalize_into(digest);
-    (*state).opaque.wipe();
     0
 }
 
@@ -427,7 +424,6 @@ pub unsafe extern "C" fn stedy_sha512_finalize(
 ) -> c_int {
     let digest = &mut *digest.cast::<[u8; 64]>();
     (*state.cast::<Sha512>()).finalize_into(digest);
-    (*state).opaque.wipe();
     0
 }
 
@@ -480,7 +476,6 @@ pub unsafe extern "C" fn stedy_sha3_224_finalize(
 ) -> c_int {
     let digest = &mut *digest.cast::<[u8; 28]>();
     (*state.cast::<Sha3_224>()).finalize_into(digest);
-    (*state).opaque.wipe();
     0
 }
 
@@ -533,7 +528,6 @@ pub unsafe extern "C" fn stedy_sha3_256_finalize(
 ) -> c_int {
     let digest = &mut *digest.cast::<[u8; 32]>();
     (*state.cast::<Sha3_256>()).finalize_into(digest);
-    (*state).opaque.wipe();
     0
 }
 
@@ -586,7 +580,6 @@ pub unsafe extern "C" fn stedy_sha3_384_finalize(
 ) -> c_int {
     let digest = &mut *digest.cast::<[u8; 48]>();
     (*state.cast::<Sha3_384>()).finalize_into(digest);
-    (*state).opaque.wipe();
     0
 }
 
@@ -639,7 +632,6 @@ pub unsafe extern "C" fn stedy_sha3_512_finalize(
 ) -> c_int {
     let digest = &mut *digest.cast::<[u8; 64]>();
     (*state.cast::<Sha3_512>()).finalize_into(digest);
-    (*state).opaque.wipe();
     0
 }
 
@@ -706,7 +698,6 @@ pub unsafe extern "C" fn stedy_blake2b160_finalize(
 ) -> c_int {
     let digest = &mut *digest.cast::<[u8; 20]>();
     (*state.cast::<Blake2b160>()).finalize_into(digest);
-    (*state).opaque.wipe();
     0
 }
 
@@ -717,7 +708,6 @@ pub unsafe extern "C" fn stedy_blake2b160_verify(
 ) -> c_int {
     let code = &*code.cast::<[u8; 20]>();
     let result = (*state.cast::<Blake2b160>()).verify(code);
-    (*state).opaque.wipe();
     Error::status(result)
 }
 
@@ -784,7 +774,6 @@ pub unsafe extern "C" fn stedy_blake2b256_finalize(
 ) -> c_int {
     let digest = &mut *digest.cast::<[u8; 32]>();
     (*state.cast::<Blake2b256>()).finalize_into(digest);
-    (*state).opaque.wipe();
     0
 }
 
@@ -795,7 +784,6 @@ pub unsafe extern "C" fn stedy_blake2b256_verify(
 ) -> c_int {
     let code = &*code.cast::<[u8; 32]>();
     let result = (*state.cast::<Blake2b256>()).verify(code);
-    (*state).opaque.wipe();
     Error::status(result)
 }
 
@@ -862,7 +850,6 @@ pub unsafe extern "C" fn stedy_blake2b384_finalize(
 ) -> c_int {
     let digest = &mut *digest.cast::<[u8; 48]>();
     (*state.cast::<Blake2b384>()).finalize_into(digest);
-    (*state).opaque.wipe();
     0
 }
 
@@ -873,7 +860,6 @@ pub unsafe extern "C" fn stedy_blake2b384_verify(
 ) -> c_int {
     let code = &*code.cast::<[u8; 48]>();
     let result = (*state.cast::<Blake2b384>()).verify(code);
-    (*state).opaque.wipe();
     Error::status(result)
 }
 
@@ -940,7 +926,6 @@ pub unsafe extern "C" fn stedy_blake2b512_finalize(
 ) -> c_int {
     let digest = &mut *digest.cast::<[u8; 64]>();
     (*state.cast::<Blake2b512>()).finalize_into(digest);
-    (*state).opaque.wipe();
     0
 }
 
@@ -951,7 +936,6 @@ pub unsafe extern "C" fn stedy_blake2b512_verify(
 ) -> c_int {
     let code = &*code.cast::<[u8; 64]>();
     let result = (*state.cast::<Blake2b512>()).verify(code);
-    (*state).opaque.wipe();
     Error::status(result)
 }
 
@@ -1018,7 +1002,6 @@ pub unsafe extern "C" fn stedy_blake2s128_finalize(
 ) -> c_int {
     let digest = &mut *digest.cast::<[u8; 16]>();
     (*state.cast::<Blake2s128>()).finalize_into(digest);
-    (*state).opaque.wipe();
     0
 }
 
@@ -1029,7 +1012,6 @@ pub unsafe extern "C" fn stedy_blake2s128_verify(
 ) -> c_int {
     let code = &*code.cast::<[u8; 16]>();
     let result = (*state.cast::<Blake2s128>()).verify(code);
-    (*state).opaque.wipe();
     Error::status(result)
 }
 
@@ -1096,7 +1078,6 @@ pub unsafe extern "C" fn stedy_blake2s160_finalize(
 ) -> c_int {
     let digest = &mut *digest.cast::<[u8; 20]>();
     (*state.cast::<Blake2s160>()).finalize_into(digest);
-    (*state).opaque.wipe();
     0
 }
 
@@ -1107,7 +1088,6 @@ pub unsafe extern "C" fn stedy_blake2s160_verify(
 ) -> c_int {
     let code = &*code.cast::<[u8; 20]>();
     let result = (*state.cast::<Blake2s160>()).verify(code);
-    (*state).opaque.wipe();
     Error::status(result)
 }
 
@@ -1174,7 +1154,6 @@ pub unsafe extern "C" fn stedy_blake2s224_finalize(
 ) -> c_int {
     let digest = &mut *digest.cast::<[u8; 28]>();
     (*state.cast::<Blake2s224>()).finalize_into(digest);
-    (*state).opaque.wipe();
     0
 }
 
@@ -1185,7 +1164,6 @@ pub unsafe extern "C" fn stedy_blake2s224_verify(
 ) -> c_int {
     let code = &*code.cast::<[u8; 28]>();
     let result = (*state.cast::<Blake2s224>()).verify(code);
-    (*state).opaque.wipe();
     Error::status(result)
 }
 
@@ -1252,7 +1230,6 @@ pub unsafe extern "C" fn stedy_blake2s256_finalize(
 ) -> c_int {
     let digest = &mut *digest.cast::<[u8; 32]>();
     (*state.cast::<Blake2s256>()).finalize_into(digest);
-    (*state).opaque.wipe();
     0
 }
 
@@ -1263,7 +1240,6 @@ pub unsafe extern "C" fn stedy_blake2s256_verify(
 ) -> c_int {
     let code = &*code.cast::<[u8; 32]>();
     let result = (*state.cast::<Blake2s256>()).verify(code);
-    (*state).opaque.wipe();
     Error::status(result)
 }
 
@@ -1330,7 +1306,6 @@ pub unsafe extern "C" fn stedy_shake128_finalize(
         slice::from_raw_parts_mut(output, output_size)
     };
     (*state.cast::<Shake128>()).finalize_into(output);
-    (*state).opaque.wipe();
     0
 }
 
@@ -1342,7 +1317,6 @@ pub unsafe extern "C" fn stedy_shake128_finalize_xof(
     reader
         .cast::<Shake128Reader>()
         .write((*state.cast::<Shake128>()).finalize_xof());
-    (*state).opaque.wipe();
     0
 }
 
@@ -1427,7 +1401,6 @@ pub unsafe extern "C" fn stedy_shake256_finalize(
         slice::from_raw_parts_mut(output, output_size)
     };
     (*state.cast::<Shake256>()).finalize_into(output);
-    (*state).opaque.wipe();
     0
 }
 
@@ -1439,7 +1412,6 @@ pub unsafe extern "C" fn stedy_shake256_finalize_xof(
     reader
         .cast::<Shake256Reader>()
         .write((*state.cast::<Shake256>()).finalize_xof());
-    (*state).opaque.wipe();
     0
 }
 
@@ -1511,6 +1483,5 @@ pub unsafe extern "C" fn stedy_sha1_update(
 pub unsafe extern "C" fn stedy_sha1_finalize(state: *mut StedySha1State, digest: *mut u8) -> c_int {
     let digest = &mut *digest.cast::<[u8; 20]>();
     (*state.cast::<Sha1>()).finalize_into(digest);
-    (*state).opaque.wipe();
     0
 }

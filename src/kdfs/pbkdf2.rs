@@ -32,9 +32,9 @@ where
             return Err(Error::Misuse);
         }
         output.fill(0);
-        let prf = Hmac::<H>::new(password);
+        let mut prf = Hmac::<H>::new(password);
         for (i, chunk) in output.chunks_mut(H::OUTPUT_SIZE).enumerate() {
-            Self::f(&prf, salt, iterations, i as u32, chunk);
+            Self::f(&mut prf, salt, iterations, i as u32, chunk);
         }
         Ok(())
     }
@@ -44,17 +44,15 @@ impl<H> Pbkdf2<H>
 where
     H: Hasher + Clone,
 {
-    fn f(prf: &Hmac<H>, salt: &[u8], iterations: u32, i: u32, chunk: &mut [u8]) {
+    fn f(prf: &mut Hmac<H>, salt: &[u8], iterations: u32, i: u32, chunk: &mut [u8]) {
         let mut u = Wiped::new(H::Output::new());
-        let mut p = prf.clone();
-        p.update(salt);
-        p.update(&(i + 1).to_be_bytes());
-        p.finalize_into(&mut u);
+        prf.update(salt);
+        prf.update(&(i + 1).to_be_bytes());
+        prf.finalize_into(&mut u);
         xor(chunk, u.as_ref());
         for _ in 1..iterations {
-            let mut p = prf.clone();
-            p.update(u.as_ref());
-            p.finalize_into(&mut u);
+            prf.update(u.as_ref());
+            prf.finalize_into(&mut u);
             xor(chunk, u.as_ref());
         }
     }

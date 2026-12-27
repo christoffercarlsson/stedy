@@ -6,7 +6,17 @@ use crate::{
 };
 
 #[derive(Clone)]
-pub struct Blake2b<const N: usize>(Blake2bCore);
+pub struct Blake2b<const N: usize> {
+    core: Blake2bCore,
+    key: [u8; Blake2bCore::MAX_KEY_SIZE],
+    key_size: usize,
+}
+
+impl<const N: usize> Drop for Blake2b<N> {
+    fn drop(&mut self) {
+        self.key[..self.key_size].wipe();
+    }
+}
 
 impl<const N: usize> Blake2b<N> {
     pub fn digest(message: &[u8], digest: &mut [u8; N]) {
@@ -26,12 +36,12 @@ impl<const N: usize> Blake2b<N> {
     }
 
     pub fn update(&mut self, message: &[u8]) {
-        self.0.update(message);
+        self.core.update(message);
     }
 
     pub fn finalize_into(&mut self, digest: &mut [u8; N]) {
-        self.0.finalize_into(digest);
-        *self = Self::with_key(None);
+        self.core.finalize_into(digest);
+        self.core.reset(&self.key[..self.key_size], N);
     }
 
     pub fn verify(&mut self, code: &[u8; N]) -> Result<(), Error> {
@@ -113,6 +123,7 @@ pub type Blake2b384 = Blake2b<48>;
 pub type Blake2b512 = Blake2b<64>;
 
 impl<const N: usize> Blake2b<N> {
+    #[inline(never)]
     fn with_key(key: Option<&[u8]>) -> Self {
         const {
             assert!(
@@ -120,7 +131,15 @@ impl<const N: usize> Blake2b<N> {
                 "BLAKE2b digests are 1 to 64 bytes"
             );
         }
-        Self(Blake2bCore::new(key, N))
+        let key = key.unwrap_or_default();
+        let mut hasher = Self {
+            core: Blake2bCore::new(),
+            key: [0u8; Blake2bCore::MAX_KEY_SIZE],
+            key_size: key.len(),
+        };
+        hasher.core.absorb_key(key, N);
+        hasher.key[..key.len()].copy_from_slice(key);
+        hasher
     }
 }
 
@@ -140,10 +159,12 @@ impl Blake2bVar {
         if key.is_some_and(|key| key.len() > Blake2bCore::MAX_KEY_SIZE) {
             return Err(Error::InvalidKey);
         }
-        Ok(Self {
-            core: Blake2bCore::new(key, output_size),
+        let mut hasher = Self {
+            core: Blake2bCore::new(),
             output_size,
-        })
+        };
+        hasher.core.absorb_key(key.unwrap_or_default(), output_size);
+        Ok(hasher)
     }
 
     pub(crate) fn update(&mut self, message: &[u8]) {
@@ -153,7 +174,7 @@ impl Blake2bVar {
     pub(crate) fn finalize_into(&mut self, digest: &mut [u8]) {
         let size = digest.len().min(self.output_size);
         self.core.finalize_into(&mut digest[..size]);
-        self.core = Blake2bCore::new(None, self.output_size);
+        self.core.reset(&[], self.output_size);
     }
 }
 
@@ -196,20 +217,27 @@ impl Blake2bCore {
         [10, 2, 8, 4, 7, 6, 1, 5, 15, 11, 9, 14, 3, 12, 13, 0],
     ];
 
-    fn new(key: Option<&[u8]>, output_size: usize) -> Self {
-        let key = key.unwrap_or_default();
-        let mut state = Self {
+    fn new() -> Self {
+        Self {
             h: Self::IV,
             t: [0u64; 2],
             block: Block::<128>::new(),
-        };
-        state.h[0] ^= 0x01010000 ^ ((key.len() as u64) << 8) ^ (output_size as u64);
-        if !key.is_empty() {
-            let mut block = Wiped::new([0u8; 128]);
-            block[..key.len()].copy_from_slice(key);
-            state.update(block.as_ref());
         }
-        state
+    }
+
+    fn reset(&mut self, key: &[u8], output_size: usize) {
+        self.h = Self::IV;
+        self.t = [0u64; 2];
+        self.block.clear();
+        self.absorb_key(key, output_size);
+    }
+
+    fn absorb_key(&mut self, key: &[u8], output_size: usize) {
+        self.h[0] ^= 0x01010000 ^ ((key.len() as u64) << 8) ^ (output_size as u64);
+        if !key.is_empty() {
+            self.update(key);
+            self.update(&[0u8; 128][key.len()..]);
+        }
     }
 
     fn update(&mut self, message: &[u8]) {
@@ -326,17 +354,22 @@ mod tests {
     }
 
     #[test]
-    fn test_blake2b_resets_to_unkeyed_after_finalize() {
+    fn test_blake2b_resets_to_keyed_after_finalize() {
+        let key = [7u8; 32];
         let mut expected = [0u8; 32];
-        Blake2b::<32>::digest(b"abc", &mut expected);
-        let mut mac = Blake2b::<32>::new(Some(&[7u8; 32])).unwrap();
-        mac.update(b"abc");
+        let mut fresh = Blake2b::<32>::new(Some(&key)).unwrap();
+        fresh.update(b"second");
+        fresh.finalize_into(&mut expected);
+        let mut mac = Blake2b::<32>::new(Some(&key)).unwrap();
+        mac.update(b"first");
         let mut code = [0u8; 32];
         mac.finalize_into(&mut code);
         assert_ne!(code, expected);
-        mac.update(b"abc");
+        mac.update(b"second");
         mac.finalize_into(&mut code);
         assert_eq!(code, expected);
+        mac.update(b"second");
+        mac.verify(&expected).unwrap();
     }
 
     #[test]

@@ -3,8 +3,17 @@ use crate::{
     traits::{HashFunction, Sealed},
 };
 
-#[derive(Clone)]
 pub struct Sha3_224(Sha3<144, 28, KeccakF1600>);
+
+impl Clone for Sha3_224 {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+
+    fn clone_from(&mut self, source: &Self) {
+        self.0.clone_from(&source.0);
+    }
+}
 
 impl Sha3_224 {
     pub fn digest(message: &[u8], digest: &mut [u8; 28]) {
@@ -79,8 +88,17 @@ impl Hasher for Sha3_224 {
     }
 }
 
-#[derive(Clone)]
 pub struct Sha3_256(Sha3<136, 32, KeccakF1600>);
+
+impl Clone for Sha3_256 {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+
+    fn clone_from(&mut self, source: &Self) {
+        self.0.clone_from(&source.0);
+    }
+}
 
 impl Sha3_256 {
     pub fn digest(message: &[u8], digest: &mut [u8; 32]) {
@@ -155,8 +173,17 @@ impl Hasher for Sha3_256 {
     }
 }
 
-#[derive(Clone)]
 pub struct Sha3_384(Sha3<104, 48, KeccakF1600>);
+
+impl Clone for Sha3_384 {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+
+    fn clone_from(&mut self, source: &Self) {
+        self.0.clone_from(&source.0);
+    }
+}
 
 impl Sha3_384 {
     pub fn digest(message: &[u8], digest: &mut [u8; 48]) {
@@ -231,8 +258,17 @@ impl Hasher for Sha3_384 {
     }
 }
 
-#[derive(Clone)]
 pub struct Sha3_512(Sha3<72, 64, KeccakF1600>);
+
+impl Clone for Sha3_512 {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+
+    fn clone_from(&mut self, source: &Self) {
+        self.0.clone_from(&source.0);
+    }
+}
 
 impl Sha3_512 {
     pub fn digest(message: &[u8], digest: &mut [u8; 64]) {
@@ -319,6 +355,10 @@ where
 {
     fn clone(&self) -> Self {
         Self(self.0.clone())
+    }
+
+    fn clone_from(&mut self, source: &Self) {
+        self.0.clone_from(&source.0);
     }
 }
 
@@ -422,6 +462,10 @@ where
     fn clone(&self) -> Self {
         Self(self.0.clone())
     }
+
+    fn clone_from(&mut self, source: &Self) {
+        self.0.clone_from(&source.0);
+    }
 }
 
 impl<P> Sha3_256With<P>
@@ -521,6 +565,10 @@ where
 {
     fn clone(&self) -> Self {
         Self(self.0.clone())
+    }
+
+    fn clone_from(&mut self, source: &Self) {
+        self.0.clone_from(&source.0);
     }
 }
 
@@ -624,6 +672,10 @@ where
     fn clone(&self) -> Self {
         Self(self.0.clone())
     }
+
+    fn clone_from(&mut self, source: &Self) {
+        self.0.clone_from(&source.0);
+    }
 }
 
 impl<P> Sha3_512With<P>
@@ -721,6 +773,10 @@ where
 {
     fn clone(&self) -> Self {
         Self(self.0.clone())
+    }
+
+    fn clone_from(&mut self, source: &Self) {
+        self.0.clone_from(&source.0);
     }
 }
 
