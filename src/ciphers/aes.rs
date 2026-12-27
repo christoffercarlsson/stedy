@@ -35,7 +35,7 @@ pub struct AesCtr<const KEY_SIZE: usize> {
     round_keys: [[u8; 16]; 15],
     nonce: [u8; 12],
     counter: u32,
-    keystream: [u8; 16],
+    keystream: [u8; 128],
     offset: u8,
     blocks: u64,
 }
@@ -59,8 +59,8 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
             round_keys: *round_keys,
             nonce: *nonce,
             counter: 1,
-            keystream: [0u8; 16],
-            offset: 16,
+            keystream: [0u8; 128],
+            offset: 128,
             blocks: u64::from(u32::MAX),
         }
     }
@@ -70,17 +70,17 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
             return Err(Error::LimitExceeded);
         }
         while !data.is_empty() {
-            if self.offset == 16 && data.len() >= 128 {
+            if self.offset == 128 && data.len() >= 128 {
                 let (head, tail) = data.split_at_mut(128);
                 self.next_blocks(head);
                 data = tail;
                 continue;
             }
-            if self.offset == 16 {
-                self.next();
+            if self.offset == 128 {
+                self.refill();
             }
             let offset = self.offset as usize;
-            let take = data.len().min(16 - offset);
+            let take = data.len().min(128 - offset);
             let keystream = &self.keystream[offset..offset + take];
             let (head, tail) = data.split_at_mut(take);
             for (b, k) in head.iter_mut().zip(keystream.iter()) {
@@ -94,7 +94,7 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
 
     pub fn seek(&mut self, counter: u32) {
         self.counter = counter;
-        self.offset = 16;
+        self.offset = 128;
         self.blocks = u64::from(u32::MAX - counter) + 1;
     }
 }
@@ -151,12 +151,21 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
         KEY_SIZE / 4 + 6
     };
 
-    pub(crate) fn hash_subkey(&self, subkey: &mut [u8; 16]) {
-        Self::encrypt_blocks(
-            &self.round_keys,
-            &[[0u8; 16]],
-            core::array::from_mut(subkey),
-        );
+    pub(crate) fn authentication_keys(&mut self, subkey: &mut [u8; 16], mask: &mut [u8; 16]) {
+        let mut blocks = [[0u8; 16]; 8];
+        for (i, block) in blocks.iter_mut().enumerate().skip(1) {
+            *block = self.counter_block(i as u32);
+        }
+        self.keystream = [0u8; 128];
+        let (chunks, _) = self.keystream.as_chunks_mut::<16>();
+        let chunks: &mut [[u8; 16]; 8] = chunks.try_into().expect("the keystream holds 8 blocks");
+        Self::encrypt_blocks(&self.round_keys, &blocks, chunks);
+        *subkey = chunks[0];
+        *mask = chunks[1];
+        self.keystream[..32].wipe();
+        self.counter = 8;
+        self.offset = 32;
+        self.blocks = u64::from(u32::MAX) - 7;
     }
 
     #[inline(never)]
@@ -171,8 +180,8 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
             round_keys: *round_keys,
             nonce: <[u8; 12]>::try_from(nonce).expect("AES nonce fits within the seed"),
             counter: u32::from_be_bytes(*counter),
-            keystream: [0u8; 16],
-            offset: 16,
+            keystream: [0u8; 128],
+            offset: 128,
             blocks: u64::MAX,
         }
     }
@@ -186,7 +195,7 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
         self.nonce.copy_from_slice(nonce);
         self.counter = u32::from_be_bytes(*counter);
         self.keystream.wipe();
-        self.offset = 16;
+        self.offset = 128;
         self.blocks = u64::MAX;
     }
 
@@ -208,23 +217,26 @@ impl<const KEY_SIZE: usize> AesCtr<KEY_SIZE> {
         block
     }
 
-    fn next(&mut self) {
-        let block = self.counter_block(self.counter);
-        self.keystream = [0u8; 16];
-        Self::encrypt_blocks(
-            &self.round_keys,
-            &[block],
-            core::array::from_mut(&mut self.keystream),
-        );
-        self.counter = self.counter.wrapping_add(1);
-        self.blocks = self.blocks.saturating_sub(1);
-        self.offset = 0;
+    fn refill(&mut self) {
+        let count = self.blocks.min(8) as usize;
+        let skip = 8 - count;
+        let mut blocks = [[0u8; 16]; 8];
+        for (i, block) in blocks.iter_mut().enumerate().skip(skip) {
+            *block = self.counter_block(self.counter.wrapping_add((i - skip) as u32));
+        }
+        self.keystream = [0u8; 128];
+        let (chunks, _) = self.keystream.as_chunks_mut::<16>();
+        let chunks: &mut [[u8; 16]; 8] = chunks.try_into().expect("the keystream holds 8 blocks");
+        Self::encrypt_blocks(&self.round_keys, &blocks, chunks);
+        self.counter = self.counter.wrapping_add(count as u32);
+        self.blocks -= count as u64;
+        self.offset = (16 * skip) as u8;
     }
 
     fn available(&self) -> u64 {
         self.blocks
             .saturating_mul(16)
-            .saturating_add(16 - u64::from(self.offset))
+            .saturating_add(128 - u64::from(self.offset))
     }
 
     fn next_blocks(&mut self, data: &mut [u8]) {
@@ -296,5 +308,46 @@ mod tests {
         ));
         assert_eq!(AesCtr::<16>::is_accelerated(), expected);
         assert_eq!(AesCtr::<32>::is_accelerated(), expected);
+    }
+
+    #[test]
+    fn test_aes_ctr_keystream_in_pieces_matches_one_request() {
+        let mut expected = [0u8; 700];
+        AesCtr::<32>::new(&[7u8; 32], &[9u8; 12])
+            .apply_keystream(&mut expected)
+            .unwrap();
+        let mut cipher = AesCtr::<32>::new(&[7u8; 32], &[9u8; 12]);
+        let mut actual = [0u8; 700];
+        let mut remaining = &mut actual[..];
+        for size in [1, 15, 16, 17, 100, 128, 129, 250, 44] {
+            let (head, tail) = remaining.split_at_mut(size);
+            cipher.apply_keystream(head).unwrap();
+            remaining = tail;
+        }
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn test_aes_ctr_stops_at_the_last_counter() {
+        let mut expected = [0u8; 48];
+        let mut cipher = AesCtr::<16>::new(&[7u8; 16], &[9u8; 12]);
+        for (i, block) in expected.chunks_mut(16).enumerate() {
+            cipher.seek(u32::MAX - 2 + i as u32);
+            cipher.apply_keystream(block).unwrap();
+        }
+        cipher.seek(u32::MAX - 2);
+        let mut actual = [0u8; 48];
+        cipher.apply_keystream(&mut actual[..20]).unwrap();
+        cipher.apply_keystream(&mut actual[20..]).unwrap();
+        assert_eq!(actual, expected);
+        assert_eq!(
+            cipher.apply_keystream(&mut [0u8; 1]),
+            Err(Error::LimitExceeded)
+        );
+        cipher.seek(u32::MAX - 2);
+        assert_eq!(
+            cipher.apply_keystream(&mut [0u8; 49]),
+            Err(Error::LimitExceeded)
+        );
     }
 }

@@ -24,7 +24,7 @@ const _: () = assert!(
 );
 
 #[cfg(feature = "aes")]
-const STEDY_AES128_CTR_CSPRNG_WORDS: usize = 37;
+const STEDY_AES128_CTR_CSPRNG_WORDS: usize = 51;
 
 #[cfg(feature = "aes")]
 #[repr(C)]
@@ -39,7 +39,7 @@ const _: () = assert!(
 );
 
 #[cfg(feature = "aes")]
-const STEDY_AES256_CTR_CSPRNG_WORDS: usize = 37;
+const STEDY_AES256_CTR_CSPRNG_WORDS: usize = 51;
 
 #[cfg(feature = "aes")]
 #[repr(C)]

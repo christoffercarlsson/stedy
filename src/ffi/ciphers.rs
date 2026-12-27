@@ -211,7 +211,7 @@ pub unsafe extern "C" fn stedy_xsalsa20_seek(
 }
 
 #[cfg(feature = "aes")]
-const STEDY_AES128_CTR_STATE_WORDS: usize = 36;
+const STEDY_AES128_CTR_STATE_WORDS: usize = 50;
 
 #[cfg(feature = "aes")]
 #[repr(C)]
@@ -274,7 +274,7 @@ pub unsafe extern "C" fn stedy_aes128_ctr_seek(
 }
 
 #[cfg(feature = "aes")]
-const STEDY_AES256_CTR_STATE_WORDS: usize = 36;
+const STEDY_AES256_CTR_STATE_WORDS: usize = 50;
 
 #[cfg(feature = "aes")]
 #[repr(C)]

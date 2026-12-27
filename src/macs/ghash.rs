@@ -26,16 +26,13 @@ where
 
     fn new(cipher: &mut AesCtr<KEY_SIZE>) -> Self {
         let mut hash_subkey = Wiped::new([0u8; 16]);
-        cipher.hash_subkey(&mut hash_subkey);
         let mut mac = Self {
-            h: Self::element(&hash_subkey),
+            h: 0,
             y: 0,
             mask: [0u8; 16],
         };
-        cipher
-            .apply_keystream(&mut mac.mask)
-            .expect("the first keystream block is always available");
-        cipher.seek(2);
+        cipher.authentication_keys(&mut hash_subkey, &mut mac.mask);
+        mac.h = Self::element(&hash_subkey);
         mac
     }
 

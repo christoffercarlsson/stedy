@@ -9,17 +9,13 @@ pub fn encrypt_blocks<const ROUNDS: usize, const N: usize>(
     blocks: &[[u8; 16]; N],
     data: &mut [[u8; 16]; N],
 ) {
-    let mut keys = Wiped::new([[0u128; 8]; 15]);
-    for (planes, key) in keys.iter_mut().zip(round_keys) {
-        key_planes(u128::from_le_bytes(*key), planes);
-    }
     let mut planes = Wiped::new([0u128; 8]);
     for (plane, block) in planes[..N].iter_mut().zip(blocks) {
         *plane = u128::from_le_bytes(*block);
     }
     transpose(&mut planes);
-    add_round_key(&mut planes, &keys[0]);
-    for key in &keys[1..ROUNDS] {
+    add_round_key(&mut planes, &round_keys[0]);
+    for key in &round_keys[1..ROUNDS] {
         sub_bytes(&mut planes);
         shift_rows(&mut planes);
         mix_columns(&mut planes);
@@ -27,7 +23,7 @@ pub fn encrypt_blocks<const ROUNDS: usize, const N: usize>(
     }
     sub_bytes(&mut planes);
     shift_rows(&mut planes);
-    add_round_key(&mut planes, &keys[ROUNDS]);
+    add_round_key(&mut planes, &round_keys[ROUNDS]);
     transpose(&mut planes);
     for (block, state) in data.iter_mut().zip(planes.iter()) {
         *block = (u128::from_le_bytes(*block) ^ state).to_le_bytes();
@@ -89,12 +85,6 @@ fn masked_mul(a: u64, b: u64) -> u64 {
     product
 }
 
-fn key_planes(key: u128, planes: &mut [u128; 8]) {
-    for (bit, plane) in planes.iter_mut().enumerate() {
-        *plane = ((key >> bit) & splat(0x0101_0101)).wrapping_mul(0xff);
-    }
-}
-
 fn transpose(planes: &mut [u128; 8]) {
     for i in [0, 2, 4, 6] {
         swap_bits(planes, i, i + 1, splat(0x5555_5555), 1);
@@ -113,9 +103,10 @@ fn swap_bits(planes: &mut [u128; 8], a: usize, b: usize, mask: u128, shift: u32)
     planes[a] ^= swap << shift;
 }
 
-fn add_round_key(planes: &mut [u128; 8], key: &[u128; 8]) {
-    for (plane, key) in planes.iter_mut().zip(key) {
-        *plane ^= key;
+fn add_round_key(planes: &mut [u128; 8], key: &[u8; 16]) {
+    let key = u128::from_le_bytes(*key);
+    for (bit, plane) in planes.iter_mut().enumerate() {
+        *plane ^= ((key >> bit) & splat(0x0101_0101)).wrapping_mul(0xff);
     }
 }
 
