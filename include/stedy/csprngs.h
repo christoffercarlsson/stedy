@@ -68,6 +68,7 @@ int stedy_aes256_ctr_csprng_next_u64(stedy_aes256_ctr_csprng *csprng,
 #endif
 
 #define STEDY_HMAC_DRBG_SHA256_SEED_SIZE 32
+#define STEDY_HMAC_DRBG_SHA256_MIN_ENTROPY_SIZE 32
 
 typedef struct stedy_hmac_drbg_sha256 {
   uint64_t opaque[STEDY_HMAC_DRBG_SHA256_WORDS];
@@ -92,6 +93,7 @@ int stedy_hmac_drbg_sha256_next_u64(stedy_hmac_drbg_sha256 *csprng,
                                     uint64_t *value);
 
 #define STEDY_HMAC_DRBG_SHA384_SEED_SIZE 48
+#define STEDY_HMAC_DRBG_SHA384_MIN_ENTROPY_SIZE 32
 
 typedef struct stedy_hmac_drbg_sha384 {
   uint64_t opaque[STEDY_HMAC_DRBG_SHA384_WORDS];
@@ -116,6 +118,7 @@ int stedy_hmac_drbg_sha384_next_u64(stedy_hmac_drbg_sha384 *csprng,
                                     uint64_t *value);
 
 #define STEDY_HMAC_DRBG_SHA512_SEED_SIZE 64
+#define STEDY_HMAC_DRBG_SHA512_MIN_ENTROPY_SIZE 32
 
 typedef struct stedy_hmac_drbg_sha512 {
   uint64_t opaque[STEDY_HMAC_DRBG_SHA512_WORDS];

@@ -1,12 +1,9 @@
-use {
-    crate::{
-        Error,
-        ciphers::AesCtr,
-        csprngs::StreamCipherRng,
-        hashes::{Sha256, Sha384},
-        traits::{CryptoRng, Sealed},
-    },
-    core::array::TryFromSliceError,
+use crate::{
+    Error,
+    ciphers::AesCtr,
+    csprngs::StreamCipherRng,
+    hashes::{Sha256, Sha384},
+    traits::{CryptoRng, Sealed},
 };
 
 pub struct Aes128CtrRng(StreamCipherRng<AesCtr<16>, Sha256>);
@@ -28,15 +25,6 @@ impl Aes128CtrRng {
 impl From<&[u8; 64]> for Aes128CtrRng {
     fn from(seed: &[u8; 64]) -> Self {
         Self(StreamCipherRng::from(seed))
-    }
-}
-
-impl TryFrom<&[u8]> for Aes128CtrRng {
-    type Error = TryFromSliceError;
-
-    fn try_from(seed: &[u8]) -> Result<Self, Self::Error> {
-        let parts = StreamCipherRng::<AesCtr<16>, Sha256>::split(seed)?;
-        Ok(Self(StreamCipherRng::from_parts(parts)))
     }
 }
 
@@ -67,15 +55,6 @@ impl Aes256CtrRng {
 impl From<&[u8; 96]> for Aes256CtrRng {
     fn from(seed: &[u8; 96]) -> Self {
         Self(StreamCipherRng::from(seed))
-    }
-}
-
-impl TryFrom<&[u8]> for Aes256CtrRng {
-    type Error = TryFromSliceError;
-
-    fn try_from(seed: &[u8]) -> Result<Self, Self::Error> {
-        let parts = StreamCipherRng::<AesCtr<32>, Sha384>::split(seed)?;
-        Ok(Self(StreamCipherRng::from_parts(parts)))
     }
 }
 

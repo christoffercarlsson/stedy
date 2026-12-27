@@ -1,12 +1,9 @@
-use {
-    crate::{
-        Error,
-        ciphers::ChaCha20,
-        csprngs::StreamCipherRng,
-        hashes::Blake2b384,
-        traits::{CryptoRng, Sealed},
-    },
-    core::array::TryFromSliceError,
+use crate::{
+    Error,
+    ciphers::ChaCha20,
+    csprngs::StreamCipherRng,
+    hashes::Blake2b384,
+    traits::{CryptoRng, Sealed},
 };
 
 pub struct ChaCha20Rng(StreamCipherRng<ChaCha20, Blake2b384>);
@@ -28,15 +25,6 @@ impl ChaCha20Rng {
 impl From<&[u8; 96]> for ChaCha20Rng {
     fn from(seed: &[u8; 96]) -> Self {
         Self(StreamCipherRng::from(seed))
-    }
-}
-
-impl TryFrom<&[u8]> for ChaCha20Rng {
-    type Error = TryFromSliceError;
-
-    fn try_from(seed: &[u8]) -> Result<Self, Self::Error> {
-        let parts = StreamCipherRng::<ChaCha20, Blake2b384>::split(seed)?;
-        Ok(Self(StreamCipherRng::from_parts(parts)))
     }
 }
 

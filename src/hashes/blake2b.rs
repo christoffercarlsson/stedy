@@ -20,19 +20,28 @@ impl<const N: usize> Drop for Blake2b<N> {
 
 impl<const N: usize> Blake2b<N> {
     pub fn digest(message: &[u8], digest: &mut [u8; N]) {
-        let mut hasher = Self::with_key(None);
+        let mut hasher = Self::new();
         hasher.update(message);
         hasher.finalize_into(digest);
     }
 
-    pub fn new(key: Option<&[u8]>) -> Result<Self, Error> {
-        if key.is_some() && N < 16 {
-            return Err(Error::Misuse);
+    pub const MAX_KEY_SIZE: usize = Blake2bCore::MAX_KEY_SIZE;
+
+    #[must_use]
+    pub fn new() -> Self {
+        Self::from_key(&[])
+    }
+
+    #[must_use]
+    pub fn with_key<const K: usize>(key: &[u8; K]) -> Self {
+        const {
+            assert!(
+                K >= 1 && K <= Blake2bCore::MAX_KEY_SIZE,
+                "BLAKE2b keys are 1 to 64 bytes"
+            );
+            assert!(N >= 16, "BLAKE2b tags are at least 16 bytes");
         }
-        if key.is_some_and(|key| key.len() > Blake2bCore::MAX_KEY_SIZE) {
-            return Err(Error::InvalidKey);
-        }
-        Ok(Self::with_key(key))
+        Self::from_key(key)
     }
 
     pub fn update(&mut self, message: &[u8]) {
@@ -58,7 +67,7 @@ impl<const N: usize> Blake2b<N> {
 
 impl<const N: usize> Default for Blake2b<N> {
     fn default() -> Self {
-        Self::with_key(None)
+        Self::new()
     }
 }
 
@@ -98,7 +107,7 @@ impl<const N: usize> Hasher for Blake2b<N> {
     type Output = [u8; N];
 
     fn new() -> Self {
-        Self::with_key(None)
+        Self::new()
     }
 
     fn update(&mut self, message: &[u8]) {
@@ -124,14 +133,13 @@ pub type Blake2b512 = Blake2b<64>;
 
 impl<const N: usize> Blake2b<N> {
     #[inline(never)]
-    fn with_key(key: Option<&[u8]>) -> Self {
+    pub(crate) fn from_key(key: &[u8]) -> Self {
         const {
             assert!(
                 N >= 1 && N <= Blake2bCore::MAX_OUTPUT_SIZE,
                 "BLAKE2b digests are 1 to 64 bytes"
             );
         }
-        let key = key.unwrap_or_default();
         let mut hasher = Self {
             core: Blake2bCore::new(),
             key: [0u8; Blake2bCore::MAX_KEY_SIZE],
@@ -329,38 +337,13 @@ mod tests {
     }
 
     #[test]
-    fn test_blake2b_rejects_short_keyed_digests() {
-        let key = [0u8; 32];
-        assert_eq!(Blake2b::<1>::new(Some(&key)).err(), Some(Error::Misuse));
-        assert_eq!(Blake2b::<15>::new(Some(&key)).err(), Some(Error::Misuse));
-        assert!(Blake2b::<16>::new(Some(&key)).is_ok());
-        assert!(Blake2b::<64>::new(Some(&key)).is_ok());
-    }
-
-    #[test]
-    fn test_blake2b_allows_short_unkeyed_digests() {
-        assert!(Blake2b::<1>::new(None).is_ok());
-        assert!(Blake2b::<15>::new(None).is_ok());
-    }
-
-    #[test]
-    fn test_blake2b_rejects_oversized_keys() {
-        let key = [0u8; 65];
-        assert_eq!(
-            Blake2b::<64>::new(Some(&key)).err(),
-            Some(Error::InvalidKey)
-        );
-        assert_eq!(Blake2b::<15>::new(Some(&key)).err(), Some(Error::Misuse));
-    }
-
-    #[test]
     fn test_blake2b_resets_to_keyed_after_finalize() {
         let key = [7u8; 32];
         let mut expected = [0u8; 32];
-        let mut fresh = Blake2b::<32>::new(Some(&key)).unwrap();
+        let mut fresh = Blake2b::<32>::with_key(&key);
         fresh.update(b"second");
         fresh.finalize_into(&mut expected);
-        let mut mac = Blake2b::<32>::new(Some(&key)).unwrap();
+        let mut mac = Blake2b::<32>::with_key(&key);
         mac.update(b"first");
         let mut code = [0u8; 32];
         mac.finalize_into(&mut code);
@@ -376,7 +359,7 @@ mod tests {
     fn test_blake2b_verify() {
         let key = [0u8; 32];
         let mut code = [0u8; 16];
-        let mut mac = Blake2b::<16>::new(Some(&key)).unwrap();
+        let mut mac = Blake2b::<16>::with_key(&key);
         mac.update(b"abc");
         mac.clone().finalize_into(&mut code);
         assert_eq!(mac.clone().verify(&code), Ok(()));

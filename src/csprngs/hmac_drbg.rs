@@ -1,12 +1,9 @@
-use {
-    crate::{
-        Error,
-        hashes::Hasher,
-        macs::Hmac,
-        memory::{Wiped, wipe},
-        traits::{ByteArray, CryptoRng, Sealed},
-    },
-    core::array::TryFromSliceError,
+use crate::{
+    Error,
+    hashes::Hasher,
+    macs::Hmac,
+    memory::{Wiped, wipe},
+    traits::{ByteArray, CryptoRng, Sealed},
 };
 
 pub struct HmacDrbg<H>
@@ -32,8 +29,25 @@ impl<H> HmacDrbg<H>
 where
     H: Hasher,
 {
+    pub const MIN_ENTROPY_SIZE: usize = if H::OUTPUT_SIZE < 32 {
+        H::OUTPUT_SIZE
+    } else {
+        32
+    };
+
     #[must_use]
-    pub fn instantiate(entropy: &[u8], nonce: &[u8]) -> Self {
+    pub fn instantiate<const N: usize>(entropy: &[u8; N], nonce: &[u8]) -> Self {
+        const {
+            assert!(
+                N >= Self::MIN_ENTROPY_SIZE,
+                "the entropy covers the security strength"
+            );
+        }
+        Self::new(entropy, nonce)
+    }
+
+    #[must_use]
+    pub(crate) fn new(entropy: &[u8], nonce: &[u8]) -> Self {
         let mut k = Wiped::new(H::Output::new());
         let mut v = Wiped::new(H::Output::new());
         k.as_mut().fill(0);
@@ -87,19 +101,7 @@ where
     H: Hasher<Output = [u8; N]>,
 {
     fn from(seed: &[u8; N]) -> Self {
-        Self::instantiate(seed, &[])
-    }
-}
-
-impl<H> TryFrom<&[u8]> for HmacDrbg<H>
-where
-    H: Hasher,
-{
-    type Error = TryFromSliceError;
-
-    fn try_from(seed: &[u8]) -> Result<Self, Self::Error> {
-        let seed = Wiped::new(H::Output::try_from_slice(seed)?);
-        Ok(Self::instantiate(seed.as_ref(), &[]))
+        Self::new(seed, &[])
     }
 }
 

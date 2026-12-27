@@ -55,7 +55,7 @@ where
         let e = Self::message_representative(message);
         let d_bytes = Wiped::new(S::Bytes::from(&d));
         let e_bytes = S::Bytes::from(&e);
-        let mut drbg = HmacDrbg::<H>::instantiate(d_bytes.as_ref(), e_bytes.as_ref());
+        let mut drbg = HmacDrbg::<H>::new(d_bytes.as_ref(), e_bytes.as_ref());
         loop {
             let k = Self::next_scalar(&mut drbg).expect("a fresh DRBG never reaches its limit");
             if Self::try_sign(&k, &d, &e, signature) {

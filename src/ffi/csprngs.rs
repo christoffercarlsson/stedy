@@ -305,9 +305,13 @@ pub unsafe extern "C" fn stedy_hmac_drbg_sha256_instantiate(
     } else {
         slice::from_raw_parts(nonce, nonce_size)
     };
+    if entropy.len() < HmacDrbg::<Sha256>::MIN_ENTROPY_SIZE {
+        (*csprng).opaque.wipe();
+        return Error::Misuse.code();
+    }
     csprng
         .cast::<HmacDrbg<Sha256>>()
-        .write(HmacDrbg::<Sha256>::instantiate(entropy, nonce));
+        .write(HmacDrbg::<Sha256>::new(entropy, nonce));
     0
 }
 
@@ -396,9 +400,13 @@ pub unsafe extern "C" fn stedy_hmac_drbg_sha384_instantiate(
     } else {
         slice::from_raw_parts(nonce, nonce_size)
     };
+    if entropy.len() < HmacDrbg::<Sha384>::MIN_ENTROPY_SIZE {
+        (*csprng).opaque.wipe();
+        return Error::Misuse.code();
+    }
     csprng
         .cast::<HmacDrbg<Sha384>>()
-        .write(HmacDrbg::<Sha384>::instantiate(entropy, nonce));
+        .write(HmacDrbg::<Sha384>::new(entropy, nonce));
     0
 }
 
@@ -487,9 +495,13 @@ pub unsafe extern "C" fn stedy_hmac_drbg_sha512_instantiate(
     } else {
         slice::from_raw_parts(nonce, nonce_size)
     };
+    if entropy.len() < HmacDrbg::<Sha512>::MIN_ENTROPY_SIZE {
+        (*csprng).opaque.wipe();
+        return Error::Misuse.code();
+    }
     csprng
         .cast::<HmacDrbg<Sha512>>()
-        .write(HmacDrbg::<Sha512>::instantiate(entropy, nonce));
+        .write(HmacDrbg::<Sha512>::new(entropy, nonce));
     0
 }
 

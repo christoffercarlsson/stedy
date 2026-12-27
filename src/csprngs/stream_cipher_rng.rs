@@ -6,7 +6,7 @@ use {
         memory::{Wiped, wipe},
         traits::ByteArray,
     },
-    core::{array::TryFromSliceError, marker::PhantomData},
+    core::marker::PhantomData,
 };
 
 pub struct StreamCipherRng<C, H>
@@ -45,7 +45,7 @@ macro_rules! impl_from_seed {
             H: Hasher<Output = [u8; $output]>,
         {
             fn from(seed: &[u8; $seed]) -> Self {
-                Self::from_parts([&seed[..]])
+                Self::from_seed(seed)
             }
         }
     };
@@ -62,18 +62,9 @@ where
 {
     const REKEY_INTERVAL: usize = 1 << 16;
 
-    pub(super) fn split(seed: &[u8]) -> Result<[&[u8]; 2], TryFromSliceError> {
-        let (head, tail) = seed.split_at(seed.len().min(H::OUTPUT_SIZE));
-        Wiped::new(H::Output::try_from_slice(head)?);
-        Wiped::new(H::Output::try_from_slice(tail)?);
-        Ok([head, tail])
-    }
-
-    pub(super) fn from_parts<'a>(parts: impl IntoIterator<Item = &'a [u8]>) -> Self {
+    fn from_seed(seed: &[u8]) -> Self {
         let mut hasher = H::new();
-        for part in parts {
-            hasher.update(part);
-        }
+        hasher.update(seed);
         let mut seed = Wiped::new(C::Seed::new());
         hasher.finalize_into(&mut seed);
         Self {

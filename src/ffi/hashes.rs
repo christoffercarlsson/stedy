@@ -661,23 +661,19 @@ pub unsafe extern "C" fn stedy_blake2b160_init(
     key_size: usize,
 ) -> c_int {
     let key = if key_size == 0 {
-        None
+        &[]
     } else if key.is_null() {
         (*state).opaque.wipe();
         return Error::Misuse.code();
     } else {
-        Some(slice::from_raw_parts(key, key_size))
+        slice::from_raw_parts(key, key_size)
     };
-    match Blake2b160::new(key) {
-        Ok(hasher) => {
-            state.cast::<Blake2b160>().write(hasher);
-            0
-        }
-        Err(error) => {
-            (*state).opaque.wipe();
-            error.code()
-        }
+    if key.len() > Blake2b160::MAX_KEY_SIZE {
+        (*state).opaque.wipe();
+        return Error::InvalidKey.code();
     }
+    state.cast::<Blake2b160>().write(Blake2b160::from_key(key));
+    0
 }
 
 #[unsafe(no_mangle)]
@@ -743,23 +739,19 @@ pub unsafe extern "C" fn stedy_blake2b256_init(
     key_size: usize,
 ) -> c_int {
     let key = if key_size == 0 {
-        None
+        &[]
     } else if key.is_null() {
         (*state).opaque.wipe();
         return Error::Misuse.code();
     } else {
-        Some(slice::from_raw_parts(key, key_size))
+        slice::from_raw_parts(key, key_size)
     };
-    match Blake2b256::new(key) {
-        Ok(hasher) => {
-            state.cast::<Blake2b256>().write(hasher);
-            0
-        }
-        Err(error) => {
-            (*state).opaque.wipe();
-            error.code()
-        }
+    if key.len() > Blake2b256::MAX_KEY_SIZE {
+        (*state).opaque.wipe();
+        return Error::InvalidKey.code();
     }
+    state.cast::<Blake2b256>().write(Blake2b256::from_key(key));
+    0
 }
 
 #[unsafe(no_mangle)]
@@ -825,23 +817,19 @@ pub unsafe extern "C" fn stedy_blake2b384_init(
     key_size: usize,
 ) -> c_int {
     let key = if key_size == 0 {
-        None
+        &[]
     } else if key.is_null() {
         (*state).opaque.wipe();
         return Error::Misuse.code();
     } else {
-        Some(slice::from_raw_parts(key, key_size))
+        slice::from_raw_parts(key, key_size)
     };
-    match Blake2b384::new(key) {
-        Ok(hasher) => {
-            state.cast::<Blake2b384>().write(hasher);
-            0
-        }
-        Err(error) => {
-            (*state).opaque.wipe();
-            error.code()
-        }
+    if key.len() > Blake2b384::MAX_KEY_SIZE {
+        (*state).opaque.wipe();
+        return Error::InvalidKey.code();
     }
+    state.cast::<Blake2b384>().write(Blake2b384::from_key(key));
+    0
 }
 
 #[unsafe(no_mangle)]
@@ -907,23 +895,19 @@ pub unsafe extern "C" fn stedy_blake2b512_init(
     key_size: usize,
 ) -> c_int {
     let key = if key_size == 0 {
-        None
+        &[]
     } else if key.is_null() {
         (*state).opaque.wipe();
         return Error::Misuse.code();
     } else {
-        Some(slice::from_raw_parts(key, key_size))
+        slice::from_raw_parts(key, key_size)
     };
-    match Blake2b512::new(key) {
-        Ok(hasher) => {
-            state.cast::<Blake2b512>().write(hasher);
-            0
-        }
-        Err(error) => {
-            (*state).opaque.wipe();
-            error.code()
-        }
+    if key.len() > Blake2b512::MAX_KEY_SIZE {
+        (*state).opaque.wipe();
+        return Error::InvalidKey.code();
     }
+    state.cast::<Blake2b512>().write(Blake2b512::from_key(key));
+    0
 }
 
 #[unsafe(no_mangle)]
@@ -989,23 +973,19 @@ pub unsafe extern "C" fn stedy_blake2s128_init(
     key_size: usize,
 ) -> c_int {
     let key = if key_size == 0 {
-        None
+        &[]
     } else if key.is_null() {
         (*state).opaque.wipe();
         return Error::Misuse.code();
     } else {
-        Some(slice::from_raw_parts(key, key_size))
+        slice::from_raw_parts(key, key_size)
     };
-    match Blake2s128::new(key) {
-        Ok(hasher) => {
-            state.cast::<Blake2s128>().write(hasher);
-            0
-        }
-        Err(error) => {
-            (*state).opaque.wipe();
-            error.code()
-        }
+    if key.len() > Blake2s128::MAX_KEY_SIZE {
+        (*state).opaque.wipe();
+        return Error::InvalidKey.code();
     }
+    state.cast::<Blake2s128>().write(Blake2s128::from_key(key));
+    0
 }
 
 #[unsafe(no_mangle)]
@@ -1071,23 +1051,19 @@ pub unsafe extern "C" fn stedy_blake2s160_init(
     key_size: usize,
 ) -> c_int {
     let key = if key_size == 0 {
-        None
+        &[]
     } else if key.is_null() {
         (*state).opaque.wipe();
         return Error::Misuse.code();
     } else {
-        Some(slice::from_raw_parts(key, key_size))
+        slice::from_raw_parts(key, key_size)
     };
-    match Blake2s160::new(key) {
-        Ok(hasher) => {
-            state.cast::<Blake2s160>().write(hasher);
-            0
-        }
-        Err(error) => {
-            (*state).opaque.wipe();
-            error.code()
-        }
+    if key.len() > Blake2s160::MAX_KEY_SIZE {
+        (*state).opaque.wipe();
+        return Error::InvalidKey.code();
     }
+    state.cast::<Blake2s160>().write(Blake2s160::from_key(key));
+    0
 }
 
 #[unsafe(no_mangle)]
@@ -1153,23 +1129,19 @@ pub unsafe extern "C" fn stedy_blake2s224_init(
     key_size: usize,
 ) -> c_int {
     let key = if key_size == 0 {
-        None
+        &[]
     } else if key.is_null() {
         (*state).opaque.wipe();
         return Error::Misuse.code();
     } else {
-        Some(slice::from_raw_parts(key, key_size))
+        slice::from_raw_parts(key, key_size)
     };
-    match Blake2s224::new(key) {
-        Ok(hasher) => {
-            state.cast::<Blake2s224>().write(hasher);
-            0
-        }
-        Err(error) => {
-            (*state).opaque.wipe();
-            error.code()
-        }
+    if key.len() > Blake2s224::MAX_KEY_SIZE {
+        (*state).opaque.wipe();
+        return Error::InvalidKey.code();
     }
+    state.cast::<Blake2s224>().write(Blake2s224::from_key(key));
+    0
 }
 
 #[unsafe(no_mangle)]
@@ -1235,23 +1207,19 @@ pub unsafe extern "C" fn stedy_blake2s256_init(
     key_size: usize,
 ) -> c_int {
     let key = if key_size == 0 {
-        None
+        &[]
     } else if key.is_null() {
         (*state).opaque.wipe();
         return Error::Misuse.code();
     } else {
-        Some(slice::from_raw_parts(key, key_size))
+        slice::from_raw_parts(key, key_size)
     };
-    match Blake2s256::new(key) {
-        Ok(hasher) => {
-            state.cast::<Blake2s256>().write(hasher);
-            0
-        }
-        Err(error) => {
-            (*state).opaque.wipe();
-            error.code()
-        }
+    if key.len() > Blake2s256::MAX_KEY_SIZE {
+        (*state).opaque.wipe();
+        return Error::InvalidKey.code();
     }
+    state.cast::<Blake2s256>().write(Blake2s256::from_key(key));
+    0
 }
 
 #[unsafe(no_mangle)]

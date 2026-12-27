@@ -20,7 +20,7 @@ pub fn bench(c: &mut Criterion) {
 
     c.bench_function("blake2b_keyed", |b| {
         b.iter(|| {
-            let mut hasher = Blake2b::<64>::new(Some(black_box(&key))).unwrap();
+            let mut hasher = Blake2b::<64>::with_key(black_box(&key));
             hasher.update(black_box(&message));
             let mut digest = [0u8; 64];
             hasher.finalize_into(&mut digest);
@@ -30,7 +30,7 @@ pub fn bench(c: &mut Criterion) {
 
     c.bench_function("blake2s_keyed", |b| {
         b.iter(|| {
-            let mut hasher = Blake2s::<32>::new(Some(black_box(&key))).unwrap();
+            let mut hasher = Blake2s::<32>::with_key(black_box(&key));
             hasher.update(black_box(&message));
             let mut digest = [0u8; 32];
             hasher.finalize_into(&mut digest);
