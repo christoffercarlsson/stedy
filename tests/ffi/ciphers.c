@@ -1,5 +1,7 @@
 #undef NDEBUG
 
+#include "secret.h"
+
 #include <stedy/ciphers.h>
 #include <stedy/error.h>
 #include <stedy/memory.h>
@@ -34,26 +36,28 @@ static void test_chacha20(void) {
   stedy_chacha20_state state;
   fill(plain, sizeof plain);
   fill(data, sizeof data);
+  SECRET(data, sizeof data);
   assert(stedy_chacha20_init(&state, key, nonce) == STEDY_OK);
   assert(stedy_chacha20_apply_keystream(&state, data, sizeof data) == STEDY_OK);
-  assert(memcmp(data, plain, sizeof data) != 0);
+  assert(!stedy_ct_eq(data, sizeof data, plain, sizeof data));
   memcpy(expected, data, sizeof expected);
   fill(data, sizeof data);
+  SECRET(data, sizeof data);
   assert(stedy_chacha20_init(&state, key, nonce) == STEDY_OK);
   assert(stedy_chacha20_apply_keystream(&state, data, 17) == STEDY_OK);
   assert(stedy_chacha20_apply_keystream(&state, data + 17, 0) == STEDY_OK);
   assert(stedy_chacha20_apply_keystream(&state, data + 17, sizeof data - 17) ==
          STEDY_OK);
-  assert(memcmp(data, expected, sizeof data) == 0);
+  assert(stedy_ct_eq(data, sizeof data, expected, sizeof data));
   assert(stedy_chacha20_init(&state, key, nonce) == STEDY_OK);
   assert(stedy_chacha20_apply_keystream(&state, data, sizeof data) == STEDY_OK);
-  assert(memcmp(data, plain, sizeof data) == 0);
+  assert(stedy_ct_eq(data, sizeof data, plain, sizeof data));
   assert(stedy_chacha20_seek(&state, 5) == STEDY_OK);
   assert(stedy_chacha20_apply_keystream(&state, data, 70) == STEDY_OK);
-  assert(memcmp(data, plain, 70) != 0);
+  assert(!stedy_ct_eq(data, 70, plain, 70));
   assert(stedy_chacha20_seek(&state, 5) == STEDY_OK);
   assert(stedy_chacha20_apply_keystream(&state, data, 70) == STEDY_OK);
-  assert(memcmp(data, plain, 70) == 0);
+  assert(stedy_ct_eq(data, 70, plain, 70));
   stedy_wipe(&state, sizeof state);
 }
 
@@ -64,28 +68,30 @@ static void test_xchacha20(void) {
   stedy_xchacha20_state state;
   fill(plain, sizeof plain);
   fill(data, sizeof data);
+  SECRET(data, sizeof data);
   assert(stedy_xchacha20_init(&state, key, nonce) == STEDY_OK);
   assert(stedy_xchacha20_apply_keystream(&state, data, sizeof data) ==
          STEDY_OK);
-  assert(memcmp(data, plain, sizeof data) != 0);
+  assert(!stedy_ct_eq(data, sizeof data, plain, sizeof data));
   memcpy(expected, data, sizeof expected);
   fill(data, sizeof data);
+  SECRET(data, sizeof data);
   assert(stedy_xchacha20_init(&state, key, nonce) == STEDY_OK);
   assert(stedy_xchacha20_apply_keystream(&state, data, 17) == STEDY_OK);
   assert(stedy_xchacha20_apply_keystream(&state, data + 17, 0) == STEDY_OK);
   assert(stedy_xchacha20_apply_keystream(&state, data + 17, sizeof data - 17) ==
          STEDY_OK);
-  assert(memcmp(data, expected, sizeof data) == 0);
+  assert(stedy_ct_eq(data, sizeof data, expected, sizeof data));
   assert(stedy_xchacha20_init(&state, key, nonce) == STEDY_OK);
   assert(stedy_xchacha20_apply_keystream(&state, data, sizeof data) ==
          STEDY_OK);
-  assert(memcmp(data, plain, sizeof data) == 0);
+  assert(stedy_ct_eq(data, sizeof data, plain, sizeof data));
   assert(stedy_xchacha20_seek(&state, 5) == STEDY_OK);
   assert(stedy_xchacha20_apply_keystream(&state, data, 70) == STEDY_OK);
-  assert(memcmp(data, plain, 70) != 0);
+  assert(!stedy_ct_eq(data, 70, plain, 70));
   assert(stedy_xchacha20_seek(&state, 5) == STEDY_OK);
   assert(stedy_xchacha20_apply_keystream(&state, data, 70) == STEDY_OK);
-  assert(memcmp(data, plain, 70) == 0);
+  assert(stedy_ct_eq(data, 70, plain, 70));
   stedy_wipe(&state, sizeof state);
 }
 
@@ -96,26 +102,28 @@ static void test_salsa20(void) {
   stedy_salsa20_state state;
   fill(plain, sizeof plain);
   fill(data, sizeof data);
+  SECRET(data, sizeof data);
   assert(stedy_salsa20_init(&state, key, nonce) == STEDY_OK);
   assert(stedy_salsa20_apply_keystream(&state, data, sizeof data) == STEDY_OK);
-  assert(memcmp(data, plain, sizeof data) != 0);
+  assert(!stedy_ct_eq(data, sizeof data, plain, sizeof data));
   memcpy(expected, data, sizeof expected);
   fill(data, sizeof data);
+  SECRET(data, sizeof data);
   assert(stedy_salsa20_init(&state, key, nonce) == STEDY_OK);
   assert(stedy_salsa20_apply_keystream(&state, data, 17) == STEDY_OK);
   assert(stedy_salsa20_apply_keystream(&state, data + 17, 0) == STEDY_OK);
   assert(stedy_salsa20_apply_keystream(&state, data + 17, sizeof data - 17) ==
          STEDY_OK);
-  assert(memcmp(data, expected, sizeof data) == 0);
+  assert(stedy_ct_eq(data, sizeof data, expected, sizeof data));
   assert(stedy_salsa20_init(&state, key, nonce) == STEDY_OK);
   assert(stedy_salsa20_apply_keystream(&state, data, sizeof data) == STEDY_OK);
-  assert(memcmp(data, plain, sizeof data) == 0);
+  assert(stedy_ct_eq(data, sizeof data, plain, sizeof data));
   assert(stedy_salsa20_seek(&state, 5) == STEDY_OK);
   assert(stedy_salsa20_apply_keystream(&state, data, 70) == STEDY_OK);
-  assert(memcmp(data, plain, 70) != 0);
+  assert(!stedy_ct_eq(data, 70, plain, 70));
   assert(stedy_salsa20_seek(&state, 5) == STEDY_OK);
   assert(stedy_salsa20_apply_keystream(&state, data, 70) == STEDY_OK);
-  assert(memcmp(data, plain, 70) == 0);
+  assert(stedy_ct_eq(data, 70, plain, 70));
   stedy_wipe(&state, sizeof state);
 }
 
@@ -126,26 +134,28 @@ static void test_xsalsa20(void) {
   stedy_xsalsa20_state state;
   fill(plain, sizeof plain);
   fill(data, sizeof data);
+  SECRET(data, sizeof data);
   assert(stedy_xsalsa20_init(&state, key, nonce) == STEDY_OK);
   assert(stedy_xsalsa20_apply_keystream(&state, data, sizeof data) == STEDY_OK);
-  assert(memcmp(data, plain, sizeof data) != 0);
+  assert(!stedy_ct_eq(data, sizeof data, plain, sizeof data));
   memcpy(expected, data, sizeof expected);
   fill(data, sizeof data);
+  SECRET(data, sizeof data);
   assert(stedy_xsalsa20_init(&state, key, nonce) == STEDY_OK);
   assert(stedy_xsalsa20_apply_keystream(&state, data, 17) == STEDY_OK);
   assert(stedy_xsalsa20_apply_keystream(&state, data + 17, 0) == STEDY_OK);
   assert(stedy_xsalsa20_apply_keystream(&state, data + 17, sizeof data - 17) ==
          STEDY_OK);
-  assert(memcmp(data, expected, sizeof data) == 0);
+  assert(stedy_ct_eq(data, sizeof data, expected, sizeof data));
   assert(stedy_xsalsa20_init(&state, key, nonce) == STEDY_OK);
   assert(stedy_xsalsa20_apply_keystream(&state, data, sizeof data) == STEDY_OK);
-  assert(memcmp(data, plain, sizeof data) == 0);
+  assert(stedy_ct_eq(data, sizeof data, plain, sizeof data));
   assert(stedy_xsalsa20_seek(&state, 5) == STEDY_OK);
   assert(stedy_xsalsa20_apply_keystream(&state, data, 70) == STEDY_OK);
-  assert(memcmp(data, plain, 70) != 0);
+  assert(!stedy_ct_eq(data, 70, plain, 70));
   assert(stedy_xsalsa20_seek(&state, 5) == STEDY_OK);
   assert(stedy_xsalsa20_apply_keystream(&state, data, 70) == STEDY_OK);
-  assert(memcmp(data, plain, 70) == 0);
+  assert(stedy_ct_eq(data, 70, plain, 70));
   stedy_wipe(&state, sizeof state);
 }
 
@@ -157,28 +167,30 @@ static void test_aes128_ctr(void) {
   stedy_aes128_ctr_state state;
   fill(plain, sizeof plain);
   fill(data, sizeof data);
+  SECRET(data, sizeof data);
   assert(stedy_aes128_ctr_init(&state, key, nonce) == STEDY_OK);
   assert(stedy_aes128_ctr_apply_keystream(&state, data, sizeof data) ==
          STEDY_OK);
-  assert(memcmp(data, plain, sizeof data) != 0);
+  assert(!stedy_ct_eq(data, sizeof data, plain, sizeof data));
   memcpy(expected, data, sizeof expected);
   fill(data, sizeof data);
+  SECRET(data, sizeof data);
   assert(stedy_aes128_ctr_init(&state, key, nonce) == STEDY_OK);
   assert(stedy_aes128_ctr_apply_keystream(&state, data, 17) == STEDY_OK);
   assert(stedy_aes128_ctr_apply_keystream(&state, data + 17, 0) == STEDY_OK);
   assert(stedy_aes128_ctr_apply_keystream(&state, data + 17,
                                           sizeof data - 17) == STEDY_OK);
-  assert(memcmp(data, expected, sizeof data) == 0);
+  assert(stedy_ct_eq(data, sizeof data, expected, sizeof data));
   assert(stedy_aes128_ctr_init(&state, key, nonce) == STEDY_OK);
   assert(stedy_aes128_ctr_apply_keystream(&state, data, sizeof data) ==
          STEDY_OK);
-  assert(memcmp(data, plain, sizeof data) == 0);
+  assert(stedy_ct_eq(data, sizeof data, plain, sizeof data));
   assert(stedy_aes128_ctr_seek(&state, 5) == STEDY_OK);
   assert(stedy_aes128_ctr_apply_keystream(&state, data, 70) == STEDY_OK);
-  assert(memcmp(data, plain, 70) != 0);
+  assert(!stedy_ct_eq(data, 70, plain, 70));
   assert(stedy_aes128_ctr_seek(&state, 5) == STEDY_OK);
   assert(stedy_aes128_ctr_apply_keystream(&state, data, 70) == STEDY_OK);
-  assert(memcmp(data, plain, 70) == 0);
+  assert(stedy_ct_eq(data, 70, plain, 70));
   stedy_wipe(&state, sizeof state);
 }
 
@@ -189,28 +201,30 @@ static void test_aes256_ctr(void) {
   stedy_aes256_ctr_state state;
   fill(plain, sizeof plain);
   fill(data, sizeof data);
+  SECRET(data, sizeof data);
   assert(stedy_aes256_ctr_init(&state, key, nonce) == STEDY_OK);
   assert(stedy_aes256_ctr_apply_keystream(&state, data, sizeof data) ==
          STEDY_OK);
-  assert(memcmp(data, plain, sizeof data) != 0);
+  assert(!stedy_ct_eq(data, sizeof data, plain, sizeof data));
   memcpy(expected, data, sizeof expected);
   fill(data, sizeof data);
+  SECRET(data, sizeof data);
   assert(stedy_aes256_ctr_init(&state, key, nonce) == STEDY_OK);
   assert(stedy_aes256_ctr_apply_keystream(&state, data, 17) == STEDY_OK);
   assert(stedy_aes256_ctr_apply_keystream(&state, data + 17, 0) == STEDY_OK);
   assert(stedy_aes256_ctr_apply_keystream(&state, data + 17,
                                           sizeof data - 17) == STEDY_OK);
-  assert(memcmp(data, expected, sizeof data) == 0);
+  assert(stedy_ct_eq(data, sizeof data, expected, sizeof data));
   assert(stedy_aes256_ctr_init(&state, key, nonce) == STEDY_OK);
   assert(stedy_aes256_ctr_apply_keystream(&state, data, sizeof data) ==
          STEDY_OK);
-  assert(memcmp(data, plain, sizeof data) == 0);
+  assert(stedy_ct_eq(data, sizeof data, plain, sizeof data));
   assert(stedy_aes256_ctr_seek(&state, 5) == STEDY_OK);
   assert(stedy_aes256_ctr_apply_keystream(&state, data, 70) == STEDY_OK);
-  assert(memcmp(data, plain, 70) != 0);
+  assert(!stedy_ct_eq(data, 70, plain, 70));
   assert(stedy_aes256_ctr_seek(&state, 5) == STEDY_OK);
   assert(stedy_aes256_ctr_apply_keystream(&state, data, 70) == STEDY_OK);
-  assert(memcmp(data, plain, 70) == 0);
+  assert(stedy_ct_eq(data, 70, plain, 70));
   stedy_wipe(&state, sizeof state);
 }
 
@@ -232,6 +246,7 @@ static void test_aes_ctr_is_accelerated(void) {
 
 int main(void) {
 #ifdef STEDY_HAZMAT
+  SECRET(key, sizeof key);
   test_chacha20();
   test_xchacha20();
   test_salsa20();

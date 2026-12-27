@@ -49,7 +49,7 @@ similar_names = "allow"
 unreadable_literal = "allow"
 
 [lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ["cfg(stedy_ffi)", "cfg(stedy_wycheproof)"] }
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(stedy_ct)", "cfg(stedy_ffi)", "cfg(stedy_wycheproof)"] }
 
 [profile.bench]
 lto = true

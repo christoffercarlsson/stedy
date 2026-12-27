@@ -1,5 +1,7 @@
 #undef NDEBUG
 
+#include "secret.h"
+
 #include <stedy/csprngs.h>
 #include <stedy/error.h>
 #include <stedy/memory.h>
@@ -33,7 +35,7 @@ static void test_shamir(void) {
   chosen[2] = output + ((size_t)4 * SHARE_SIZE);
   assert(stedy_shamir_combine(chosen, SHARE_SIZE, 3, recovered,
                               sizeof recovered) == STEDY_OK);
-  assert(memcmp(recovered, secret, sizeof secret) == 0);
+  assert(stedy_ct_eq(recovered, sizeof secret, secret, sizeof secret));
   assert(stedy_shamir_split(STEDY_SHAMIR_MAX_SHARES, STEDY_SHAMIR_MAX_SHARES,
                             secret, sizeof secret, &csprng, large,
                             sizeof large) == STEDY_OK);
@@ -42,7 +44,7 @@ static void test_shamir(void) {
   }
   assert(stedy_shamir_combine(all, SHARE_SIZE, STEDY_SHAMIR_MAX_SHARES,
                               recovered, sizeof recovered) == STEDY_OK);
-  assert(memcmp(recovered, secret, sizeof secret) == 0);
+  assert(stedy_ct_eq(recovered, sizeof secret, secret, sizeof secret));
 }
 
 #endif
@@ -51,6 +53,7 @@ int main(void) {
 #ifdef STEDY_SECRET_SHARING
   uint8_t seed[STEDY_CSPRNG_SEED_SIZE];
   memset(seed, 1, sizeof seed);
+  SECRET(seed, sizeof seed);
   assert(stedy_csprng_from(seed, &csprng) == STEDY_OK);
   test_shamir();
   stedy_wipe(&csprng, sizeof csprng);

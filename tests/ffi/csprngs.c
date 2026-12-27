@@ -1,5 +1,7 @@
 #undef NDEBUG
 
+#include "secret.h"
+
 #include <stedy/csprngs.h>
 #include <stedy/error.h>
 #include <stedy/memory.h>
@@ -16,13 +18,14 @@ static void test_csprng(void) {
   uint64_t b = 0;
   stedy_csprng csprng;
   memset(seed, 1, sizeof seed);
+  SECRET(seed, sizeof seed);
   assert(stedy_csprng_from(seed, &csprng) == STEDY_OK);
   assert(stedy_csprng_fill(&csprng, expected, sizeof expected) == STEDY_OK);
   assert(stedy_csprng_from(seed, &csprng) == STEDY_OK);
   assert(stedy_csprng_fill(&csprng, bytes, sizeof bytes) == STEDY_OK);
-  assert(memcmp(bytes, expected, sizeof bytes) == 0);
+  assert(stedy_ct_eq(bytes, sizeof bytes, expected, sizeof bytes));
   assert(stedy_csprng_fill(&csprng, bytes, sizeof bytes) == STEDY_OK);
-  assert(memcmp(bytes, expected, sizeof bytes) != 0);
+  assert(!stedy_ct_eq(bytes, sizeof bytes, expected, sizeof bytes));
   assert(stedy_csprng_next_u32(&csprng, &a) == STEDY_OK);
   assert(stedy_csprng_next_u64(&csprng, &b) == STEDY_OK);
   stedy_wipe(&csprng, sizeof csprng);
@@ -37,16 +40,17 @@ static void test_aes128_ctr_csprng(void) {
   uint64_t b = 0;
   stedy_aes128_ctr_csprng csprng;
   memset(seed, 1, sizeof seed);
+  SECRET(seed, sizeof seed);
   assert(stedy_aes128_ctr_csprng_from(seed, &csprng) == STEDY_OK);
   assert(stedy_aes128_ctr_csprng_fill(&csprng, expected, sizeof expected) ==
          STEDY_OK);
   assert(stedy_aes128_ctr_csprng_from(seed, &csprng) == STEDY_OK);
   assert(stedy_aes128_ctr_csprng_fill(&csprng, bytes, sizeof bytes) ==
          STEDY_OK);
-  assert(memcmp(bytes, expected, sizeof bytes) == 0);
+  assert(stedy_ct_eq(bytes, sizeof bytes, expected, sizeof bytes));
   assert(stedy_aes128_ctr_csprng_fill(&csprng, bytes, sizeof bytes) ==
          STEDY_OK);
-  assert(memcmp(bytes, expected, sizeof bytes) != 0);
+  assert(!stedy_ct_eq(bytes, sizeof bytes, expected, sizeof bytes));
   assert(stedy_aes128_ctr_csprng_next_u32(&csprng, &a) == STEDY_OK);
   assert(stedy_aes128_ctr_csprng_next_u64(&csprng, &b) == STEDY_OK);
   stedy_wipe(&csprng, sizeof csprng);
@@ -60,16 +64,17 @@ static void test_aes256_ctr_csprng(void) {
   uint64_t b = 0;
   stedy_aes256_ctr_csprng csprng;
   memset(seed, 1, sizeof seed);
+  SECRET(seed, sizeof seed);
   assert(stedy_aes256_ctr_csprng_from(seed, &csprng) == STEDY_OK);
   assert(stedy_aes256_ctr_csprng_fill(&csprng, expected, sizeof expected) ==
          STEDY_OK);
   assert(stedy_aes256_ctr_csprng_from(seed, &csprng) == STEDY_OK);
   assert(stedy_aes256_ctr_csprng_fill(&csprng, bytes, sizeof bytes) ==
          STEDY_OK);
-  assert(memcmp(bytes, expected, sizeof bytes) == 0);
+  assert(stedy_ct_eq(bytes, sizeof bytes, expected, sizeof bytes));
   assert(stedy_aes256_ctr_csprng_fill(&csprng, bytes, sizeof bytes) ==
          STEDY_OK);
-  assert(memcmp(bytes, expected, sizeof bytes) != 0);
+  assert(!stedy_ct_eq(bytes, sizeof bytes, expected, sizeof bytes));
   assert(stedy_aes256_ctr_csprng_next_u32(&csprng, &a) == STEDY_OK);
   assert(stedy_aes256_ctr_csprng_next_u64(&csprng, &b) == STEDY_OK);
   stedy_wipe(&csprng, sizeof csprng);
@@ -86,22 +91,24 @@ static void test_hmac_drbg_sha256(void) {
   uint64_t b = 0;
   stedy_hmac_drbg_sha256 csprng;
   memset(seed, 1, sizeof seed);
+  SECRET(seed, sizeof seed);
   assert(stedy_hmac_drbg_sha256_from(seed, &csprng) == STEDY_OK);
   assert(stedy_hmac_drbg_sha256_fill(&csprng, expected, sizeof expected) ==
          STEDY_OK);
   assert(stedy_hmac_drbg_sha256_from(seed, &csprng) == STEDY_OK);
   assert(stedy_hmac_drbg_sha256_fill(&csprng, bytes, sizeof bytes) == STEDY_OK);
-  assert(memcmp(bytes, expected, sizeof bytes) == 0);
+  assert(stedy_ct_eq(bytes, sizeof bytes, expected, sizeof bytes));
   assert(stedy_hmac_drbg_sha256_fill(&csprng, bytes, sizeof bytes) == STEDY_OK);
-  assert(memcmp(bytes, expected, sizeof bytes) != 0);
+  assert(!stedy_ct_eq(bytes, sizeof bytes, expected, sizeof bytes));
   assert(stedy_hmac_drbg_sha256_next_u32(&csprng, &a) == STEDY_OK);
   assert(stedy_hmac_drbg_sha256_next_u64(&csprng, &b) == STEDY_OK);
   memset(entropy, 2, sizeof entropy);
+  SECRET(entropy, sizeof entropy);
   memset(nonce, 3, sizeof nonce);
   assert(stedy_hmac_drbg_sha256_instantiate(entropy, sizeof entropy, nonce,
                                             sizeof nonce, &csprng) == STEDY_OK);
   assert(stedy_hmac_drbg_sha256_fill(&csprng, bytes, sizeof bytes) == STEDY_OK);
-  assert(memcmp(bytes, expected, sizeof bytes) != 0);
+  assert(!stedy_ct_eq(bytes, sizeof bytes, expected, sizeof bytes));
   stedy_wipe(&csprng, sizeof csprng);
 }
 
@@ -115,22 +122,24 @@ static void test_hmac_drbg_sha384(void) {
   uint64_t b = 0;
   stedy_hmac_drbg_sha384 csprng;
   memset(seed, 1, sizeof seed);
+  SECRET(seed, sizeof seed);
   assert(stedy_hmac_drbg_sha384_from(seed, &csprng) == STEDY_OK);
   assert(stedy_hmac_drbg_sha384_fill(&csprng, expected, sizeof expected) ==
          STEDY_OK);
   assert(stedy_hmac_drbg_sha384_from(seed, &csprng) == STEDY_OK);
   assert(stedy_hmac_drbg_sha384_fill(&csprng, bytes, sizeof bytes) == STEDY_OK);
-  assert(memcmp(bytes, expected, sizeof bytes) == 0);
+  assert(stedy_ct_eq(bytes, sizeof bytes, expected, sizeof bytes));
   assert(stedy_hmac_drbg_sha384_fill(&csprng, bytes, sizeof bytes) == STEDY_OK);
-  assert(memcmp(bytes, expected, sizeof bytes) != 0);
+  assert(!stedy_ct_eq(bytes, sizeof bytes, expected, sizeof bytes));
   assert(stedy_hmac_drbg_sha384_next_u32(&csprng, &a) == STEDY_OK);
   assert(stedy_hmac_drbg_sha384_next_u64(&csprng, &b) == STEDY_OK);
   memset(entropy, 2, sizeof entropy);
+  SECRET(entropy, sizeof entropy);
   memset(nonce, 3, sizeof nonce);
   assert(stedy_hmac_drbg_sha384_instantiate(entropy, sizeof entropy, nonce,
                                             sizeof nonce, &csprng) == STEDY_OK);
   assert(stedy_hmac_drbg_sha384_fill(&csprng, bytes, sizeof bytes) == STEDY_OK);
-  assert(memcmp(bytes, expected, sizeof bytes) != 0);
+  assert(!stedy_ct_eq(bytes, sizeof bytes, expected, sizeof bytes));
   stedy_wipe(&csprng, sizeof csprng);
 }
 
@@ -144,22 +153,24 @@ static void test_hmac_drbg_sha512(void) {
   uint64_t b = 0;
   stedy_hmac_drbg_sha512 csprng;
   memset(seed, 1, sizeof seed);
+  SECRET(seed, sizeof seed);
   assert(stedy_hmac_drbg_sha512_from(seed, &csprng) == STEDY_OK);
   assert(stedy_hmac_drbg_sha512_fill(&csprng, expected, sizeof expected) ==
          STEDY_OK);
   assert(stedy_hmac_drbg_sha512_from(seed, &csprng) == STEDY_OK);
   assert(stedy_hmac_drbg_sha512_fill(&csprng, bytes, sizeof bytes) == STEDY_OK);
-  assert(memcmp(bytes, expected, sizeof bytes) == 0);
+  assert(stedy_ct_eq(bytes, sizeof bytes, expected, sizeof bytes));
   assert(stedy_hmac_drbg_sha512_fill(&csprng, bytes, sizeof bytes) == STEDY_OK);
-  assert(memcmp(bytes, expected, sizeof bytes) != 0);
+  assert(!stedy_ct_eq(bytes, sizeof bytes, expected, sizeof bytes));
   assert(stedy_hmac_drbg_sha512_next_u32(&csprng, &a) == STEDY_OK);
   assert(stedy_hmac_drbg_sha512_next_u64(&csprng, &b) == STEDY_OK);
   memset(entropy, 2, sizeof entropy);
+  SECRET(entropy, sizeof entropy);
   memset(nonce, 3, sizeof nonce);
   assert(stedy_hmac_drbg_sha512_instantiate(entropy, sizeof entropy, nonce,
                                             sizeof nonce, &csprng) == STEDY_OK);
   assert(stedy_hmac_drbg_sha512_fill(&csprng, bytes, sizeof bytes) == STEDY_OK);
-  assert(memcmp(bytes, expected, sizeof bytes) != 0);
+  assert(!stedy_ct_eq(bytes, sizeof bytes, expected, sizeof bytes));
   stedy_wipe(&csprng, sizeof csprng);
 }
 

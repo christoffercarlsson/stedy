@@ -201,6 +201,40 @@ jobs:
       - run: rustup toolchain install nightly --profile minimal --component rust-src --no-self-update
       - run: make ffi FFI_TARGET=${{ matrix.target }}
 
+  ct:
+    name: ct / ${{ matrix.target }} ${{ matrix.rustflags }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            rustflags: -C target-feature=+aes,+pclmulqdq
+          - runner: ubuntu-latest
+            target: i686-unknown-linux-gnu
+            apt: gcc-multilib libc6-dbg:i386
+            cc: gcc -m32
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            rustflags: -C target-feature=+aes,+sha2
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - run: rustup update stable --no-self-update && rustup default stable
+      - run: rustup toolchain install nightly --profile minimal --component rust-src --no-self-update
+      - if: matrix.target == 'i686-unknown-linux-gnu'
+        run: sudo dpkg --add-architecture i386
+      - run: sudo apt-get update && sudo apt-get install -y valgrind ${{ matrix.apt }}
+      - run: >
+          make ct FFI_TARGET=${{ matrix.target }}
+          FFI_FEATURES=aes,argon2,hazmat,secret_sharing
+          FFI_RUSTFLAGS="${{ matrix.rustflags }}"
+          CC="${{ matrix.cc || 'cc' }}"
+
   wycheproof:
     name: wycheproof / ${{ matrix.flags }}
     runs-on: ubuntu-latest
@@ -245,14 +279,15 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - run: rustup update stable --no-self-update && rustup default stable
       - run: rustup component add rustfmt
+      - run: sudo apt-get update && sudo apt-get install -y valgrind
       - run: cargo fmt --all -- --check
       - run: cargo doc --no-deps --all-features
         env:
           RUSTDOCFLAGS: -D warnings
-      - run: clang-format --dry-run --Werror include/stedy/*.h tests/ffi/*.c
+      - run: clang-format --dry-run --Werror include/stedy/*.h tests/ffi/*.h tests/ffi/*.c tests/ct/*.c
       - run: |
           config=$(make config FFI_FEATURES=aes,argon2,hazmat,secret_sharing,std)
-          clang-tidy tests/ffi/*.c -- -std=c99 -Iinclude -I"$(dirname "$config")"
+          clang-tidy tests/ffi/*.c tests/ct/*.c -- -std=c99 -DSTEDY_CT -Iinclude -I"$(dirname "$config")"
 
   clippy:
     name: clippy / ${{ matrix.target || 'x86_64-unknown-linux-gnu' }} ${{ matrix.flags }} ${{ matrix.rustflags }}
@@ -272,6 +307,7 @@ jobs:
           - { flags: --all-features, rustflags: '-C target-feature=+aes,+pclmulqdq' }
           - { flags: --all-features, rustflags: '-C target-feature=+sha,+ssse3,+sse4.1' }
           - { flags: --all-features, rustflags: --cfg stedy_ffi }
+          - { flags: --all-features, rustflags: '--cfg stedy_ffi --cfg stedy_ct' }
           - { target: i686-unknown-linux-gnu, apt: gcc-multilib, flags: --no-default-features }
           - { target: i686-unknown-linux-gnu, apt: gcc-multilib, flags: --all-features }
           - { target: i686-unknown-linux-gnu, apt: gcc-multilib, flags: --all-features, rustflags: '-C target-feature=+aes,+pclmulqdq' }

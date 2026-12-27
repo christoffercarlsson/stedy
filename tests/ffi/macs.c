@@ -1,5 +1,7 @@
 #undef NDEBUG
 
+#include "secret.h"
+
 #include <stedy/error.h>
 #include <stedy/macs.h>
 #include <stedy/memory.h>
@@ -124,6 +126,8 @@ static void test_hmac_sha1(void) {
 #endif
 
 int main(void) {
+  SECRET(key, sizeof key);
+  SECRET(message, sizeof message);
   test_hmac_sha256();
   test_hmac_sha384();
   test_hmac_sha512();

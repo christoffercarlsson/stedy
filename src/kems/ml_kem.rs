@@ -1005,11 +1005,11 @@ where
             for c in block {
                 let d1 = i16::from(c[0]) + 256 * i16::from(c[1] % 16);
                 let d2 = i16::from(c[1] / 16) + 16 * i16::from(c[2]);
-                if d1 < MlKemNtt::Q && j < 256 {
+                if j < 256 && Choice::less_than(d1 as u16, MlKemNtt::Q as u16).to_bool() {
                     a[j] = d1;
                     j += 1;
                 }
-                if d2 < MlKemNtt::Q && j < 256 {
+                if j < 256 && Choice::less_than(d2 as u16, MlKemNtt::Q as u16).to_bool() {
                     a[j] = d2;
                     j += 1;
                 }

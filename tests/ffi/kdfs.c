@@ -1,7 +1,10 @@
 #undef NDEBUG
 
+#include "secret.h"
+
 #include <stedy/error.h>
 #include <stedy/kdfs.h>
+#include <stedy/memory.h>
 
 #include <assert.h>
 #include <stddef.h>
@@ -25,10 +28,10 @@ static void test_hkdf_sha256(void) {
                            sizeof info, expected, sizeof expected) == STEDY_OK);
   assert(stedy_hkdf_sha256(ikm, sizeof ikm, salt, sizeof salt, info,
                            sizeof info, output, sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) == 0);
+  assert(stedy_ct_eq(output, sizeof output, expected, sizeof output));
   assert(stedy_hkdf_sha256(ikm, sizeof ikm, NULL, 0, NULL, 0, output,
                            sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) != 0);
+  assert(!stedy_ct_eq(output, sizeof output, expected, sizeof output));
 }
 
 static void test_hkdf_sha384(void) {
@@ -38,10 +41,10 @@ static void test_hkdf_sha384(void) {
                            sizeof info, expected, sizeof expected) == STEDY_OK);
   assert(stedy_hkdf_sha384(ikm, sizeof ikm, salt, sizeof salt, info,
                            sizeof info, output, sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) == 0);
+  assert(stedy_ct_eq(output, sizeof output, expected, sizeof output));
   assert(stedy_hkdf_sha384(ikm, sizeof ikm, NULL, 0, NULL, 0, output,
                            sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) != 0);
+  assert(!stedy_ct_eq(output, sizeof output, expected, sizeof output));
 }
 
 static void test_hkdf_sha512(void) {
@@ -51,10 +54,10 @@ static void test_hkdf_sha512(void) {
                            sizeof info, expected, sizeof expected) == STEDY_OK);
   assert(stedy_hkdf_sha512(ikm, sizeof ikm, salt, sizeof salt, info,
                            sizeof info, output, sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) == 0);
+  assert(stedy_ct_eq(output, sizeof output, expected, sizeof output));
   assert(stedy_hkdf_sha512(ikm, sizeof ikm, NULL, 0, NULL, 0, output,
                            sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) != 0);
+  assert(!stedy_ct_eq(output, sizeof output, expected, sizeof output));
 }
 
 static void test_hkdf_sha3_224(void) {
@@ -65,10 +68,10 @@ static void test_hkdf_sha3_224(void) {
                              sizeof expected) == STEDY_OK);
   assert(stedy_hkdf_sha3_224(ikm, sizeof ikm, salt, sizeof salt, info,
                              sizeof info, output, sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) == 0);
+  assert(stedy_ct_eq(output, sizeof output, expected, sizeof output));
   assert(stedy_hkdf_sha3_224(ikm, sizeof ikm, NULL, 0, NULL, 0, output,
                              sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) != 0);
+  assert(!stedy_ct_eq(output, sizeof output, expected, sizeof output));
 }
 
 static void test_hkdf_sha3_256(void) {
@@ -79,10 +82,10 @@ static void test_hkdf_sha3_256(void) {
                              sizeof expected) == STEDY_OK);
   assert(stedy_hkdf_sha3_256(ikm, sizeof ikm, salt, sizeof salt, info,
                              sizeof info, output, sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) == 0);
+  assert(stedy_ct_eq(output, sizeof output, expected, sizeof output));
   assert(stedy_hkdf_sha3_256(ikm, sizeof ikm, NULL, 0, NULL, 0, output,
                              sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) != 0);
+  assert(!stedy_ct_eq(output, sizeof output, expected, sizeof output));
 }
 
 static void test_hkdf_sha3_384(void) {
@@ -93,10 +96,10 @@ static void test_hkdf_sha3_384(void) {
                              sizeof expected) == STEDY_OK);
   assert(stedy_hkdf_sha3_384(ikm, sizeof ikm, salt, sizeof salt, info,
                              sizeof info, output, sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) == 0);
+  assert(stedy_ct_eq(output, sizeof output, expected, sizeof output));
   assert(stedy_hkdf_sha3_384(ikm, sizeof ikm, NULL, 0, NULL, 0, output,
                              sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) != 0);
+  assert(!stedy_ct_eq(output, sizeof output, expected, sizeof output));
 }
 
 static void test_hkdf_sha3_512(void) {
@@ -107,10 +110,10 @@ static void test_hkdf_sha3_512(void) {
                              sizeof expected) == STEDY_OK);
   assert(stedy_hkdf_sha3_512(ikm, sizeof ikm, salt, sizeof salt, info,
                              sizeof info, output, sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) == 0);
+  assert(stedy_ct_eq(output, sizeof output, expected, sizeof output));
   assert(stedy_hkdf_sha3_512(ikm, sizeof ikm, NULL, 0, NULL, 0, output,
                              sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) != 0);
+  assert(!stedy_ct_eq(output, sizeof output, expected, sizeof output));
 }
 
 static void test_pbkdf2_sha256(void) {
@@ -120,7 +123,7 @@ static void test_pbkdf2_sha256(void) {
                              sizeof expected) == STEDY_OK);
   assert(stedy_pbkdf2_sha256(ikm, sizeof ikm, salt, sizeof salt, 5, output,
                              sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) == 0);
+  assert(stedy_ct_eq(output, sizeof output, expected, sizeof output));
 }
 
 static void test_pbkdf2_sha384(void) {
@@ -130,7 +133,7 @@ static void test_pbkdf2_sha384(void) {
                              sizeof expected) == STEDY_OK);
   assert(stedy_pbkdf2_sha384(ikm, sizeof ikm, salt, sizeof salt, 5, output,
                              sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) == 0);
+  assert(stedy_ct_eq(output, sizeof output, expected, sizeof output));
 }
 
 static void test_pbkdf2_sha512(void) {
@@ -140,7 +143,7 @@ static void test_pbkdf2_sha512(void) {
                              sizeof expected) == STEDY_OK);
   assert(stedy_pbkdf2_sha512(ikm, sizeof ikm, salt, sizeof salt, 5, output,
                              sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) == 0);
+  assert(stedy_ct_eq(output, sizeof output, expected, sizeof output));
 }
 
 static void test_pbkdf2_sha3_224(void) {
@@ -150,7 +153,7 @@ static void test_pbkdf2_sha3_224(void) {
                                sizeof expected) == STEDY_OK);
   assert(stedy_pbkdf2_sha3_224(ikm, sizeof ikm, salt, sizeof salt, 5, output,
                                sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) == 0);
+  assert(stedy_ct_eq(output, sizeof output, expected, sizeof output));
 }
 
 static void test_pbkdf2_sha3_256(void) {
@@ -160,7 +163,7 @@ static void test_pbkdf2_sha3_256(void) {
                                sizeof expected) == STEDY_OK);
   assert(stedy_pbkdf2_sha3_256(ikm, sizeof ikm, salt, sizeof salt, 5, output,
                                sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) == 0);
+  assert(stedy_ct_eq(output, sizeof output, expected, sizeof output));
 }
 
 static void test_pbkdf2_sha3_384(void) {
@@ -170,7 +173,7 @@ static void test_pbkdf2_sha3_384(void) {
                                sizeof expected) == STEDY_OK);
   assert(stedy_pbkdf2_sha3_384(ikm, sizeof ikm, salt, sizeof salt, 5, output,
                                sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) == 0);
+  assert(stedy_ct_eq(output, sizeof output, expected, sizeof output));
 }
 
 static void test_pbkdf2_sha3_512(void) {
@@ -180,7 +183,7 @@ static void test_pbkdf2_sha3_512(void) {
                                sizeof expected) == STEDY_OK);
   assert(stedy_pbkdf2_sha3_512(ikm, sizeof ikm, salt, sizeof salt, 5, output,
                                sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) == 0);
+  assert(stedy_ct_eq(output, sizeof output, expected, sizeof output));
 }
 
 #ifdef STEDY_ARGON2
@@ -206,6 +209,12 @@ static void test_argon2(void) {
   params.threads = 4;
   for (variant = STEDY_ARGON2D; variant <= STEDY_ARGON2ID; variant++) {
     params.variant = variant;
+    PUBLIC(password, sizeof password);
+    PUBLIC(secret, sizeof secret);
+    if (variant == STEDY_ARGON2I) {
+      SECRET(password, sizeof password);
+      SECRET(secret, sizeof secret);
+    }
     assert(stedy_argon2_blocks(&params) == 32);
     assert(stedy_argon2_with_memory(
                &params, password, sizeof password, argon2_salt,
@@ -217,13 +226,14 @@ static void test_argon2(void) {
                         sizeof argon2_salt, secret, sizeof secret,
                         associated_data, sizeof associated_data, output,
                         sizeof output) == STEDY_OK);
-    assert(memcmp(output, expected[variant], sizeof output) == 0);
+    assert(
+        stedy_ct_eq(output, sizeof output, expected[variant], sizeof output));
 #endif
   }
-  assert(memcmp(expected[STEDY_ARGON2D], expected[STEDY_ARGON2I],
-                sizeof expected[0]) != 0);
-  assert(memcmp(expected[STEDY_ARGON2I], expected[STEDY_ARGON2ID],
-                sizeof expected[0]) != 0);
+  assert(!stedy_ct_eq(expected[STEDY_ARGON2D], sizeof expected[0],
+                      expected[STEDY_ARGON2I], sizeof expected[0]));
+  assert(!stedy_ct_eq(expected[STEDY_ARGON2I], sizeof expected[0],
+                      expected[STEDY_ARGON2ID], sizeof expected[0]));
 }
 #endif
 
@@ -235,10 +245,10 @@ static void test_hkdf_sha1(void) {
                          expected, sizeof expected) == STEDY_OK);
   assert(stedy_hkdf_sha1(ikm, sizeof ikm, salt, sizeof salt, info, sizeof info,
                          output, sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) == 0);
+  assert(stedy_ct_eq(output, sizeof output, expected, sizeof output));
   assert(stedy_hkdf_sha1(ikm, sizeof ikm, NULL, 0, NULL, 0, output,
                          sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) != 0);
+  assert(!stedy_ct_eq(output, sizeof output, expected, sizeof output));
 }
 
 static void test_pbkdf2_sha1(void) {
@@ -248,11 +258,12 @@ static void test_pbkdf2_sha1(void) {
                            sizeof expected) == STEDY_OK);
   assert(stedy_pbkdf2_sha1(ikm, sizeof ikm, salt, sizeof salt, 5, output,
                            sizeof output) == STEDY_OK);
-  assert(memcmp(output, expected, sizeof output) == 0);
+  assert(stedy_ct_eq(output, sizeof output, expected, sizeof output));
 }
 #endif
 
 int main(void) {
+  SECRET(ikm, sizeof ikm);
   test_hkdf_sha256();
   test_hkdf_sha384();
   test_hkdf_sha512();

@@ -1,5 +1,7 @@
 #undef NDEBUG
 
+#include "secret.h"
+
 #include <stedy/aeads.h>
 #include <stedy/csprngs.h>
 #include <stedy/error.h>
@@ -24,15 +26,16 @@ static void test_chacha20poly1305(void) {
   uint8_t tag[STEDY_CHACHA20POLY1305_TAG_SIZE];
   memset(nonce, 0, sizeof nonce);
   memcpy(message, plaintext, sizeof message);
+  SECRET(message, sizeof message);
   assert(stedy_chacha20poly1305_generate_key(&csprng, key) == STEDY_OK);
   assert(stedy_chacha20poly1305_init(&state, key) == STEDY_OK);
   assert(stedy_chacha20poly1305_increment_nonce(nonce) == STEDY_OK);
   assert(stedy_chacha20poly1305_encrypt(&state, nonce, aad, sizeof aad, message,
                                         sizeof message, tag) == STEDY_OK);
-  assert(memcmp(message, plaintext, sizeof message) != 0);
+  assert(!stedy_ct_eq(message, sizeof message, plaintext, sizeof message));
   assert(stedy_chacha20poly1305_decrypt(&state, nonce, aad, sizeof aad, message,
                                         sizeof message, tag) == STEDY_OK);
-  assert(memcmp(message, plaintext, sizeof message) == 0);
+  assert(stedy_ct_eq(message, sizeof message, plaintext, sizeof message));
   stedy_wipe(&state, sizeof state);
 }
 
@@ -44,18 +47,20 @@ static void test_xchacha20poly1305(void) {
   uint8_t tag[STEDY_XCHACHA20POLY1305_TAG_SIZE];
   memset(nonce, 0, sizeof nonce);
   memcpy(message, plaintext, sizeof message);
+  SECRET(message, sizeof message);
   assert(stedy_xchacha20poly1305_generate_key(&csprng, key) == STEDY_OK);
   assert(stedy_xchacha20poly1305_init(&state, key) == STEDY_OK);
   assert(stedy_xchacha20poly1305_generate_nonce(&csprng, nonce) == STEDY_OK);
+  PUBLIC(nonce, sizeof nonce);
   assert(stedy_xchacha20poly1305_increment_nonce(nonce) == STEDY_OK);
   assert(stedy_xchacha20poly1305_encrypt(&state, nonce, aad, sizeof aad,
                                          message, sizeof message,
                                          tag) == STEDY_OK);
-  assert(memcmp(message, plaintext, sizeof message) != 0);
+  assert(!stedy_ct_eq(message, sizeof message, plaintext, sizeof message));
   assert(stedy_xchacha20poly1305_decrypt(&state, nonce, aad, sizeof aad,
                                          message, sizeof message,
                                          tag) == STEDY_OK);
-  assert(memcmp(message, plaintext, sizeof message) == 0);
+  assert(stedy_ct_eq(message, sizeof message, plaintext, sizeof message));
   stedy_wipe(&state, sizeof state);
 }
 
@@ -67,16 +72,18 @@ static void test_xsalsa20poly1305(void) {
   uint8_t tag[STEDY_XSALSA20POLY1305_TAG_SIZE];
   memset(nonce, 0, sizeof nonce);
   memcpy(message, plaintext, sizeof message);
+  SECRET(message, sizeof message);
   assert(stedy_xsalsa20poly1305_generate_key(&csprng, key) == STEDY_OK);
   assert(stedy_xsalsa20poly1305_init(&state, key) == STEDY_OK);
   assert(stedy_xsalsa20poly1305_generate_nonce(&csprng, nonce) == STEDY_OK);
+  PUBLIC(nonce, sizeof nonce);
   assert(stedy_xsalsa20poly1305_increment_nonce(nonce) == STEDY_OK);
   assert(stedy_xsalsa20poly1305_encrypt(&state, nonce, message, sizeof message,
                                         tag) == STEDY_OK);
-  assert(memcmp(message, plaintext, sizeof message) != 0);
+  assert(!stedy_ct_eq(message, sizeof message, plaintext, sizeof message));
   assert(stedy_xsalsa20poly1305_decrypt(&state, nonce, message, sizeof message,
                                         tag) == STEDY_OK);
-  assert(memcmp(message, plaintext, sizeof message) == 0);
+  assert(stedy_ct_eq(message, sizeof message, plaintext, sizeof message));
   stedy_wipe(&state, sizeof state);
 }
 
@@ -89,15 +96,16 @@ static void test_aes128_gcm(void) {
   uint8_t tag[STEDY_AES128_GCM_TAG_SIZE];
   memset(nonce, 0, sizeof nonce);
   memcpy(message, plaintext, sizeof message);
+  SECRET(message, sizeof message);
   assert(stedy_aes128_gcm_generate_key(&csprng, key) == STEDY_OK);
   assert(stedy_aes128_gcm_init(&state, key) == STEDY_OK);
   assert(stedy_aes128_gcm_increment_nonce(nonce) == STEDY_OK);
   assert(stedy_aes128_gcm_encrypt(&state, nonce, aad, sizeof aad, message,
                                   sizeof message, tag) == STEDY_OK);
-  assert(memcmp(message, plaintext, sizeof message) != 0);
+  assert(!stedy_ct_eq(message, sizeof message, plaintext, sizeof message));
   assert(stedy_aes128_gcm_decrypt(&state, nonce, aad, sizeof aad, message,
                                   sizeof message, tag) == STEDY_OK);
-  assert(memcmp(message, plaintext, sizeof message) == 0);
+  assert(stedy_ct_eq(message, sizeof message, plaintext, sizeof message));
   stedy_wipe(&state, sizeof state);
 }
 
@@ -109,15 +117,16 @@ static void test_aes256_gcm(void) {
   uint8_t tag[STEDY_AES256_GCM_TAG_SIZE];
   memset(nonce, 0, sizeof nonce);
   memcpy(message, plaintext, sizeof message);
+  SECRET(message, sizeof message);
   assert(stedy_aes256_gcm_generate_key(&csprng, key) == STEDY_OK);
   assert(stedy_aes256_gcm_init(&state, key) == STEDY_OK);
   assert(stedy_aes256_gcm_increment_nonce(nonce) == STEDY_OK);
   assert(stedy_aes256_gcm_encrypt(&state, nonce, aad, sizeof aad, message,
                                   sizeof message, tag) == STEDY_OK);
-  assert(memcmp(message, plaintext, sizeof message) != 0);
+  assert(!stedy_ct_eq(message, sizeof message, plaintext, sizeof message));
   assert(stedy_aes256_gcm_decrypt(&state, nonce, aad, sizeof aad, message,
                                   sizeof message, tag) == STEDY_OK);
-  assert(memcmp(message, plaintext, sizeof message) == 0);
+  assert(stedy_ct_eq(message, sizeof message, plaintext, sizeof message));
   stedy_wipe(&state, sizeof state);
 }
 
@@ -138,6 +147,7 @@ static void test_aes_gcm_is_accelerated(void) {
 int main(void) {
   uint8_t seed[STEDY_CSPRNG_SEED_SIZE];
   memset(seed, 1, sizeof seed);
+  SECRET(seed, sizeof seed);
   assert(stedy_csprng_from(seed, &csprng) == STEDY_OK);
   test_chacha20poly1305();
   test_xchacha20poly1305();

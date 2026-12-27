@@ -1,5 +1,7 @@
 #undef NDEBUG
 
+#include "secret.h"
+
 #include <stedy/csprngs.h>
 #include <stedy/error.h>
 #include <stedy/key_exchange.h>
@@ -24,11 +26,13 @@ static void test_x25519(void) {
   assert(stedy_x25519_generate_key_pair(&csprng, peer_private_key,
                                         peer_public_key) == STEDY_OK);
   assert(stedy_x25519_public_key(private_key, other_public_key) == STEDY_OK);
-  assert(memcmp(public_key, other_public_key, sizeof public_key) == 0);
+  assert(stedy_ct_eq(public_key, sizeof public_key, other_public_key,
+                     sizeof public_key));
   assert(stedy_x25519(private_key, peer_public_key, shared_secret) == STEDY_OK);
   assert(stedy_x25519(peer_private_key, public_key, peer_shared_secret) ==
          STEDY_OK);
-  assert(memcmp(shared_secret, peer_shared_secret, sizeof shared_secret) == 0);
+  assert(stedy_ct_eq(shared_secret, sizeof shared_secret, peer_shared_secret,
+                     sizeof shared_secret));
 }
 
 static void test_x448(void) {
@@ -44,11 +48,13 @@ static void test_x448(void) {
   assert(stedy_x448_generate_key_pair(&csprng, peer_private_key,
                                       peer_public_key) == STEDY_OK);
   assert(stedy_x448_public_key(private_key, other_public_key) == STEDY_OK);
-  assert(memcmp(public_key, other_public_key, sizeof public_key) == 0);
+  assert(stedy_ct_eq(public_key, sizeof public_key, other_public_key,
+                     sizeof public_key));
   assert(stedy_x448(private_key, peer_public_key, shared_secret) == STEDY_OK);
   assert(stedy_x448(peer_private_key, public_key, peer_shared_secret) ==
          STEDY_OK);
-  assert(memcmp(shared_secret, peer_shared_secret, sizeof shared_secret) == 0);
+  assert(stedy_ct_eq(shared_secret, sizeof shared_secret, peer_shared_secret,
+                     sizeof shared_secret));
 }
 
 static void test_ecdh_p256(void) {
@@ -65,19 +71,22 @@ static void test_ecdh_p256(void) {
   assert(stedy_ecdh_p256_generate_key_pair(&csprng, peer_private_key,
                                            peer_public_key) == STEDY_OK);
   assert(stedy_ecdh_p256_public_key(private_key, other_public_key) == STEDY_OK);
-  assert(memcmp(public_key, other_public_key, sizeof public_key) == 0);
+  assert(stedy_ct_eq(public_key, sizeof public_key, other_public_key,
+                     sizeof public_key));
   assert(stedy_ecdh_p256(private_key, peer_public_key, shared_secret) ==
          STEDY_OK);
   assert(stedy_ecdh_p256(peer_private_key, public_key, peer_shared_secret) ==
          STEDY_OK);
-  assert(memcmp(shared_secret, peer_shared_secret, sizeof shared_secret) == 0);
+  assert(stedy_ct_eq(shared_secret, sizeof shared_secret, peer_shared_secret,
+                     sizeof shared_secret));
   assert(stedy_ecdh_p256_decompress_public_key(public_key, uncompressed) ==
          STEDY_OK);
   assert(uncompressed[0] == 4);
   memset(other_public_key, 0, sizeof other_public_key);
   assert(stedy_ecdh_p256_compress_public_key(uncompressed, other_public_key) ==
          STEDY_OK);
-  assert(memcmp(public_key, other_public_key, sizeof public_key) == 0);
+  assert(stedy_ct_eq(public_key, sizeof public_key, other_public_key,
+                     sizeof public_key));
 }
 
 static void test_ecdh_p384(void) {
@@ -94,19 +103,22 @@ static void test_ecdh_p384(void) {
   assert(stedy_ecdh_p384_generate_key_pair(&csprng, peer_private_key,
                                            peer_public_key) == STEDY_OK);
   assert(stedy_ecdh_p384_public_key(private_key, other_public_key) == STEDY_OK);
-  assert(memcmp(public_key, other_public_key, sizeof public_key) == 0);
+  assert(stedy_ct_eq(public_key, sizeof public_key, other_public_key,
+                     sizeof public_key));
   assert(stedy_ecdh_p384(private_key, peer_public_key, shared_secret) ==
          STEDY_OK);
   assert(stedy_ecdh_p384(peer_private_key, public_key, peer_shared_secret) ==
          STEDY_OK);
-  assert(memcmp(shared_secret, peer_shared_secret, sizeof shared_secret) == 0);
+  assert(stedy_ct_eq(shared_secret, sizeof shared_secret, peer_shared_secret,
+                     sizeof shared_secret));
   assert(stedy_ecdh_p384_decompress_public_key(public_key, uncompressed) ==
          STEDY_OK);
   assert(uncompressed[0] == 4);
   memset(other_public_key, 0, sizeof other_public_key);
   assert(stedy_ecdh_p384_compress_public_key(uncompressed, other_public_key) ==
          STEDY_OK);
-  assert(memcmp(public_key, other_public_key, sizeof public_key) == 0);
+  assert(stedy_ct_eq(public_key, sizeof public_key, other_public_key,
+                     sizeof public_key));
 }
 
 static void test_ecdh_p521(void) {
@@ -123,24 +135,28 @@ static void test_ecdh_p521(void) {
   assert(stedy_ecdh_p521_generate_key_pair(&csprng, peer_private_key,
                                            peer_public_key) == STEDY_OK);
   assert(stedy_ecdh_p521_public_key(private_key, other_public_key) == STEDY_OK);
-  assert(memcmp(public_key, other_public_key, sizeof public_key) == 0);
+  assert(stedy_ct_eq(public_key, sizeof public_key, other_public_key,
+                     sizeof public_key));
   assert(stedy_ecdh_p521(private_key, peer_public_key, shared_secret) ==
          STEDY_OK);
   assert(stedy_ecdh_p521(peer_private_key, public_key, peer_shared_secret) ==
          STEDY_OK);
-  assert(memcmp(shared_secret, peer_shared_secret, sizeof shared_secret) == 0);
+  assert(stedy_ct_eq(shared_secret, sizeof shared_secret, peer_shared_secret,
+                     sizeof shared_secret));
   assert(stedy_ecdh_p521_decompress_public_key(public_key, uncompressed) ==
          STEDY_OK);
   assert(uncompressed[0] == 4);
   memset(other_public_key, 0, sizeof other_public_key);
   assert(stedy_ecdh_p521_compress_public_key(uncompressed, other_public_key) ==
          STEDY_OK);
-  assert(memcmp(public_key, other_public_key, sizeof public_key) == 0);
+  assert(stedy_ct_eq(public_key, sizeof public_key, other_public_key,
+                     sizeof public_key));
 }
 
 int main(void) {
   uint8_t seed[STEDY_CSPRNG_SEED_SIZE];
   memset(seed, 1, sizeof seed);
+  SECRET(seed, sizeof seed);
   assert(stedy_csprng_from(seed, &csprng) == STEDY_OK);
   test_x25519();
   test_x448();

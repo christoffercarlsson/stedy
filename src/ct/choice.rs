@@ -3,19 +3,32 @@ use {
     core::ops::{BitAnd, BitAndAssign, BitOr, BitOrAssign, BitXor, BitXorAssign, Not},
 };
 
-#[cfg_attr(all(target_arch = "aarch64", not(miri)), path = "choice/aarch64.rs")]
 #[cfg_attr(
-    all(any(target_arch = "x86", target_arch = "x86_64"), not(miri)),
+    all(target_arch = "aarch64", not(any(miri, stedy_ct))),
+    path = "choice/aarch64.rs"
+)]
+#[cfg_attr(
+    all(
+        any(target_arch = "x86", target_arch = "x86_64"),
+        not(any(miri, stedy_ct))
+    ),
     path = "choice/x86.rs"
 )]
 #[cfg_attr(
     any(
         not(any(target_arch = "aarch64", target_arch = "x86", target_arch = "x86_64")),
-        miri
+        miri,
+        stedy_ct
     ),
     path = "choice/soft.rs"
 )]
 mod backend;
+
+#[cfg(stedy_ct)]
+#[allow(unsafe_code)]
+unsafe extern "C" {
+    fn stedy_declassify(data: *const core::ffi::c_void, size: usize);
+}
 
 #[derive(Clone, Copy)]
 #[must_use]
@@ -93,7 +106,13 @@ impl Choice {
     }
 
     pub fn to_bool(self) -> bool {
-        backend::opaque(u32::from(self.0)) != 0
+        let value = u32::from(self.0);
+        #[cfg(stedy_ct)]
+        #[allow(unsafe_code)]
+        unsafe {
+            stedy_declassify((&raw const value).cast(), size_of::<u32>());
+        }
+        backend::opaque(value) != 0
     }
 }
 

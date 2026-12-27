@@ -1,4 +1,4 @@
-.PHONY: bench cctv clean config docs ffi install test uninstall wycheproof
+.PHONY: bench cctv clean config ct docs ffi install test uninstall wycheproof
 
 CRATE := $(shell awk -F'"' '/^\[package\]/ { p = 1 } p && /^name = / { print $$2; exit }' Cargo.toml | tr - _)
 
@@ -49,6 +49,10 @@ FFI_TEST_DEFINES = $(shell rustc +nightly --print cfg --target $(FFI_TARGET) $(F
 	sed 's/^/-DSTEDY_TARGET_FEATURE_/')
 FFI_TEST_CC = $(CC) $(FFI_CFLAGS) $(FFI_TEST_DEFINES) -Iinclude -I$(FFI_DIR)
 FFI_TEST_CXX := $(CXX) $(FFI_CXXFLAGS) -Iinclude -I$(FFI_DIR)
+CT_CONTROL := tests/ct/control.c
+CT_TESTS := $(filter-out $(CT_CONTROL),$(wildcard tests/ct/*.c))
+VALGRIND ?= valgrind
+VALGRIND_FLAGS ?= --quiet --error-exitcode=1
 FFI_TEST_RESULT = if [ -t 1 ]; then printf 'test result: \033[$(1)m%s\033[0m. %s\n' $(2) $(3); \
 	else printf 'test result: %s. %s\n' $(2) $(3); fi
 
@@ -126,6 +130,23 @@ clean:
 config:
 	@$(FFI_WRITE_CONFIG)
 	@echo "$(FFI_CONFIG)"
+
+ct: FFI_CFG += --cfg stedy_ct -C debuginfo=line-tables-only
+ct:
+	@printf 'running CT tests\n\n'
+	@$(FFI_BUILD)
+	@$(FFI_WRITE_CONFIG)
+	@binary=$(FFI_DIR)/ct_control; \
+		$(FFI_TEST_CC) -DSTEDY_CT -o $$binary $(CT_CONTROL) && \
+		! $(VALGRIND) $(VALGRIND_FLAGS) $$binary 2>/dev/null || \
+		{ $(call FFI_TEST_RESULT,31,FAILED,$(CT_CONTROL)); exit 1; }
+	@for test in $(FFI_TESTS) $(CT_TESTS); do \
+		binary=$(FFI_DIR)/ct_$$(basename $$test .c); \
+		$(FFI_TEST_CC) -DSTEDY_CT -g -o $$binary $$test $(FFI_LIB) $(FFI_LIBS) && \
+		$(VALGRIND) $(VALGRIND_FLAGS) $$binary || \
+			{ $(call FFI_TEST_RESULT,31,FAILED,$$test); exit 1; }; \
+	done
+	@$(call FFI_TEST_RESULT,32,ok,"$(words $(FFI_TESTS) $(CT_TESTS)) programs passed")
 
 docs:
 	@RUSTDOCFLAGS="--cfg docsrs" cargo +nightly doc --quiet --all-features

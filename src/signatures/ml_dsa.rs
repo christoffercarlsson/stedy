@@ -1526,7 +1526,9 @@ where
     // Algorithm 14
     fn coeff_from_three_bytes(b0: u8, b1: u8, b2: u8) -> Option<i32> {
         let z = 65536 * i32::from(b2 % 128) + 256 * i32::from(b1) + i32::from(b0);
-        (z < MlDsaNtt::Q).then_some(z)
+        Choice::less_than(z as u32, MlDsaNtt::Q as u32)
+            .to_bool()
+            .then_some(z)
     }
 
     // Algorithm 15
@@ -1609,7 +1611,7 @@ where
         let mut index = 0;
         for (i, h) in h.iter().enumerate() {
             for j in 0..256 {
-                if (h[j / 8] >> (j % 8)) & 1 != 0 {
+                if Choice::nonzero((h[j / 8] >> (j % 8)) & 1).to_bool() {
                     bytes[index] = j as u8;
                     index += 1;
                 }
@@ -1760,7 +1762,7 @@ where
         let mut j = [0u8; 1];
         for i in 256 - P::TAU..256 {
             xof.squeeze(&mut j);
-            while usize::from(j[0]) > i {
+            while Choice::less_than(i as u8, j[0]).to_bool() {
                 xof.squeeze(&mut j);
             }
             let sign = 1 - 2 * ((h >> (i + P::TAU - 256)) & 1) as i32;

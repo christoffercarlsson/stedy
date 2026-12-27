@@ -1,5 +1,7 @@
 #undef NDEBUG
 
+#include "secret.h"
+
 #include <stedy/csprngs.h>
 #include <stedy/error.h>
 #include <stedy/hashes.h>
@@ -26,12 +28,16 @@ static void test_ed25519(void) {
   assert(stedy_ed25519_generate_key_pair(&csprng, private_key, public_key) ==
          STEDY_OK);
   assert(stedy_ed25519_public_key(private_key, other_public_key) == STEDY_OK);
-  assert(memcmp(public_key, other_public_key, sizeof public_key) == 0);
+  assert(stedy_ct_eq(public_key, sizeof public_key, other_public_key,
+                     sizeof public_key));
   assert(stedy_ed25519_sign(private_key, message, sizeof message, signature) ==
          STEDY_OK);
+  PUBLIC(public_key, sizeof public_key);
+  PUBLIC(signature, sizeof signature);
   assert(stedy_ed25519_verify(public_key, message, sizeof message, signature) ==
          STEDY_OK);
   memset(seed, 7, sizeof seed);
+  SECRET(seed, sizeof seed);
   assert(stedy_ed25519_key_pair(seed, private_key, public_key) == STEDY_OK);
   assert(stedy_ed25519ph_init(&state) == STEDY_OK);
   assert(stedy_ed25519ph_update(&state, message, sizeof message) == STEDY_OK);
@@ -39,6 +45,8 @@ static void test_ed25519(void) {
                               signature) == STEDY_OK);
   assert(stedy_ed25519ph_init(&state) == STEDY_OK);
   assert(stedy_ed25519ph_update(&state, message, sizeof message) == STEDY_OK);
+  PUBLIC(public_key, sizeof public_key);
+  PUBLIC(signature, sizeof signature);
   assert(stedy_ed25519ph_verify(&state, public_key, context, sizeof context,
                                 signature) == STEDY_OK);
 }
@@ -53,12 +61,16 @@ static void test_ed448(void) {
   assert(stedy_ed448_generate_key_pair(&csprng, private_key, public_key) ==
          STEDY_OK);
   assert(stedy_ed448_public_key(private_key, other_public_key) == STEDY_OK);
-  assert(memcmp(public_key, other_public_key, sizeof public_key) == 0);
+  assert(stedy_ct_eq(public_key, sizeof public_key, other_public_key,
+                     sizeof public_key));
   assert(stedy_ed448_sign(private_key, message, sizeof message, signature) ==
          STEDY_OK);
+  PUBLIC(public_key, sizeof public_key);
+  PUBLIC(signature, sizeof signature);
   assert(stedy_ed448_verify(public_key, message, sizeof message, signature) ==
          STEDY_OK);
   memset(seed, 7, sizeof seed);
+  SECRET(seed, sizeof seed);
   assert(stedy_ed448_key_pair(seed, private_key, public_key) == STEDY_OK);
   assert(stedy_ed448ph_init(&state) == STEDY_OK);
   assert(stedy_ed448ph_update(&state, message, sizeof message) == STEDY_OK);
@@ -66,6 +78,8 @@ static void test_ed448(void) {
                             signature) == STEDY_OK);
   assert(stedy_ed448ph_init(&state) == STEDY_OK);
   assert(stedy_ed448ph_update(&state, message, sizeof message) == STEDY_OK);
+  PUBLIC(public_key, sizeof public_key);
+  PUBLIC(signature, sizeof signature);
   assert(stedy_ed448ph_verify(&state, public_key, context, sizeof context,
                               signature) == STEDY_OK);
 }
@@ -80,18 +94,23 @@ static void test_ecdsa_p256(void) {
          STEDY_OK);
   assert(stedy_ecdsa_p256_public_key(private_key, other_public_key) ==
          STEDY_OK);
-  assert(memcmp(public_key, other_public_key, sizeof public_key) == 0);
+  assert(stedy_ct_eq(public_key, sizeof public_key, other_public_key,
+                     sizeof public_key));
   assert(stedy_ecdsa_p256_sign(private_key, message, sizeof message,
                                signature) == STEDY_OK);
+  PUBLIC(public_key, sizeof public_key);
+  PUBLIC(signature, sizeof signature);
   assert(stedy_ecdsa_p256_verify(public_key, message, sizeof message,
                                  signature) == STEDY_OK);
+  PUBLIC(public_key, sizeof public_key);
   assert(stedy_ecdsa_p256_decompress_public_key(public_key, uncompressed) ==
          STEDY_OK);
   assert(uncompressed[0] == 4);
   memset(other_public_key, 0, sizeof other_public_key);
   assert(stedy_ecdsa_p256_compress_public_key(uncompressed, other_public_key) ==
          STEDY_OK);
-  assert(memcmp(public_key, other_public_key, sizeof public_key) == 0);
+  assert(stedy_ct_eq(public_key, sizeof public_key, other_public_key,
+                     sizeof public_key));
 }
 
 static void test_ecdsa_p384(void) {
@@ -104,18 +123,23 @@ static void test_ecdsa_p384(void) {
          STEDY_OK);
   assert(stedy_ecdsa_p384_public_key(private_key, other_public_key) ==
          STEDY_OK);
-  assert(memcmp(public_key, other_public_key, sizeof public_key) == 0);
+  assert(stedy_ct_eq(public_key, sizeof public_key, other_public_key,
+                     sizeof public_key));
   assert(stedy_ecdsa_p384_sign(private_key, message, sizeof message,
                                signature) == STEDY_OK);
+  PUBLIC(public_key, sizeof public_key);
+  PUBLIC(signature, sizeof signature);
   assert(stedy_ecdsa_p384_verify(public_key, message, sizeof message,
                                  signature) == STEDY_OK);
+  PUBLIC(public_key, sizeof public_key);
   assert(stedy_ecdsa_p384_decompress_public_key(public_key, uncompressed) ==
          STEDY_OK);
   assert(uncompressed[0] == 4);
   memset(other_public_key, 0, sizeof other_public_key);
   assert(stedy_ecdsa_p384_compress_public_key(uncompressed, other_public_key) ==
          STEDY_OK);
-  assert(memcmp(public_key, other_public_key, sizeof public_key) == 0);
+  assert(stedy_ct_eq(public_key, sizeof public_key, other_public_key,
+                     sizeof public_key));
 }
 
 static void test_ecdsa_p521(void) {
@@ -128,18 +152,23 @@ static void test_ecdsa_p521(void) {
          STEDY_OK);
   assert(stedy_ecdsa_p521_public_key(private_key, other_public_key) ==
          STEDY_OK);
-  assert(memcmp(public_key, other_public_key, sizeof public_key) == 0);
+  assert(stedy_ct_eq(public_key, sizeof public_key, other_public_key,
+                     sizeof public_key));
   assert(stedy_ecdsa_p521_sign(private_key, message, sizeof message,
                                signature) == STEDY_OK);
+  PUBLIC(public_key, sizeof public_key);
+  PUBLIC(signature, sizeof signature);
   assert(stedy_ecdsa_p521_verify(public_key, message, sizeof message,
                                  signature) == STEDY_OK);
+  PUBLIC(public_key, sizeof public_key);
   assert(stedy_ecdsa_p521_decompress_public_key(public_key, uncompressed) ==
          STEDY_OK);
   assert(uncompressed[0] == 4);
   memset(other_public_key, 0, sizeof other_public_key);
   assert(stedy_ecdsa_p521_compress_public_key(uncompressed, other_public_key) ==
          STEDY_OK);
-  assert(memcmp(public_key, other_public_key, sizeof public_key) == 0);
+  assert(stedy_ct_eq(public_key, sizeof public_key, other_public_key,
+                     sizeof public_key));
 }
 
 static void test_ml_dsa_44(void) {
@@ -153,14 +182,19 @@ static void test_ml_dsa_44(void) {
   assert(stedy_ml_dsa_44_generate_key_pair(&csprng, private_key, public_key) ==
          STEDY_OK);
   assert(stedy_ml_dsa_44_public_key(private_key, other_public_key) == STEDY_OK);
-  assert(memcmp(public_key, other_public_key, sizeof public_key) == 0);
+  assert(stedy_ct_eq(public_key, sizeof public_key, other_public_key,
+                     sizeof public_key));
   assert(stedy_ml_dsa_44_sign(private_key, message, sizeof message, &csprng,
                               signature) == STEDY_OK);
+  PUBLIC(public_key, sizeof public_key);
+  PUBLIC(signature, sizeof signature);
   assert(stedy_ml_dsa_44_verify(public_key, message, sizeof message,
                                 signature) == STEDY_OK);
   assert(stedy_ml_dsa_44_sign_with_context(private_key, message, sizeof message,
                                            context, sizeof context, &csprng,
                                            signature) == STEDY_OK);
+  PUBLIC(public_key, sizeof public_key);
+  PUBLIC(signature, sizeof signature);
   assert(stedy_ml_dsa_44_verify_with_context(
              public_key, message, sizeof message, context, sizeof context,
              signature) == STEDY_OK);
@@ -169,21 +203,29 @@ static void test_ml_dsa_44(void) {
   assert(stedy_ml_dsa_44_sign_deterministic(private_key, message,
                                             sizeof message,
                                             other_signature) == STEDY_OK);
-  assert(memcmp(signature, other_signature, sizeof signature) == 0);
+  assert(stedy_ct_eq(signature, sizeof signature, other_signature,
+                     sizeof signature));
+  PUBLIC(public_key, sizeof public_key);
+  PUBLIC(signature, sizeof signature);
   assert(stedy_ml_dsa_44_verify(public_key, message, sizeof message,
                                 signature) == STEDY_OK);
   assert(stedy_ml_dsa_44_sign_deterministic_with_context(
              private_key, message, sizeof message, context, sizeof context,
              signature) == STEDY_OK);
+  PUBLIC(public_key, sizeof public_key);
+  PUBLIC(signature, sizeof signature);
   assert(stedy_ml_dsa_44_verify_with_context(
              public_key, message, sizeof message, context, sizeof context,
              signature) == STEDY_OK);
   memset(seed, 7, sizeof seed);
+  SECRET(seed, sizeof seed);
   assert(stedy_ml_dsa_44_key_pair(seed, private_key, public_key) == STEDY_OK);
   assert(stedy_ml_dsa_44_key_pair(seed, other_private_key, other_public_key) ==
          STEDY_OK);
-  assert(memcmp(private_key, other_private_key, sizeof private_key) == 0);
-  assert(memcmp(public_key, other_public_key, sizeof public_key) == 0);
+  assert(stedy_ct_eq(private_key, sizeof private_key, other_private_key,
+                     sizeof private_key));
+  assert(stedy_ct_eq(public_key, sizeof public_key, other_public_key,
+                     sizeof public_key));
 #ifdef STEDY_HAZMAT
   {
     static const uint8_t prefix[2] = {0, 0};
@@ -201,10 +243,14 @@ static void test_ml_dsa_44(void) {
                private_key, message, sizeof message, signature) == STEDY_OK);
     assert(stedy_ml_dsa_44_sign_deterministic_external_mu(
                private_key, mu, other_signature) == STEDY_OK);
-    assert(memcmp(signature, other_signature, sizeof signature) == 0);
+    assert(stedy_ct_eq(signature, sizeof signature, other_signature,
+                       sizeof signature));
     assert(stedy_ml_dsa_44_sign_external_mu(private_key, mu, &csprng,
                                             signature) == STEDY_OK);
-    assert(memcmp(signature, other_signature, sizeof signature) != 0);
+    assert(!stedy_ct_eq(signature, sizeof signature, other_signature,
+                        sizeof signature));
+    PUBLIC(public_key, sizeof public_key);
+    PUBLIC(signature, sizeof signature);
     assert(stedy_ml_dsa_44_verify(public_key, message, sizeof message,
                                   signature) == STEDY_OK);
   }
@@ -222,14 +268,19 @@ static void test_ml_dsa_65(void) {
   assert(stedy_ml_dsa_65_generate_key_pair(&csprng, private_key, public_key) ==
          STEDY_OK);
   assert(stedy_ml_dsa_65_public_key(private_key, other_public_key) == STEDY_OK);
-  assert(memcmp(public_key, other_public_key, sizeof public_key) == 0);
+  assert(stedy_ct_eq(public_key, sizeof public_key, other_public_key,
+                     sizeof public_key));
   assert(stedy_ml_dsa_65_sign(private_key, message, sizeof message, &csprng,
                               signature) == STEDY_OK);
+  PUBLIC(public_key, sizeof public_key);
+  PUBLIC(signature, sizeof signature);
   assert(stedy_ml_dsa_65_verify(public_key, message, sizeof message,
                                 signature) == STEDY_OK);
   assert(stedy_ml_dsa_65_sign_with_context(private_key, message, sizeof message,
                                            context, sizeof context, &csprng,
                                            signature) == STEDY_OK);
+  PUBLIC(public_key, sizeof public_key);
+  PUBLIC(signature, sizeof signature);
   assert(stedy_ml_dsa_65_verify_with_context(
              public_key, message, sizeof message, context, sizeof context,
              signature) == STEDY_OK);
@@ -238,21 +289,29 @@ static void test_ml_dsa_65(void) {
   assert(stedy_ml_dsa_65_sign_deterministic(private_key, message,
                                             sizeof message,
                                             other_signature) == STEDY_OK);
-  assert(memcmp(signature, other_signature, sizeof signature) == 0);
+  assert(stedy_ct_eq(signature, sizeof signature, other_signature,
+                     sizeof signature));
+  PUBLIC(public_key, sizeof public_key);
+  PUBLIC(signature, sizeof signature);
   assert(stedy_ml_dsa_65_verify(public_key, message, sizeof message,
                                 signature) == STEDY_OK);
   assert(stedy_ml_dsa_65_sign_deterministic_with_context(
              private_key, message, sizeof message, context, sizeof context,
              signature) == STEDY_OK);
+  PUBLIC(public_key, sizeof public_key);
+  PUBLIC(signature, sizeof signature);
   assert(stedy_ml_dsa_65_verify_with_context(
              public_key, message, sizeof message, context, sizeof context,
              signature) == STEDY_OK);
   memset(seed, 7, sizeof seed);
+  SECRET(seed, sizeof seed);
   assert(stedy_ml_dsa_65_key_pair(seed, private_key, public_key) == STEDY_OK);
   assert(stedy_ml_dsa_65_key_pair(seed, other_private_key, other_public_key) ==
          STEDY_OK);
-  assert(memcmp(private_key, other_private_key, sizeof private_key) == 0);
-  assert(memcmp(public_key, other_public_key, sizeof public_key) == 0);
+  assert(stedy_ct_eq(private_key, sizeof private_key, other_private_key,
+                     sizeof private_key));
+  assert(stedy_ct_eq(public_key, sizeof public_key, other_public_key,
+                     sizeof public_key));
 #ifdef STEDY_HAZMAT
   {
     static const uint8_t prefix[2] = {0, 0};
@@ -270,10 +329,14 @@ static void test_ml_dsa_65(void) {
                private_key, message, sizeof message, signature) == STEDY_OK);
     assert(stedy_ml_dsa_65_sign_deterministic_external_mu(
                private_key, mu, other_signature) == STEDY_OK);
-    assert(memcmp(signature, other_signature, sizeof signature) == 0);
+    assert(stedy_ct_eq(signature, sizeof signature, other_signature,
+                       sizeof signature));
     assert(stedy_ml_dsa_65_sign_external_mu(private_key, mu, &csprng,
                                             signature) == STEDY_OK);
-    assert(memcmp(signature, other_signature, sizeof signature) != 0);
+    assert(!stedy_ct_eq(signature, sizeof signature, other_signature,
+                        sizeof signature));
+    PUBLIC(public_key, sizeof public_key);
+    PUBLIC(signature, sizeof signature);
     assert(stedy_ml_dsa_65_verify(public_key, message, sizeof message,
                                   signature) == STEDY_OK);
   }
@@ -291,14 +354,19 @@ static void test_ml_dsa_87(void) {
   assert(stedy_ml_dsa_87_generate_key_pair(&csprng, private_key, public_key) ==
          STEDY_OK);
   assert(stedy_ml_dsa_87_public_key(private_key, other_public_key) == STEDY_OK);
-  assert(memcmp(public_key, other_public_key, sizeof public_key) == 0);
+  assert(stedy_ct_eq(public_key, sizeof public_key, other_public_key,
+                     sizeof public_key));
   assert(stedy_ml_dsa_87_sign(private_key, message, sizeof message, &csprng,
                               signature) == STEDY_OK);
+  PUBLIC(public_key, sizeof public_key);
+  PUBLIC(signature, sizeof signature);
   assert(stedy_ml_dsa_87_verify(public_key, message, sizeof message,
                                 signature) == STEDY_OK);
   assert(stedy_ml_dsa_87_sign_with_context(private_key, message, sizeof message,
                                            context, sizeof context, &csprng,
                                            signature) == STEDY_OK);
+  PUBLIC(public_key, sizeof public_key);
+  PUBLIC(signature, sizeof signature);
   assert(stedy_ml_dsa_87_verify_with_context(
              public_key, message, sizeof message, context, sizeof context,
              signature) == STEDY_OK);
@@ -307,21 +375,29 @@ static void test_ml_dsa_87(void) {
   assert(stedy_ml_dsa_87_sign_deterministic(private_key, message,
                                             sizeof message,
                                             other_signature) == STEDY_OK);
-  assert(memcmp(signature, other_signature, sizeof signature) == 0);
+  assert(stedy_ct_eq(signature, sizeof signature, other_signature,
+                     sizeof signature));
+  PUBLIC(public_key, sizeof public_key);
+  PUBLIC(signature, sizeof signature);
   assert(stedy_ml_dsa_87_verify(public_key, message, sizeof message,
                                 signature) == STEDY_OK);
   assert(stedy_ml_dsa_87_sign_deterministic_with_context(
              private_key, message, sizeof message, context, sizeof context,
              signature) == STEDY_OK);
+  PUBLIC(public_key, sizeof public_key);
+  PUBLIC(signature, sizeof signature);
   assert(stedy_ml_dsa_87_verify_with_context(
              public_key, message, sizeof message, context, sizeof context,
              signature) == STEDY_OK);
   memset(seed, 7, sizeof seed);
+  SECRET(seed, sizeof seed);
   assert(stedy_ml_dsa_87_key_pair(seed, private_key, public_key) == STEDY_OK);
   assert(stedy_ml_dsa_87_key_pair(seed, other_private_key, other_public_key) ==
          STEDY_OK);
-  assert(memcmp(private_key, other_private_key, sizeof private_key) == 0);
-  assert(memcmp(public_key, other_public_key, sizeof public_key) == 0);
+  assert(stedy_ct_eq(private_key, sizeof private_key, other_private_key,
+                     sizeof private_key));
+  assert(stedy_ct_eq(public_key, sizeof public_key, other_public_key,
+                     sizeof public_key));
 #ifdef STEDY_HAZMAT
   {
     static const uint8_t prefix[2] = {0, 0};
@@ -339,10 +415,14 @@ static void test_ml_dsa_87(void) {
                private_key, message, sizeof message, signature) == STEDY_OK);
     assert(stedy_ml_dsa_87_sign_deterministic_external_mu(
                private_key, mu, other_signature) == STEDY_OK);
-    assert(memcmp(signature, other_signature, sizeof signature) == 0);
+    assert(stedy_ct_eq(signature, sizeof signature, other_signature,
+                       sizeof signature));
     assert(stedy_ml_dsa_87_sign_external_mu(private_key, mu, &csprng,
                                             signature) == STEDY_OK);
-    assert(memcmp(signature, other_signature, sizeof signature) != 0);
+    assert(!stedy_ct_eq(signature, sizeof signature, other_signature,
+                        sizeof signature));
+    PUBLIC(public_key, sizeof public_key);
+    PUBLIC(signature, sizeof signature);
     assert(stedy_ml_dsa_87_verify(public_key, message, sizeof message,
                                   signature) == STEDY_OK);
   }
@@ -352,6 +432,7 @@ static void test_ml_dsa_87(void) {
 int main(void) {
   uint8_t seed[STEDY_CSPRNG_SEED_SIZE];
   memset(seed, 1, sizeof seed);
+  SECRET(seed, sizeof seed);
   assert(stedy_csprng_from(seed, &csprng) == STEDY_OK);
   test_ed25519();
   test_ed448();
