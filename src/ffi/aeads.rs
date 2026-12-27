@@ -23,8 +23,10 @@ pub unsafe extern "C" fn stedy_chacha20poly1305_encrypt(
 ) -> c_int {
     let key = &*key.cast::<[u8; 32]>();
     let nonce = &*nonce.cast::<[u8; 12]>();
-    let aad = if aad.is_null() {
+    let aad = if aad_size == 0 {
         None
+    } else if aad.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(aad, aad_size))
     };
@@ -51,8 +53,10 @@ pub unsafe extern "C" fn stedy_chacha20poly1305_decrypt(
 ) -> c_int {
     let key = &*key.cast::<[u8; 32]>();
     let nonce = &*nonce.cast::<[u8; 12]>();
-    let aad = if aad.is_null() {
+    let aad = if aad_size == 0 {
         None
+    } else if aad.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(aad, aad_size))
     };
@@ -95,8 +99,10 @@ pub unsafe extern "C" fn stedy_xchacha20poly1305_encrypt(
 ) -> c_int {
     let key = &*key.cast::<[u8; 32]>();
     let nonce = &*nonce.cast::<[u8; 24]>();
-    let aad = if aad.is_null() {
+    let aad = if aad_size == 0 {
         None
+    } else if aad.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(aad, aad_size))
     };
@@ -123,8 +129,10 @@ pub unsafe extern "C" fn stedy_xchacha20poly1305_decrypt(
 ) -> c_int {
     let key = &*key.cast::<[u8; 32]>();
     let nonce = &*nonce.cast::<[u8; 24]>();
-    let aad = if aad.is_null() {
+    let aad = if aad_size == 0 {
         None
+    } else if aad.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(aad, aad_size))
     };
@@ -252,8 +260,10 @@ pub unsafe extern "C" fn stedy_aes128_gcm_encrypt(
 ) -> c_int {
     let key = &*key.cast::<[u8; 16]>();
     let nonce = &*nonce.cast::<[u8; 12]>();
-    let aad = if aad.is_null() {
+    let aad = if aad_size == 0 {
         None
+    } else if aad.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(aad, aad_size))
     };
@@ -281,8 +291,10 @@ pub unsafe extern "C" fn stedy_aes128_gcm_decrypt(
 ) -> c_int {
     let key = &*key.cast::<[u8; 16]>();
     let nonce = &*nonce.cast::<[u8; 12]>();
-    let aad = if aad.is_null() {
+    let aad = if aad_size == 0 {
         None
+    } else if aad.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(aad, aad_size))
     };
@@ -334,8 +346,10 @@ pub unsafe extern "C" fn stedy_aes256_gcm_encrypt(
 ) -> c_int {
     let key = &*key.cast::<[u8; 32]>();
     let nonce = &*nonce.cast::<[u8; 12]>();
-    let aad = if aad.is_null() {
+    let aad = if aad_size == 0 {
         None
+    } else if aad.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(aad, aad_size))
     };
@@ -363,8 +377,10 @@ pub unsafe extern "C" fn stedy_aes256_gcm_decrypt(
 ) -> c_int {
     let key = &*key.cast::<[u8; 32]>();
     let nonce = &*nonce.cast::<[u8; 12]>();
-    let aad = if aad.is_null() {
+    let aad = if aad_size == 0 {
         None
+    } else if aad.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(aad, aad_size))
     };

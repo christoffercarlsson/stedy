@@ -3,6 +3,7 @@ use {
         Error,
         csprngs::{ChaCha20Rng, HmacDrbg},
         hashes::{Sha256, Sha384, Sha512},
+        memory::Wipe,
     },
     core::{ffi::c_int, slice},
 };
@@ -291,6 +292,7 @@ pub unsafe extern "C" fn stedy_hmac_drbg_sha256_instantiate(
     let entropy = if entropy_size == 0 {
         &[]
     } else if entropy.is_null() {
+        (*csprng).opaque.wipe();
         return Error::Misuse.code();
     } else {
         slice::from_raw_parts(entropy, entropy_size)
@@ -298,6 +300,7 @@ pub unsafe extern "C" fn stedy_hmac_drbg_sha256_instantiate(
     let nonce = if nonce_size == 0 {
         &[]
     } else if nonce.is_null() {
+        (*csprng).opaque.wipe();
         return Error::Misuse.code();
     } else {
         slice::from_raw_parts(nonce, nonce_size)
@@ -380,6 +383,7 @@ pub unsafe extern "C" fn stedy_hmac_drbg_sha384_instantiate(
     let entropy = if entropy_size == 0 {
         &[]
     } else if entropy.is_null() {
+        (*csprng).opaque.wipe();
         return Error::Misuse.code();
     } else {
         slice::from_raw_parts(entropy, entropy_size)
@@ -387,6 +391,7 @@ pub unsafe extern "C" fn stedy_hmac_drbg_sha384_instantiate(
     let nonce = if nonce_size == 0 {
         &[]
     } else if nonce.is_null() {
+        (*csprng).opaque.wipe();
         return Error::Misuse.code();
     } else {
         slice::from_raw_parts(nonce, nonce_size)
@@ -469,6 +474,7 @@ pub unsafe extern "C" fn stedy_hmac_drbg_sha512_instantiate(
     let entropy = if entropy_size == 0 {
         &[]
     } else if entropy.is_null() {
+        (*csprng).opaque.wipe();
         return Error::Misuse.code();
     } else {
         slice::from_raw_parts(entropy, entropy_size)
@@ -476,6 +482,7 @@ pub unsafe extern "C" fn stedy_hmac_drbg_sha512_instantiate(
     let nonce = if nonce_size == 0 {
         &[]
     } else if nonce.is_null() {
+        (*csprng).opaque.wipe();
         return Error::Misuse.code();
     } else {
         slice::from_raw_parts(nonce, nonce_size)

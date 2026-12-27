@@ -84,6 +84,9 @@ impl Argon2 {
         let mut h0 = Wiped::new([0u8; 64]);
         params.initial_hash(password, salt, secret, associated_data, output, &mut h0);
         params.fill_first_blocks(memory, &h0);
+        #[cfg(feature = "std")]
+        params.fill_memory_parallel(memory)?;
+        #[cfg(not(feature = "std"))]
         params.fill_memory(memory);
         params.calculate_output(memory, output);
         Ok(())
@@ -246,10 +249,6 @@ impl Argon2Params {
     }
 
     fn fill_memory(&self, memory: &mut [Argon2Block]) {
-        #[cfg(feature = "std")]
-        if self.threads > 1 {
-            return self.fill_memory_parallel(memory);
-        }
         let lanes = self.lanes as usize;
         let passes = self.passes as usize;
         let segment_length = self.segment_length();
@@ -272,15 +271,25 @@ impl Argon2Params {
     }
 
     #[cfg(feature = "std")]
-    fn fill_memory_parallel(&self, memory: &mut [Argon2Block]) {
+    fn fill_memory_parallel(&self, memory: &mut [Argon2Block]) -> Result<(), Error> {
+        if self.threads == 1 {
+            self.fill_memory(memory);
+            return Ok(());
+        }
         let lanes = self.lanes as usize;
         let passes = self.passes as usize;
         let threads = (self.threads as usize).min(lanes);
         let segment_length = self.segment_length();
         for pass in 0..passes {
             for slice in 0..Self::SLICES {
-                let mut current = Vec::with_capacity(lanes);
-                let mut finished = Vec::with_capacity(lanes * Self::SLICES);
+                let mut current = Vec::new();
+                let mut finished = Vec::new();
+                current
+                    .try_reserve_exact(lanes)
+                    .map_err(|_| Error::LimitExceeded)?;
+                finished
+                    .try_reserve_exact(lanes * Self::SLICES)
+                    .map_err(|_| Error::LimitExceeded)?;
                 for (i, segment) in memory.chunks_mut(segment_length).enumerate() {
                     if i % Self::SLICES == slice {
                         finished.push(None);
@@ -290,8 +299,8 @@ impl Argon2Params {
                     }
                 }
                 for (batch, segments) in current.chunks_mut(threads).enumerate() {
-                    thread::scope(|scope| {
-                        for (i, segment) in segments.iter_mut().enumerate() {
+                    let spawned = thread::scope(|scope| {
+                        segments.iter_mut().enumerate().all(|(i, segment)| {
                             let lane = batch * threads + i;
                             let mut view = Argon2Segment {
                                 segment_length,
@@ -299,12 +308,20 @@ impl Argon2Params {
                                 current: segment,
                                 reference_area: Argon2ReferenceArea::Finished(&finished),
                             };
-                            scope.spawn(move || self.fill_segment(&mut view, pass, lane, slice));
-                        }
+                            thread::Builder::new()
+                                .spawn_scoped(scope, move || {
+                                    self.fill_segment(&mut view, pass, lane, slice);
+                                })
+                                .is_ok()
+                        })
                     });
+                    if !spawned {
+                        return Err(Error::LimitExceeded);
+                    }
                 }
             }
         }
+        Ok(())
     }
 
     fn fill_segment(&self, view: &mut Argon2Segment<'_>, pass: usize, lane: usize, slice: usize) {

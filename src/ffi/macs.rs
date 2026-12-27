@@ -3,6 +3,7 @@ use {
         Error,
         hashes::{Sha3_224, Sha3_256, Sha3_384, Sha3_512, Sha256, Sha384, Sha512},
         macs::Hmac,
+        memory::Wipe,
     },
     core::{ffi::c_int, slice},
 };
@@ -103,6 +104,7 @@ pub unsafe extern "C" fn stedy_hmac_sha256_init(
     let key = if key_size == 0 {
         &[]
     } else if key.is_null() {
+        (*state).opaque.wipe();
         return Error::Misuse.code();
     } else {
         slice::from_raw_parts(key, key_size)
@@ -158,6 +160,7 @@ pub unsafe extern "C" fn stedy_hmac_sha384_init(
     let key = if key_size == 0 {
         &[]
     } else if key.is_null() {
+        (*state).opaque.wipe();
         return Error::Misuse.code();
     } else {
         slice::from_raw_parts(key, key_size)
@@ -213,6 +216,7 @@ pub unsafe extern "C" fn stedy_hmac_sha512_init(
     let key = if key_size == 0 {
         &[]
     } else if key.is_null() {
+        (*state).opaque.wipe();
         return Error::Misuse.code();
     } else {
         slice::from_raw_parts(key, key_size)
@@ -268,6 +272,7 @@ pub unsafe extern "C" fn stedy_hmac_sha3_224_init(
     let key = if key_size == 0 {
         &[]
     } else if key.is_null() {
+        (*state).opaque.wipe();
         return Error::Misuse.code();
     } else {
         slice::from_raw_parts(key, key_size)
@@ -323,6 +328,7 @@ pub unsafe extern "C" fn stedy_hmac_sha3_256_init(
     let key = if key_size == 0 {
         &[]
     } else if key.is_null() {
+        (*state).opaque.wipe();
         return Error::Misuse.code();
     } else {
         slice::from_raw_parts(key, key_size)
@@ -378,6 +384,7 @@ pub unsafe extern "C" fn stedy_hmac_sha3_384_init(
     let key = if key_size == 0 {
         &[]
     } else if key.is_null() {
+        (*state).opaque.wipe();
         return Error::Misuse.code();
     } else {
         slice::from_raw_parts(key, key_size)
@@ -433,6 +440,7 @@ pub unsafe extern "C" fn stedy_hmac_sha3_512_init(
     let key = if key_size == 0 {
         &[]
     } else if key.is_null() {
+        (*state).opaque.wipe();
         return Error::Misuse.code();
     } else {
         slice::from_raw_parts(key, key_size)
@@ -504,6 +512,7 @@ pub unsafe extern "C" fn stedy_hmac_sha1_init(
     let key = if key_size == 0 {
         &[]
     } else if key.is_null() {
+        (*state).opaque.wipe();
         return Error::Misuse.code();
     } else {
         slice::from_raw_parts(key, key_size)

@@ -58,13 +58,17 @@ pub unsafe extern "C" fn stedy_hkdf_sha256(
     } else {
         slice::from_raw_parts(ikm, ikm_size)
     };
-    let salt = if salt.is_null() {
+    let salt = if salt_size == 0 {
         None
+    } else if salt.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(salt, salt_size))
     };
-    let info = if info.is_null() {
+    let info = if info_size == 0 {
         None
+    } else if info.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(info, info_size))
     };
@@ -96,13 +100,17 @@ pub unsafe extern "C" fn stedy_hkdf_sha384(
     } else {
         slice::from_raw_parts(ikm, ikm_size)
     };
-    let salt = if salt.is_null() {
+    let salt = if salt_size == 0 {
         None
+    } else if salt.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(salt, salt_size))
     };
-    let info = if info.is_null() {
+    let info = if info_size == 0 {
         None
+    } else if info.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(info, info_size))
     };
@@ -134,13 +142,17 @@ pub unsafe extern "C" fn stedy_hkdf_sha512(
     } else {
         slice::from_raw_parts(ikm, ikm_size)
     };
-    let salt = if salt.is_null() {
+    let salt = if salt_size == 0 {
         None
+    } else if salt.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(salt, salt_size))
     };
-    let info = if info.is_null() {
+    let info = if info_size == 0 {
         None
+    } else if info.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(info, info_size))
     };
@@ -172,13 +184,17 @@ pub unsafe extern "C" fn stedy_hkdf_sha3_224(
     } else {
         slice::from_raw_parts(ikm, ikm_size)
     };
-    let salt = if salt.is_null() {
+    let salt = if salt_size == 0 {
         None
+    } else if salt.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(salt, salt_size))
     };
-    let info = if info.is_null() {
+    let info = if info_size == 0 {
         None
+    } else if info.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(info, info_size))
     };
@@ -210,13 +226,17 @@ pub unsafe extern "C" fn stedy_hkdf_sha3_256(
     } else {
         slice::from_raw_parts(ikm, ikm_size)
     };
-    let salt = if salt.is_null() {
+    let salt = if salt_size == 0 {
         None
+    } else if salt.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(salt, salt_size))
     };
-    let info = if info.is_null() {
+    let info = if info_size == 0 {
         None
+    } else if info.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(info, info_size))
     };
@@ -248,13 +268,17 @@ pub unsafe extern "C" fn stedy_hkdf_sha3_384(
     } else {
         slice::from_raw_parts(ikm, ikm_size)
     };
-    let salt = if salt.is_null() {
+    let salt = if salt_size == 0 {
         None
+    } else if salt.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(salt, salt_size))
     };
-    let info = if info.is_null() {
+    let info = if info_size == 0 {
         None
+    } else if info.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(info, info_size))
     };
@@ -286,13 +310,17 @@ pub unsafe extern "C" fn stedy_hkdf_sha3_512(
     } else {
         slice::from_raw_parts(ikm, ikm_size)
     };
-    let salt = if salt.is_null() {
+    let salt = if salt_size == 0 {
         None
+    } else if salt.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(salt, salt_size))
     };
-    let info = if info.is_null() {
+    let info = if info_size == 0 {
         None
+    } else if info.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(info, info_size))
     };
@@ -571,7 +599,7 @@ pub unsafe extern "C" fn stedy_argon2_with_memory(
     associated_data: *const u8,
     associated_data_size: usize,
     memory: *mut Argon2Block,
-    memory_size: usize,
+    memory_blocks: usize,
     output: *mut u8,
     output_size: usize,
 ) -> c_int {
@@ -592,13 +620,17 @@ pub unsafe extern "C" fn stedy_argon2_with_memory(
     } else {
         slice::from_raw_parts(salt, salt_size)
     };
-    let secret = if secret.is_null() {
+    let secret = if secret_size == 0 {
         None
+    } else if secret.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(secret, secret_size))
     };
-    let associated_data = if associated_data.is_null() {
+    let associated_data = if associated_data_size == 0 {
         None
+    } else if associated_data.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(associated_data, associated_data_size))
     };
@@ -609,12 +641,12 @@ pub unsafe extern "C" fn stedy_argon2_with_memory(
     } else {
         slice::from_raw_parts_mut(output, output_size)
     };
-    let memory = if memory_size == 0 {
+    let memory = if memory_blocks == 0 {
         &mut []
     } else if memory.is_null() {
         return Error::Misuse.code();
     } else {
-        slice::from_raw_parts_mut(memory, memory_size)
+        slice::from_raw_parts_mut(memory, memory_blocks)
     };
     Error::status(Argon2::derive_with_memory(
         params,
@@ -659,13 +691,17 @@ pub unsafe extern "C" fn stedy_argon2(
     } else {
         slice::from_raw_parts(salt, salt_size)
     };
-    let secret = if secret.is_null() {
+    let secret = if secret_size == 0 {
         None
+    } else if secret.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(secret, secret_size))
     };
-    let associated_data = if associated_data.is_null() {
+    let associated_data = if associated_data_size == 0 {
         None
+    } else if associated_data.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(associated_data, associated_data_size))
     };
@@ -705,13 +741,17 @@ pub unsafe extern "C" fn stedy_hkdf_sha1(
     } else {
         slice::from_raw_parts(ikm, ikm_size)
     };
-    let salt = if salt.is_null() {
+    let salt = if salt_size == 0 {
         None
+    } else if salt.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(salt, salt_size))
     };
-    let info = if info.is_null() {
+    let info = if info_size == 0 {
         None
+    } else if info.is_null() {
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(info, info_size))
     };

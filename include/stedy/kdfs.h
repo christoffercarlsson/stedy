@@ -103,7 +103,7 @@ int stedy_argon2_with_memory(const stedy_argon2_params *params,
                              const uint8_t *secret, size_t secret_size,
                              const uint8_t *associated_data,
                              size_t associated_data_size,
-                             stedy_argon2_block *memory, size_t memory_size,
+                             stedy_argon2_block *memory, size_t memory_blocks,
                              uint8_t *output, size_t output_size);
 
 #ifdef STEDY_STD

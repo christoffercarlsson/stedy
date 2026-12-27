@@ -117,7 +117,7 @@ where
         if threshold == 0
             || threshold > count
             || count > Self::MAX_SHARES
-            || count * share_size > output.len()
+            || count > output.len() / share_size
         {
             wipe(output);
             return Err(Error::Misuse);

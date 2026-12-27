@@ -6,6 +6,7 @@ use {
             Blake2s256, Sha3_224, Sha3_256, Sha3_384, Sha3_512, Sha256, Sha384, Sha512, Shake128,
             Shake128Reader, Shake256, Shake256Reader,
         },
+        memory::Wipe,
     },
     core::{ffi::c_int, slice},
 };
@@ -659,8 +660,11 @@ pub unsafe extern "C" fn stedy_blake2b160_init(
     key: *const u8,
     key_size: usize,
 ) -> c_int {
-    let key = if key.is_null() {
+    let key = if key_size == 0 {
         None
+    } else if key.is_null() {
+        (*state).opaque.wipe();
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(key, key_size))
     };
@@ -669,7 +673,10 @@ pub unsafe extern "C" fn stedy_blake2b160_init(
             state.cast::<Blake2b160>().write(hasher);
             0
         }
-        Err(error) => error.code(),
+        Err(error) => {
+            (*state).opaque.wipe();
+            error.code()
+        }
     }
 }
 
@@ -735,8 +742,11 @@ pub unsafe extern "C" fn stedy_blake2b256_init(
     key: *const u8,
     key_size: usize,
 ) -> c_int {
-    let key = if key.is_null() {
+    let key = if key_size == 0 {
         None
+    } else if key.is_null() {
+        (*state).opaque.wipe();
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(key, key_size))
     };
@@ -745,7 +755,10 @@ pub unsafe extern "C" fn stedy_blake2b256_init(
             state.cast::<Blake2b256>().write(hasher);
             0
         }
-        Err(error) => error.code(),
+        Err(error) => {
+            (*state).opaque.wipe();
+            error.code()
+        }
     }
 }
 
@@ -811,8 +824,11 @@ pub unsafe extern "C" fn stedy_blake2b384_init(
     key: *const u8,
     key_size: usize,
 ) -> c_int {
-    let key = if key.is_null() {
+    let key = if key_size == 0 {
         None
+    } else if key.is_null() {
+        (*state).opaque.wipe();
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(key, key_size))
     };
@@ -821,7 +837,10 @@ pub unsafe extern "C" fn stedy_blake2b384_init(
             state.cast::<Blake2b384>().write(hasher);
             0
         }
-        Err(error) => error.code(),
+        Err(error) => {
+            (*state).opaque.wipe();
+            error.code()
+        }
     }
 }
 
@@ -887,8 +906,11 @@ pub unsafe extern "C" fn stedy_blake2b512_init(
     key: *const u8,
     key_size: usize,
 ) -> c_int {
-    let key = if key.is_null() {
+    let key = if key_size == 0 {
         None
+    } else if key.is_null() {
+        (*state).opaque.wipe();
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(key, key_size))
     };
@@ -897,7 +919,10 @@ pub unsafe extern "C" fn stedy_blake2b512_init(
             state.cast::<Blake2b512>().write(hasher);
             0
         }
-        Err(error) => error.code(),
+        Err(error) => {
+            (*state).opaque.wipe();
+            error.code()
+        }
     }
 }
 
@@ -963,8 +988,11 @@ pub unsafe extern "C" fn stedy_blake2s128_init(
     key: *const u8,
     key_size: usize,
 ) -> c_int {
-    let key = if key.is_null() {
+    let key = if key_size == 0 {
         None
+    } else if key.is_null() {
+        (*state).opaque.wipe();
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(key, key_size))
     };
@@ -973,7 +1001,10 @@ pub unsafe extern "C" fn stedy_blake2s128_init(
             state.cast::<Blake2s128>().write(hasher);
             0
         }
-        Err(error) => error.code(),
+        Err(error) => {
+            (*state).opaque.wipe();
+            error.code()
+        }
     }
 }
 
@@ -1039,8 +1070,11 @@ pub unsafe extern "C" fn stedy_blake2s160_init(
     key: *const u8,
     key_size: usize,
 ) -> c_int {
-    let key = if key.is_null() {
+    let key = if key_size == 0 {
         None
+    } else if key.is_null() {
+        (*state).opaque.wipe();
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(key, key_size))
     };
@@ -1049,7 +1083,10 @@ pub unsafe extern "C" fn stedy_blake2s160_init(
             state.cast::<Blake2s160>().write(hasher);
             0
         }
-        Err(error) => error.code(),
+        Err(error) => {
+            (*state).opaque.wipe();
+            error.code()
+        }
     }
 }
 
@@ -1115,8 +1152,11 @@ pub unsafe extern "C" fn stedy_blake2s224_init(
     key: *const u8,
     key_size: usize,
 ) -> c_int {
-    let key = if key.is_null() {
+    let key = if key_size == 0 {
         None
+    } else if key.is_null() {
+        (*state).opaque.wipe();
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(key, key_size))
     };
@@ -1125,7 +1165,10 @@ pub unsafe extern "C" fn stedy_blake2s224_init(
             state.cast::<Blake2s224>().write(hasher);
             0
         }
-        Err(error) => error.code(),
+        Err(error) => {
+            (*state).opaque.wipe();
+            error.code()
+        }
     }
 }
 
@@ -1191,8 +1234,11 @@ pub unsafe extern "C" fn stedy_blake2s256_init(
     key: *const u8,
     key_size: usize,
 ) -> c_int {
-    let key = if key.is_null() {
+    let key = if key_size == 0 {
         None
+    } else if key.is_null() {
+        (*state).opaque.wipe();
+        return Error::Misuse.code();
     } else {
         Some(slice::from_raw_parts(key, key_size))
     };
@@ -1201,7 +1247,10 @@ pub unsafe extern "C" fn stedy_blake2s256_init(
             state.cast::<Blake2s256>().write(hasher);
             0
         }
-        Err(error) => error.code(),
+        Err(error) => {
+            (*state).opaque.wipe();
+            error.code()
+        }
     }
 }
 
