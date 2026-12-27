@@ -17,6 +17,9 @@ pub use scalar::Scalar448;
 
 pub struct Curve448;
 
+#[cfg(feature = "hazmat")]
+pub type Curve448With<A> = MontgomeryLadder<Field448With<A>>;
+
 impl Curve448 {
     pub(crate) const BITS: usize = 448;
     pub(crate) const COFACTOR: u8 = 4;

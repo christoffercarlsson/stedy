@@ -6,7 +6,7 @@ use crate::{
 };
 #[cfg(feature = "hazmat")]
 use {
-    crate::elliptic_curves::{Field25519With, FieldArithmetic, MontgomeryLadder},
+    crate::elliptic_curves::{Curve25519With, FieldArithmetic},
     core::marker::PhantomData,
 };
 
@@ -80,16 +80,12 @@ where
         private_key: &mut [u8; 32],
         public_key: &mut [u8; 32],
     ) -> Result<(), Error> {
-        Ecdh::<MontgomeryLadder<Field25519With<A>>>::generate_key_pair(
-            rng,
-            private_key,
-            public_key,
-        )?;
+        Ecdh::<Curve25519With<A>>::generate_key_pair(rng, private_key, public_key)?;
         Ok(())
     }
 
     pub fn public_key(private_key: &[u8; 32], public_key: &mut [u8; 32]) -> Result<(), Error> {
-        Ecdh::<MontgomeryLadder<Field25519With<A>>>::public_key(private_key, public_key)
+        Ecdh::<Curve25519With<A>>::public_key(private_key, public_key)
     }
 
     pub fn key_exchange(
@@ -97,11 +93,7 @@ where
         public_key: &[u8; 32],
         shared_secret: &mut [u8; 32],
     ) -> Result<(), Error> {
-        Ecdh::<MontgomeryLadder<Field25519With<A>>>::key_exchange(
-            private_key,
-            public_key,
-            shared_secret,
-        )?;
+        Ecdh::<Curve25519With<A>>::key_exchange(private_key, public_key, shared_secret)?;
         Ok(())
     }
 }

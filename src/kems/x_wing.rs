@@ -1,5 +1,5 @@
 #[cfg(feature = "hazmat")]
-use crate::elliptic_curves::{Field25519With, FieldArithmetic, MontgomeryLadder};
+use crate::elliptic_curves::{Curve25519With, FieldArithmetic};
 use {
     crate::{
         Error,
@@ -203,7 +203,7 @@ where
 type XWingCore = XWingKem<MlKemNtt, Curve25519, KeccakF1600>;
 
 #[cfg(feature = "hazmat")]
-type XWingWithCore<B, P> = XWingKem<MlKemNtt, MontgomeryLadder<Field25519With<B>>, P>;
+type XWingWithCore<B, P> = XWingKem<MlKemNtt, Curve25519With<B>, P>;
 
 type Kem<A, P> =
     MlKem<3, MlKem768Params, A, Sha3_512With<P>, Sha3_256With<P>, Shake128With<P>, Shake256With<P>>;

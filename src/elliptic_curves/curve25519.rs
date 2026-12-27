@@ -17,6 +17,9 @@ pub use scalar::Scalar25519;
 
 pub struct Curve25519;
 
+#[cfg(feature = "hazmat")]
+pub type Curve25519With<A> = MontgomeryLadder<Field25519With<A>>;
+
 impl Curve25519 {
     pub(crate) const BITS: usize = 255;
     pub(crate) const COFACTOR: u8 = 8;

@@ -26,6 +26,9 @@ pub(crate) use {
 
 #[cfg(feature = "hazmat")]
 pub(crate) use {
-    curve448::Field448With, curve25519::Field25519With, p256::FieldP256With, p384::FieldP384With,
+    curve448::{Curve448With, Field448With},
+    curve25519::{Curve25519With, Field25519With},
+    p256::FieldP256With,
+    p384::FieldP384With,
     p521::FieldP521With,
 };
