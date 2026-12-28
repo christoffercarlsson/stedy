@@ -337,7 +337,7 @@ static void test_sha1(void) {
 #endif
 
 static void test_sha256_is_accelerated(void) {
-#if (defined(__AARCH64EL__) && defined(STEDY_TARGET_FEATURE_SHA2)) ||           \
+#if (defined(__AARCH64EL__) && defined(STEDY_TARGET_FEATURE_SHA2)) ||          \
     ((defined(__x86_64__) || defined(__i386__)) &&                             \
      defined(STEDY_TARGET_FEATURE_SHA) &&                                      \
      defined(STEDY_TARGET_FEATURE_SSSE3) &&                                    \

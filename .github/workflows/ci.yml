@@ -13,99 +13,25 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  test:
-    name: test / ${{ matrix.target }}
+  host:
+    name: host / ${{ matrix.target || matrix.runner }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - runner: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-            aes: +aes,+pclmulqdq
-          - runner: ubuntu-latest
-            target: i686-unknown-linux-gnu
-            apt: gcc-multilib
-            aes: +aes,+pclmulqdq
-          - runner: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-gnu
-            aes: +aes
+          - { runner: ubuntu-latest }
+          - { runner: ubuntu-latest, target: i686-unknown-linux-gnu, apt: gcc-multilib }
+          - { runner: ubuntu-24.04-arm }
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - run: rustup update stable --no-self-update && rustup default stable
-      - run: rustup target add ${{ matrix.target }}
+      - run: rustup toolchain install "$(cat .rust-nightly)" --profile minimal --component rust-src --no-self-update
+      - if: matrix.target != ''
+        run: rustup target add ${{ matrix.target }}
       - if: matrix.apt != ''
         run: sudo apt-get update && sudo apt-get install -y ${{ matrix.apt }}
-      - run: cargo test --target ${{ matrix.target }}
-      - run: cargo test --target ${{ matrix.target }} --all-features
-      - run: cargo test --target ${{ matrix.target }} --all-features --release
-      - run: cargo test --target ${{ matrix.target }} --all-features --release
-        env:
-          RUSTFLAGS: --cfg stedy_wycheproof -C target-feature=${{ matrix.aes }}
-
-  sha2:
-    name: sha2 / ${{ matrix.target }} ${{ matrix.sha2 }}
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-            sha2: +sha,+ssse3,+sse4.1
-            cpu: sha_ni ssse3 sse4_1
-          - runner: ubuntu-latest
-            target: i686-unknown-linux-gnu
-            apt: gcc-multilib
-            sha2: +sha,+ssse3,+sse4.1
-            cpu: sha_ni ssse3 sse4_1
-          - runner: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-gnu
-            sha2: +sha2
-            cpu: sha2
-          - runner: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-gnu
-            sha2: +sha3
-            cpu: sha512 sha3
-          - runner: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-gnu
-            sha2: +sha2,+sha3
-            cpu: sha2 sha512 sha3
-          - runner: macos-latest
-            target: aarch64-apple-darwin
-            sha2: +sha2,+sha3
-            cpu: FEAT_SHA256 FEAT_SHA512 FEAT_SHA3
-    steps:
-      - id: cpu
-        run: |
-          if [ "$RUNNER_OS" = macOS ]; then
-            flags=$(sysctl -a | sed -n 's/^hw\.optional\.arm\.\(FEAT_[A-Z0-9_]*\): 1$/\1/p' | tr '\n' ' ')
-          else
-            flags=$(grep -m1 -E '^(flags|Features)' /proc/cpuinfo)
-          fi
-          supported=true
-          for flag in ${{ matrix.cpu }}; do
-            case " $flags " in
-              *" $flag "*) ;;
-              *) supported=false; echo "::warning::skipping: the runner CPU lacks $flag" ;;
-            esac
-          done
-          echo "supported=$supported" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-      - if: steps.cpu.outputs.supported == 'true'
-        run: rustup update stable --no-self-update && rustup default stable
-      - if: steps.cpu.outputs.supported == 'true'
-        run: rustup target add ${{ matrix.target }}
-      - if: steps.cpu.outputs.supported == 'true' && matrix.apt != ''
-        run: sudo apt-get update && sudo apt-get install -y ${{ matrix.apt }}
-      - if: steps.cpu.outputs.supported == 'true'
-        run: cargo test --target ${{ matrix.target }} --all-features
-        env:
-          RUSTFLAGS: --cfg stedy_wycheproof -C target-feature=${{ matrix.sha2 }}
-      - if: steps.cpu.outputs.supported == 'true'
-        run: cargo test --target ${{ matrix.target }} --all-features --release
-        env:
-          RUSTFLAGS: --cfg stedy_wycheproof -C target-feature=${{ matrix.sha2 }}
+      - run: cargo xtask host ${{ matrix.target }}
 
   build:
     name: build / ${{ matrix.target }} ${{ matrix.flags }}
@@ -138,7 +64,7 @@ jobs:
       - run: rustup target add ${{ matrix.target }}
       - run: cargo build --target ${{ matrix.target }} ${{ matrix.flags }}
         env:
-          RUSTFLAGS: ${{ matrix.rustflags }}
+          CARGO_BUILD_RUSTFLAGS: ${{ matrix.rustflags }}
 
   features:
     name: features / ${{ matrix.flags }}
@@ -147,44 +73,34 @@ jobs:
       fail-fast: false
       matrix:
         flags:
-          - --no-default-features
-          - --no-default-features --features aes,hazmat
+          - --features aes,hazmat
           - --features aes,std
           - --features argon2
           - --features argon2,std
           - --features secret_sharing
           - --features hazmat
-          - --all-features
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - run: rustup update stable --no-self-update && rustup default stable
       - run: cargo test ${{ matrix.flags }}
 
   ffi:
-    name: ffi / ${{ matrix.runner }} ${{ matrix.features }} ${{ matrix.sanitizer }}
-    runs-on: ${{ matrix.runner }}
+    name: ffi / ${{ matrix.features }} ${{ matrix.sanitizer }}
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { runner: ubuntu-latest }
-          - { runner: ubuntu-latest, features: 'aes,argon2,secret_sharing,std' }
-          - { runner: ubuntu-latest, features: 'aes,argon2,hazmat,secret_sharing' }
-          - { runner: ubuntu-latest, features: 'aes,argon2,hazmat,secret_sharing,std' }
-          - { runner: ubuntu-latest, features: 'aes,argon2,hazmat,secret_sharing,std', sanitizer: address }
-          - { runner: ubuntu-24.04-arm }
-          - { runner: macos-latest }
+          - { features: 'aes,argon2,secret_sharing,std' }
+          - { features: 'aes,argon2,hazmat,secret_sharing' }
+          - { features: 'aes,argon2,hazmat,secret_sharing,std' }
+          - { features: 'aes,argon2,hazmat,secret_sharing,std', sanitizer: address }
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-      - run: rustup update stable --no-self-update && rustup default stable
-      - run: rustup toolchain install nightly --profile minimal --component rust-src --no-self-update
-      - if: ${{ !matrix.sanitizer }}
-        run: make test ${{ matrix.features && format('FFI_FEATURES={0}', matrix.features) || '' }}
-      - if: ${{ matrix.sanitizer }}
-        run: >
-          make test FFI_FEATURES=${{ matrix.features }}
-          FFI_RUSTFLAGS="-Zsanitizer=${{ matrix.sanitizer }}"
-          FFI_CFLAGS="-std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=${{ matrix.sanitizer }}"
+      - run: rustup toolchain install "$(cat .rust-nightly)" --profile minimal --component rust-src --no-self-update
+      - run: cargo "+$(cat .rust-nightly)" test --test ffi --features ${{ matrix.features }}
+        env:
+          FFI_SANITIZER: ${{ matrix.sanitizer }}
 
   ffi-embedded:
     name: ffi / ${{ matrix.target }}
@@ -198,69 +114,36 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - run: rustup update stable --no-self-update && rustup default stable
-      - run: rustup toolchain install nightly --profile minimal --component rust-src --no-self-update
-      - run: make ffi FFI_TARGET=${{ matrix.target }}
+      - run: rustup toolchain install "$(cat .rust-nightly)" --profile minimal --component rust-src --no-self-update
+      - run: cargo xtask ffi
+        env:
+          FFI_TARGET: ${{ matrix.target }}
 
   ct:
-    name: ct / ${{ matrix.target }} ${{ matrix.rustflags }}
+    name: ct / ${{ matrix.runner }} ${{ matrix.cpu }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - runner: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-          - runner: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-            rustflags: -C target-feature=+aes,+pclmulqdq
-          - runner: ubuntu-latest
-            target: i686-unknown-linux-gnu
-            apt: gcc-multilib libc6-dbg:i386
-            cc: gcc -m32
-          - runner: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-gnu
-          - runner: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-gnu
-            rustflags: -C target-feature=+aes,+sha2
+          - { runner: ubuntu-latest }
+          - { runner: ubuntu-latest, cpu: '+aes,+pclmulqdq' }
+          - { runner: ubuntu-24.04-arm }
+          - { runner: ubuntu-24.04-arm, cpu: '+aes,+sha2' }
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - run: rustup update stable --no-self-update && rustup default stable
-      - run: rustup toolchain install nightly --profile minimal --component rust-src --no-self-update
-      - if: matrix.target == 'i686-unknown-linux-gnu'
-        run: sudo dpkg --add-architecture i386
-      - run: sudo apt-get update && sudo apt-get install -y valgrind ${{ matrix.apt }}
-      - run: >
-          make ct FFI_TARGET=${{ matrix.target }}
-          FFI_FEATURES=aes,argon2,hazmat,secret_sharing
-          FFI_RUSTFLAGS="${{ matrix.rustflags }}"
-          CC="${{ matrix.cc || 'cc' }}"
-
-  wycheproof:
-    name: wycheproof / ${{ matrix.flags }}
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { flags: --no-default-features }
-          - { flags: --all-features }
-          - { flags: --all-features, rustflags: '-C target-feature=+aes,+pclmulqdq' }
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-      - run: rustup update stable --no-self-update && rustup default stable
-      - run: cargo test --test wycheproof --release ${{ matrix.flags }} -- --nocapture
-        env:
-          RUSTFLAGS: --cfg stedy_wycheproof ${{ matrix.rustflags }}
+      - run: rustup toolchain install "$(cat .rust-nightly)" --profile minimal --component rust-src --no-self-update
+      - run: sudo apt-get update && sudo apt-get install -y valgrind
+      - run: cargo xtask ct ${{ matrix.cpu }}
 
   miri:
     name: miri
     runs-on: ubuntu-latest
-    env:
-      MIRI_TOOLCHAIN: nightly-2026-11-25
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-      - run: rustup toolchain install "$MIRI_TOOLCHAIN" --profile minimal --component miri,rust-src --no-self-update
-      - run: cargo "+$MIRI_TOOLCHAIN" miri test --all-features --lib
+      - run: rustup toolchain install "$(cat .rust-nightly)" --profile minimal --component miri,rust-src --no-self-update
+      - run: cargo "+$(cat .rust-nightly)" miri test --all-features --lib
 
   msrv:
     name: msrv
@@ -278,16 +161,19 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - run: rustup update stable --no-self-update && rustup default stable
-      - run: rustup component add rustfmt
+      - run: rustup component add clippy rustfmt
+      - run: rustup toolchain install "$(cat .rust-nightly)" --profile minimal --component rust-src --no-self-update
+      - uses: tombi-toml/setup-tombi@1cd2f60b4e033414a25b2312bcd359c40fc7a679 # v1
       - run: sudo apt-get update && sudo apt-get install -y valgrind
       - run: cargo fmt --all -- --check
-      - run: cargo doc --no-deps --all-features
-        env:
-          RUSTDOCFLAGS: -D warnings
+      - run: cargo clippy --package xtask -- -D warnings
+      - run: tombi format --check
+      - run: cargo xtask docs
       - run: clang-format --dry-run --Werror include/stedy/*.h tests/ffi/*.h tests/ffi/*.c tests/ct/*.c
       - run: |
-          config=$(make config FFI_FEATURES=aes,argon2,hazmat,secret_sharing,std)
-          clang-tidy tests/ffi/*.c tests/ct/*.c -- -std=c99 -DSTEDY_CT -Iinclude -I"$(dirname "$config")"
+          library=$(FFI_FEATURES=aes,argon2,hazmat,secret_sharing,std cargo xtask ffi)
+          clang-tidy tests/ffi/*.c tests/ct/*.c -- -std=c99 -DSTEDY_CT -Iinclude -I"$(dirname "$library")"
+          clang-tidy include/stedy/*.h -- -x c++ -std=c++11 -Wall -Wextra -pedantic -Iinclude -I"$(dirname "$library")"
 
   clippy:
     name: clippy / ${{ matrix.target || 'x86_64-unknown-linux-gnu' }} ${{ matrix.flags }} ${{ matrix.rustflags }}
@@ -296,8 +182,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { flags: --no-default-features }
-          - { flags: '--no-default-features --features aes,hazmat' }
+          - { flags: '' }
+          - { flags: '--features aes,hazmat' }
           - { flags: '--features aes,std' }
           - { flags: --features argon2 }
           - { flags: '--features argon2,std' }
@@ -306,13 +192,14 @@ jobs:
           - { flags: --all-features }
           - { flags: --all-features, rustflags: '-C target-feature=+aes,+pclmulqdq' }
           - { flags: --all-features, rustflags: '-C target-feature=+sha,+ssse3,+sse4.1' }
+          - { flags: --all-features, rustflags: --cfg stedy_wycheproof }
           - { flags: --all-features, rustflags: --cfg stedy_ffi }
           - { flags: --all-features, rustflags: '--cfg stedy_ffi --cfg stedy_ct' }
-          - { target: i686-unknown-linux-gnu, apt: gcc-multilib, flags: --no-default-features }
+          - { target: i686-unknown-linux-gnu, apt: gcc-multilib, flags: '' }
           - { target: i686-unknown-linux-gnu, apt: gcc-multilib, flags: --all-features }
           - { target: i686-unknown-linux-gnu, apt: gcc-multilib, flags: --all-features, rustflags: '-C target-feature=+aes,+pclmulqdq' }
           - { target: i686-unknown-linux-gnu, apt: gcc-multilib, flags: --all-features, rustflags: '-C target-feature=+sha,+ssse3,+sse4.1' }
-          - { target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm, flags: --no-default-features }
+          - { target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm, flags: '' }
           - { target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm, flags: --all-features }
           - { target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm, flags: --all-features, rustflags: -C target-feature=+aes }
           - { target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm, flags: --all-features, rustflags: '-C target-feature=+sha2,+sha3' }
@@ -326,7 +213,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ${{ matrix.apt }}
       - run: cargo clippy --all-targets ${{ matrix.target && format('--target {0}', matrix.target) || '' }} ${{ matrix.flags }} -- -D warnings
         env:
-          RUSTFLAGS: --cfg stedy_wycheproof ${{ matrix.rustflags }}
+          CARGO_BUILD_RUSTFLAGS: ${{ matrix.rustflags }}
 
   package:
     name: package

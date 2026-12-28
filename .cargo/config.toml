@@ -1,2 +1,2 @@
-[build]
-rustflags = ["--cfg", "stedy_wycheproof"]
+[alias]
+xtask = "run --quiet --package xtask --"

@@ -3,21 +3,40 @@ name = "stedy"
 version = "1.0.0-beta.8"
 edition = "2024"
 rust-version = "1.88"
-include = ["/LICENSE", "/README.md", "/docs/**/*.md", "/src", "!/src/ffi.rs", "!/src/ffi"]
-
 description = "A solid foundation for modern cryptographic tools and protocols"
 repository = "https://github.com/christoffercarlsson/stedy"
-keywords = ["cryptography", "encryption", "hashing", "primitives", "signatures"]
-categories = ["cryptography", "no-std", "no-std::no-alloc"]
-
 license = "MIT"
+keywords = [
+  "cryptography",
+  "encryption",
+  "hashing",
+  "primitives",
+  "signatures",
+]
+categories = [
+  "cryptography",
+  "no-std",
+  "no-std::no-alloc",
+]
+include = [
+  "/LICENSE",
+  "/README.md",
+  "/docs/**/*.md",
+  "/src",
+  "!/src/ffi.rs",
+  "!/src/ffi",
+]
 
 [package.metadata.docs.rs]
 rustdoc-args = ["--cfg", "docsrs"]
 all-features = true
 
-[lib]
-name = "stedy"
+[features]
+aes = []
+argon2 = []
+hazmat = []
+secret_sharing = []
+std = []
 
 [[bench]]
 harness = false
@@ -29,33 +48,38 @@ criterion = { version = "0.8.2", default-features = false }
 hex-literal = "1.1.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"
-
-[features]
-default = []
-aes = []
-argon2 = []
-hazmat = []
-secret_sharing = []
-std = []
+xtask = { path = "xtask" }
 
 [lints.clippy]
-pedantic = { level = "warn", priority = -1 }
 cast_possible_truncation = "allow"
 cast_possible_wrap = "allow"
 cast_sign_loss = "allow"
 many_single_char_names = "allow"
 missing_errors_doc = "allow"
+pedantic = { level = "warn", priority = -1 }
 similar_names = "allow"
 unreadable_literal = "allow"
 
-[lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ["cfg(stedy_ct)", "cfg(stedy_ffi)", "cfg(stedy_wycheproof)"] }
+[lints.rust.unexpected_cfgs]
+level = "warn"
+check-cfg = [
+  "cfg(stedy_ct)",
+  "cfg(stedy_ffi)",
+  "cfg(stedy_wycheproof)",
+]
+
+[workspace]
+members = ["xtask"]
 
 [profile.bench]
 lto = true
 
+[profile.ct]
+inherits = "ffi"
+debug = "line-tables-only"
+
 [profile.ffi]
 inherits = "release"
-codegen-units = 1
 lto = true
 panic = "abort"
+codegen-units = 1

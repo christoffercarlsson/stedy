@@ -229,7 +229,7 @@ static void test_aes256_ctr(void) {
 }
 
 static void test_aes_ctr_is_accelerated(void) {
-#if (defined(__aarch64__) && defined(STEDY_TARGET_FEATURE_AES)) ||              \
+#if (defined(__aarch64__) && defined(STEDY_TARGET_FEATURE_AES)) ||             \
     ((defined(__x86_64__) || defined(__i386__)) &&                             \
      defined(STEDY_TARGET_FEATURE_AES) &&                                      \
      defined(STEDY_TARGET_FEATURE_PCLMULQDQ))

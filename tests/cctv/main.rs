@@ -20,9 +20,6 @@ impl Vector {
         self.flags.iter().any(|f| f == flag)
     }
 
-    // Small order points and non-canonical encodings are rejected outright.
-    // The cofactored equation cancels any low order residue, so mixed order
-    // points are otherwise accepted.
     fn expected(&self) -> bool {
         !(self.has_flag("low_order_A")
             || self.has_flag("low_order_R")
