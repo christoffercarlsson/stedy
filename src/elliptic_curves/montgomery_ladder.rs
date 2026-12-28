@@ -1,7 +1,7 @@
 use {
     crate::{
         Error,
-        constant_time::Choice,
+        ct::Choice,
         elliptic_curves::{EllipticCurve, FieldElement, MontgomeryParams},
         memory::{Wipe, Wiped},
         traits::ByteArray,

@@ -1,6 +1,6 @@
 use {
     crate::{
-        constant_time::Choice,
+        ct::Choice,
         memory::{Wipe, Wiped},
     },
     core::ops::{AddAssign, BitAndAssign, Index, IndexMut, MulAssign},

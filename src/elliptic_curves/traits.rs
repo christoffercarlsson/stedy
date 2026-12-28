@@ -1,7 +1,7 @@
 use {
     crate::{
         Error,
-        constant_time::{Choice, is_zero, less_than},
+        ct::{Choice, is_zero, less_than},
         memory::{Wipe, Wiped},
         traits::ByteArray,
     },

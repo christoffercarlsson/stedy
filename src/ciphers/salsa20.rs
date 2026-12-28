@@ -1,7 +1,7 @@
 use crate::{
     Error,
     ciphers::{SeekableStreamCipher, StreamCipher},
-    constant_time::Word,
+    ct::Word,
     memory::{Wipe, Wiped},
 };
 

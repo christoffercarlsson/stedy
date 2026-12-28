@@ -1,7 +1,7 @@
 use crate::{
     ciphers::{AesCtr, SeekableStreamCipher, multiply},
     macs::Authenticator,
-    memory::{Wipe, Wiped, constant_time_eq},
+    memory::{Wipe, Wiped, ct_eq},
 };
 
 pub struct GHash {
@@ -49,7 +49,7 @@ where
         self.calculate_tag(ciphertext, aad);
         let mut computed = Wiped::new([0u8; 16]);
         self.finalize_into(&mut computed);
-        constant_time_eq(computed.as_ref(), tag)
+        ct_eq(computed.as_ref(), tag)
     }
 }
 

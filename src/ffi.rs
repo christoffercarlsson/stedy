@@ -20,7 +20,7 @@ mod memory;
 mod secret_sharing;
 mod signatures;
 
-#[cfg(all(stedy_ffi_panic_handler, not(feature = "std"), not(test)))]
+#[cfg(all(not(feature = "std"), not(test)))]
 #[panic_handler]
 fn panic(_info: &core::panic::PanicInfo<'_>) -> ! {
     loop {}

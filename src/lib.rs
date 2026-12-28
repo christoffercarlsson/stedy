@@ -10,8 +10,8 @@ pub mod aeads;
 mod ciphers;
 #[cfg(feature = "hazmat")]
 pub mod ciphers;
-mod constant_time;
 pub mod csprngs;
+mod ct;
 mod elliptic_curves;
 mod error;
 #[cfg(stedy_ffi)]

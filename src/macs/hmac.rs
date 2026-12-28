@@ -1,8 +1,8 @@
 use crate::{
     Error,
-    constant_time::xor,
+    ct::xor,
     hashes::Hasher,
-    memory::{Wiped, constant_time_eq},
+    memory::{Wiped, ct_eq},
     traits::{ByteArray, HashFunction, Mac, Sealed},
 };
 
@@ -85,7 +85,7 @@ where
     pub fn verify(&mut self, code: &H::Output) -> Result<(), Error> {
         let mut computed = Wiped::new(H::Output::new());
         self.finalize_into(&mut computed);
-        if constant_time_eq(code.as_ref(), computed.as_ref()) {
+        if ct_eq(code.as_ref(), computed.as_ref()) {
             Ok(())
         } else {
             Err(Error::Verification)

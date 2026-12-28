@@ -3,9 +3,9 @@ use crate::hashes::{KeccakPermutation, Sha3_256With, Sha3_512With, Shake128With,
 use {
     crate::{
         Error,
-        constant_time::{Choice, Choices},
+        ct::{Choice, Choices},
         hashes::{Hasher, Sha3_256, Sha3_512, Shake128, Shake256, Xof},
-        memory::{Wiped, constant_time_eq, wipe},
+        memory::{Wiped, ct_eq, wipe},
         traits::{ByteArray, CryptoRng, Kem, Sealed},
     },
     core::marker::PhantomData,
@@ -1205,7 +1205,7 @@ where
         let (h, _) = rest.split_at(32);
         let mut computed = [0u8; 32];
         H::digest(ek, &mut computed);
-        constant_time_eq(&computed, h)
+        ct_eq(&computed, h)
     }
 
     fn sample_poly(eta: usize, seed: &[u8], n: &mut u8, f: &mut [i16; 256]) {

@@ -1,4 +1,4 @@
-use crate::constant_time::Choice;
+use crate::ct::Choice;
 
 pub fn is_zero(a: &[u8]) -> Choice {
     !Choice::nonzero(a.iter().fold(0, |acc, &x| acc | x))

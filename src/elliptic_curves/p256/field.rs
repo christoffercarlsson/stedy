@@ -1,7 +1,7 @@
 use {
     super::P256,
     crate::{
-        constant_time::Choice,
+        ct::Choice,
         elliptic_curves::{ByteOrder, FieldElement, MontgomeryFormParams, WeierstrassParams},
     },
     core::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign},

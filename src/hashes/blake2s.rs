@@ -1,7 +1,7 @@
 use crate::{
     Error,
     hashes::Hasher,
-    memory::{Block, Wipe, Wiped, constant_time_eq},
+    memory::{Block, Wipe, Wiped, ct_eq},
     traits::{HashFunction, Sealed},
 };
 
@@ -57,7 +57,7 @@ impl<const N: usize> Blake2s<N> {
         const { assert!(N >= 16, "BLAKE2s tags are at least 16 bytes") }
         let mut computed = Wiped::new([0u8; N]);
         self.finalize_into(&mut computed);
-        if constant_time_eq(code, computed.as_ref()) {
+        if ct_eq(code, computed.as_ref()) {
             Ok(())
         } else {
             Err(Error::Verification)

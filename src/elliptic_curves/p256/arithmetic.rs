@@ -4,7 +4,7 @@ use {
         field::{pow_p_minus_3_div_4, pow2n, sqrt},
     },
     crate::{
-        constant_time::Choice,
+        ct::Choice,
         elliptic_curves::{
             ByteOrder, FieldArithmetic, FieldElement, WeierstrassParams, impl_field_arithmetic,
         },

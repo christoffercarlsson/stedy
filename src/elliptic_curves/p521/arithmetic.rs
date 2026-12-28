@@ -4,7 +4,7 @@ use {
         field::{invert, sqrt},
     },
     crate::{
-        constant_time::Choice,
+        ct::Choice,
         elliptic_curves::{
             ByteOrder, FieldArithmetic, FieldElement, WeierstrassParams, impl_field_arithmetic,
         },

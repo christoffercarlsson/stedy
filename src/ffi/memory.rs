@@ -1,10 +1,10 @@
 use {
-    crate::memory::{constant_time_eq, wipe, wipe_stack},
+    crate::memory::{ct_eq, wipe, wipe_stack},
     core::{ffi::c_void, slice},
 };
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn stedy_constant_time_eq(
+pub unsafe extern "C" fn stedy_ct_eq(
     a: *const u8,
     a_size: usize,
     b: *const u8,
@@ -24,7 +24,7 @@ pub unsafe extern "C" fn stedy_constant_time_eq(
     } else {
         slice::from_raw_parts(b, b_size)
     };
-    constant_time_eq(a, b)
+    ct_eq(a, b)
 }
 
 #[unsafe(no_mangle)]

@@ -3,9 +3,9 @@ use crate::hashes::{KeccakPermutation, Shake128With, Shake256With};
 use {
     crate::{
         Error,
-        constant_time::{Choice, Choices},
+        ct::{Choice, Choices},
         hashes::{Shake128, Shake256, Xof},
-        memory::{Wiped, constant_time_eq, wipe},
+        memory::{Wiped, ct_eq, wipe},
         traits::{ByteArray, CryptoRng, Sealed, SignatureScheme},
     },
     core::marker::PhantomData,
@@ -1516,7 +1516,7 @@ where
         xof.update(&mu);
         xof.update(&w1_bytes[..w1_size]);
         xof.finalize_into(&mut c_tilde_prime[..P::LAMBDA / 4]);
-        if !z_bound & constant_time_eq(c_tilde, &c_tilde_prime[..P::LAMBDA / 4]) {
+        if !z_bound & ct_eq(c_tilde, &c_tilde_prime[..P::LAMBDA / 4]) {
             Ok(())
         } else {
             Err(Error::Verification)

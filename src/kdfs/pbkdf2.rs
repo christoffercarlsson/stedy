@@ -1,7 +1,7 @@
 use {
     crate::{
         Error,
-        constant_time::xor,
+        ct::xor,
         hashes::Hasher,
         macs::Hmac,
         memory::{Wiped, wipe},

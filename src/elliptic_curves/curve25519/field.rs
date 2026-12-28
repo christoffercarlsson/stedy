@@ -1,7 +1,7 @@
 use {
     super::{Curve25519, Edwards25519},
     crate::{
-        constant_time::Choice,
+        ct::Choice,
         elliptic_curves::{ByteOrder, EdwardsParams, FieldElement, MontgomeryParams},
     },
     core::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign},

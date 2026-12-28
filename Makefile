@@ -33,7 +33,7 @@ FFI_CFG := --cfg stedy_ffi
 FFI_LIBS := -lpthread -ldl -lm
 else
 FFI_BUILD_STD := core
-FFI_CFG := --cfg stedy_ffi --cfg stedy_ffi_panic_handler
+FFI_CFG := --cfg stedy_ffi
 endif
 FFI_BUILD = RUSTFLAGS="$(FFI_CFG) $(FFI_RUSTFLAGS)" cargo +nightly rustc --quiet --lib \
 	-Z build-std=$(FFI_BUILD_STD) --profile ffi --target $(FFI_TARGET) \

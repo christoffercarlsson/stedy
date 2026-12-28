@@ -1,7 +1,7 @@
 use crate::{
     Error,
     ciphers::SeekableStreamCipher,
-    constant_time::increment,
+    ct::increment,
     macs::Authenticator,
     memory::{Wipe, wipe},
     traits::CryptoRng,

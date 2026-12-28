@@ -1,7 +1,7 @@
 #![doc = include_str!("../docs/memory/README.md")]
 
 mod block;
-mod constant_time_eq;
+mod ct_eq;
 mod wipe;
 
 pub(crate) use {
@@ -10,6 +10,6 @@ pub(crate) use {
 };
 
 pub use {
-    constant_time_eq::constant_time_eq,
+    ct_eq::ct_eq,
     wipe::{wipe, wipe_stack},
 };

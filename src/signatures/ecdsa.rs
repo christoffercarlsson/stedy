@@ -2,8 +2,8 @@
 use {
     crate::{
         Error,
-        constant_time::shift_right,
         csprngs::HmacDrbg,
+        ct::shift_right,
         elliptic_curves::{FieldElement, Weierstrass, WeierstrassParams, WeierstrassScalar},
         hashes::Hasher,
         memory::{Wiped, wipe},

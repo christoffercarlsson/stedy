@@ -1,6 +1,6 @@
 use {
     crate::{
-        constant_time::Choice,
+        ct::Choice,
         elliptic_curves::{EdwardsScalar, MontgomeryFormParams},
         memory::{Wipe, Wiped},
     },

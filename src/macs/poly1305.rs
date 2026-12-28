@@ -3,7 +3,7 @@ use {
         Error,
         ciphers::{ChaCha20, SeekableStreamCipher, XChaCha20, XSalsa20},
         macs::Authenticator,
-        memory::{Block, Wipe, Wiped, constant_time_eq},
+        memory::{Block, Wipe, Wiped, ct_eq},
     },
     field::Poly1305FieldElement,
 };
@@ -61,7 +61,7 @@ impl Poly1305 {
     pub fn verify(&mut self, code: &[u8; 16]) -> Result<(), Error> {
         let mut computed = Wiped::new([0u8; 16]);
         self.finalize_into(&mut computed);
-        if constant_time_eq(computed.as_ref(), code) {
+        if ct_eq(computed.as_ref(), code) {
             Ok(())
         } else {
             Err(Error::Verification)

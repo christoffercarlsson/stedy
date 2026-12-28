@@ -1,6 +1,6 @@
 use {
     crate::{
-        constant_time::{Choice, unsigned_mul as m},
+        ct::{Choice, unsigned_mul as m},
         memory::{Wipe, Wiped},
     },
     core::{
