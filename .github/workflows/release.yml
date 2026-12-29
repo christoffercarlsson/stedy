@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - run: rustup update stable --no-self-update && rustup default stable
       - name: check that the tag matches the crate version
-        run: test "v$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')" = "$GITHUB_REF_NAME"
+        run: test "v$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "stedy").version')" = "$GITHUB_REF_NAME"
       - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
         id: auth
       - run: cargo publish
