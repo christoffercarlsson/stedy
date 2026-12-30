@@ -1,3 +1,5 @@
+use crate::elliptic_curves::FieldElement;
+
 pub struct Edwards448;
 
 impl Edwards448 {
@@ -356,4 +358,11 @@ impl Edwards448 {
             ],
         ],
     ];
+
+    pub(crate) fn montgomery_u<F>(x: F, y: F) -> F
+    where
+        F: FieldElement,
+    {
+        y.square() * x.square().invert()
+    }
 }

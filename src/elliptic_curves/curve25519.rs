@@ -1,6 +1,6 @@
 use crate::{
     Error,
-    elliptic_curves::{EllipticCurve, MontgomeryLadder, MontgomeryScalar},
+    elliptic_curves::{Edwards, EllipticCurve, MontgomeryLadder, MontgomeryScalar},
 };
 
 #[cfg(feature = "hazmat")]
@@ -56,10 +56,31 @@ impl EllipticCurve for Curve25519 {
     }
 
     fn scalar_mult_base(scalar: &Self::Scalar) -> Self::Point {
-        Ladder::scalar_mult_base(scalar)
+        let bytes = Ladder::clamped(scalar);
+        let scalar = Scalar25519::from(&*bytes);
+        Edwards::<Field25519, Scalar25519>::mul_base(&scalar).montgomery_u()
     }
 
     fn scalar_mult(scalar: &Self::Scalar, point: &mut Self::Point) -> Result<(), Error> {
         Ladder::scalar_mult(scalar, point)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use {super::*, crate::csprngs::ChaCha20Rng};
+
+    #[test]
+    #[cfg_attr(miri, ignore)]
+    fn test_curve25519_scalar_mult_base_matches_ladder() {
+        let mut rng = ChaCha20Rng::from(&[7u8; 96]);
+        for _ in 0..64 {
+            let mut bytes = [0u8; 32];
+            rng.fill(&mut bytes).unwrap();
+            let scalar = Ladder::scalar_from_bytes(&bytes).unwrap();
+            let point: [u8; 32] = Ladder::point_to_bytes(&Curve25519::scalar_mult_base(&scalar));
+            let expected: [u8; 32] = Ladder::point_to_bytes(&Ladder::scalar_mult_base(&scalar));
+            assert_eq!(point, expected);
+        }
     }
 }

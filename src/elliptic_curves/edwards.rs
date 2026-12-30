@@ -125,6 +125,10 @@ where
         ys
     }
 
+    pub(crate) fn montgomery_u(&self) -> F {
+        F::montgomery_u(self.x, self.y, self.z)
+    }
+
     pub(crate) fn mul_base(scalar: &S) -> Self {
         let bits = Wiped::new(scalar.as_signed_bits());
         let bits = bits.as_ref();

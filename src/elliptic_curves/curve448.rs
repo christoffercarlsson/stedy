@@ -1,6 +1,7 @@
 use crate::{
     Error,
-    elliptic_curves::{EllipticCurve, MontgomeryLadder, MontgomeryScalar},
+    elliptic_curves::{Edwards, EllipticCurve, MontgomeryLadder, MontgomeryScalar},
+    memory::Wiped,
 };
 
 #[cfg(feature = "hazmat")]
@@ -56,10 +57,53 @@ impl EllipticCurve for Curve448 {
     }
 
     fn scalar_mult_base(scalar: &Self::Scalar) -> Self::Point {
-        Ladder::scalar_mult_base(scalar)
+        let clamped = Ladder::clamped(scalar);
+        let mut bytes = Wiped::new([0u8; 57]);
+        bytes[..56].copy_from_slice(clamped.as_ref());
+        let scalar = Scalar448::from(&*bytes);
+        Edwards::<Field448, Scalar448>::mul_base(&scalar).montgomery_u()
     }
 
     fn scalar_mult(scalar: &Self::Scalar, point: &mut Self::Point) -> Result<(), Error> {
         Ladder::scalar_mult(scalar, point)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use {super::*, crate::csprngs::ChaCha20Rng};
+
+    fn scalar_mult_base(bytes: &[u8; 56]) -> ([u8; 56], [u8; 56]) {
+        let scalar = Ladder::scalar_from_bytes(bytes).unwrap();
+        (
+            Ladder::point_to_bytes(&Curve448::scalar_mult_base(&scalar)),
+            Ladder::point_to_bytes(&Ladder::scalar_mult_base(&scalar)),
+        )
+    }
+
+    #[test]
+    #[cfg_attr(miri, ignore)]
+    fn test_curve448_scalar_mult_base_matches_ladder() {
+        let mut rng = ChaCha20Rng::from(&[7u8; 96]);
+        for _ in 0..64 {
+            let mut bytes = [0u8; 56];
+            rng.fill(&mut bytes).unwrap();
+            let (point, expected) = scalar_mult_base(&bytes);
+            assert_eq!(point, expected);
+        }
+    }
+
+    #[test]
+    #[cfg_attr(miri, ignore)]
+    fn test_curve448_scalar_mult_base_with_multiple_of_group_order() {
+        let bytes = [
+            204, 19, 97, 173, 74, 10, 227, 141, 84, 61, 22, 55, 202, 9, 179, 133, 64, 218, 88, 187,
+            38, 109, 59, 17, 167, 143, 40, 243, 253, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+            255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+            255,
+        ];
+        let (point, expected) = scalar_mult_base(&bytes);
+        assert_eq!(point, [0u8; 56]);
+        assert_eq!(point, expected);
     }
 }

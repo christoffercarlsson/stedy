@@ -29,6 +29,8 @@ where
     const BASE_POINT_T: F;
     const BASE_COMB_LOW: [[F; 3]; 8];
     const BASE_COMB_HIGH: [[F; 3]; 8];
+
+    fn montgomery_u(x: F, y: F, z: F) -> F;
 }
 
 pub trait EdwardsScalar:

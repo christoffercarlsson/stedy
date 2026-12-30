@@ -42,6 +42,12 @@ where
         bytes[Self::TOP / 8] |= 1 << (Self::TOP % 8);
     }
 
+    pub(crate) fn clamped(scalar: &MontgomeryScalar<F>) -> Wiped<F::PointBytes> {
+        let mut bytes = Wiped::new(scalar.0.clone());
+        Self::clamp(&mut bytes);
+        bytes
+    }
+
     fn truncate(bytes: &mut F::PointBytes) {
         bytes[Self::TOP / 8] &= u8::MAX >> (7 - Self::TOP % 8);
     }
@@ -67,21 +73,23 @@ where
         let mut x3 = Wiped::new(*point);
         let mut z3 = Wiped::new(F::ONE);
         let mut swap = Choice::FALSE;
+        let mut t = Wiped::new([F::ZERO; 9]);
         for i in (0..F::BITS).rev() {
             let bit = Choice::nonzero((scalar[i / 8] >> (i % 8)) & 1);
             swap ^= bit;
             F::swap(&mut x2, &mut x3, swap);
             F::swap(&mut z2, &mut z3, swap);
             swap = bit;
-            let a = Wiped::new(*x2 + *z2);
-            let aa = Wiped::new(a.square());
-            let b = Wiped::new(*x2 - *z2);
-            let bb = Wiped::new(b.square());
-            let e = Wiped::new(*aa - *bb);
-            let c = Wiped::new(*x3 + *z3);
-            let d = Wiped::new(*x3 - *z3);
-            let da = Wiped::new(*d * *a);
-            let cb = Wiped::new(*c * *b);
+            let [a, aa, b, bb, e, c, d, da, cb] = &mut *t;
+            *a = *x2 + *z2;
+            *aa = a.square();
+            *b = *x2 - *z2;
+            *bb = b.square();
+            *e = *aa - *bb;
+            *c = *x3 + *z3;
+            *d = *x3 - *z3;
+            *da = *d * *a;
+            *cb = *c * *b;
             *x3 = (*da + *cb).square();
             *z3 = x1 * (*da - *cb).square();
             *x2 = *aa * *bb;

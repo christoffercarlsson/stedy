@@ -80,6 +80,10 @@ where
     const BASE_POINT_T: Self = Self::from_bytes(&Edwards25519::BASE_POINT_T);
     const BASE_COMB_LOW: [[Self; 3]; 8] = Self::table_from_bytes(&Edwards25519::BASE_COMB_LOW);
     const BASE_COMB_HIGH: [[Self; 3]; 8] = Self::table_from_bytes(&Edwards25519::BASE_COMB_HIGH);
+
+    fn montgomery_u(_x: Self, y: Self, z: Self) -> Self {
+        Edwards25519::montgomery_u(y, z)
+    }
 }
 
 impl<A> MontgomeryParams<Field25519With<A>> for Field25519With<A>
