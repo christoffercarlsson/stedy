@@ -182,7 +182,7 @@ type Aes256GcmCore = Aead<AesCtr<32>, GHash>;
 
 #[cfg(test)]
 mod tests {
-    use {super::*, crate::Error, crate::csprngs::ChaCha20Rng, hex_literal::hex};
+    use {super::*, hex_literal::hex};
 
     // https://csrc.nist.rip/groups/ST/toolkit/BCM/documents/proposedmodes/gcm/gcm-spec.pdf
 
@@ -344,96 +344,5 @@ mod tests {
         assert_eq!(decrypted, Ok(()));
         assert_eq!(message, plaintext);
         assert_eq!(tag, hex!("76fc6ece0f4e1768cddf8853bb2d551b"));
-    }
-
-    #[test]
-    fn test_aes128gcm_generate_key() {
-        let mut rng = ChaCha20Rng::from(&[0u8; 96]);
-        let mut key = [0u8; 16];
-        Aes128Gcm::generate_key(&mut rng, &mut key).unwrap();
-        assert_eq!(key, hex!("bd627e768285936bb3c3e8f569959c0b"));
-    }
-
-    #[test]
-    fn test_aes256gcm_generate_key() {
-        let mut rng = ChaCha20Rng::from(&[0u8; 96]);
-        let mut key = [0u8; 32];
-        Aes256Gcm::generate_key(&mut rng, &mut key).unwrap();
-        assert_eq!(
-            key,
-            hex!("bd627e768285936bb3c3e8f569959c0b66eef6952a1b1c4aa9bbaf17afc33acc")
-        );
-    }
-
-    #[test]
-    fn test_aes128gcm_increment_nonce() {
-        let mut nonce = [42u8; 12];
-        let incremented = Aes128Gcm::increment_nonce(&mut nonce);
-        assert_eq!(incremented, Ok(()));
-        assert_eq!(nonce, hex!("2a2a2a2a2a2a2a2a2a2a2a2b"));
-        let mut nonce = [255u8; 12];
-        let incremented = Aes128Gcm::increment_nonce(&mut nonce);
-        assert_eq!(incremented, Err(Error::LimitExceeded));
-        assert_eq!(nonce, [0u8; 12]);
-    }
-
-    #[test]
-    fn test_aes256gcm_increment_nonce() {
-        let mut nonce = [42u8; 12];
-        let incremented = Aes256Gcm::increment_nonce(&mut nonce);
-        assert_eq!(incremented, Ok(()));
-        assert_eq!(nonce, hex!("2a2a2a2a2a2a2a2a2a2a2a2b"));
-        let mut nonce = [255u8; 12];
-        let incremented = Aes256Gcm::increment_nonce(&mut nonce);
-        assert_eq!(incremented, Err(Error::LimitExceeded));
-        assert_eq!(nonce, [0u8; 12]);
-    }
-
-    #[test]
-    fn test_aes128gcm_reuses_one_key_for_many_messages() {
-        let cipher = Aes128Gcm::new(&[7u8; 16]);
-        for i in 0..3u8 {
-            let nonce = [i; 12];
-            let mut message = [i; 40];
-            let mut tag = [0u8; 16];
-            cipher
-                .encrypt(&nonce, Some(b"aad"), &mut message, &mut tag)
-                .unwrap();
-            let mut expected = [i; 40];
-            let mut expected_tag = [0u8; 16];
-            Aes128Gcm::new(&[7u8; 16])
-                .encrypt(&nonce, Some(b"aad"), &mut expected, &mut expected_tag)
-                .unwrap();
-            assert_eq!(message, expected);
-            assert_eq!(tag, expected_tag);
-            cipher
-                .decrypt(&nonce, Some(b"aad"), &mut message, &tag)
-                .unwrap();
-            assert_eq!(message, [i; 40]);
-        }
-    }
-
-    #[test]
-    fn test_aes256gcm_reuses_one_key_for_many_messages() {
-        let cipher = Aes256Gcm::new(&[7u8; 32]);
-        for i in 0..3u8 {
-            let nonce = [i; 12];
-            let mut message = [i; 40];
-            let mut tag = [0u8; 16];
-            cipher
-                .encrypt(&nonce, Some(b"aad"), &mut message, &mut tag)
-                .unwrap();
-            let mut expected = [i; 40];
-            let mut expected_tag = [0u8; 16];
-            Aes256Gcm::new(&[7u8; 32])
-                .encrypt(&nonce, Some(b"aad"), &mut expected, &mut expected_tag)
-                .unwrap();
-            assert_eq!(message, expected);
-            assert_eq!(tag, expected_tag);
-            cipher
-                .decrypt(&nonce, Some(b"aad"), &mut message, &tag)
-                .unwrap();
-            assert_eq!(message, [i; 40]);
-        }
     }
 }

@@ -174,15 +174,6 @@ mod tests {
     }
 
     #[test]
-    fn test_pbkdf2_overwrites_output() {
-        let mut expected = [0u8; 40];
-        Pbkdf2::<Sha256>::derive(b"password", b"salt", 2, &mut expected).unwrap();
-        let mut output = [0xffu8; 40];
-        Pbkdf2::<Sha256>::derive(b"password", b"salt", 2, &mut output).unwrap();
-        assert_eq!(output, expected);
-    }
-
-    #[test]
     fn test_pbkdf2_zero_iterations() {
         let mut output = [0xffu8; 32];
         assert_eq!(

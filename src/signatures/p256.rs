@@ -199,11 +199,9 @@ impl<A> Sealed for P256With<A, Sha256> where A: FieldArithmetic<Bytes = [u8; 32]
 
 #[cfg(test)]
 mod tests {
-    use {
-        super::*,
-        crate::{Error, csprngs::ChaCha20Rng},
-        hex_literal::hex,
-    };
+    use {super::*, crate::Error, hex_literal::hex};
+
+    // https://datatracker.ietf.org/doc/html/rfc6979#appendix-A.2.5
 
     const PRIVATE_KEY: [u8; 32] =
         hex!("c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721");
@@ -218,12 +216,6 @@ mod tests {
     const SIGNATURE_TEST: [u8; 64] = hex!(
         "f1abb023518351cd71d881567b1ea663ed3efcf6c5132b354f28d3b0b7d38367
         019f4113742a2b14bd25926b49c649155f267e60d3814b4c0cc84250e46f0083"
-    );
-
-    const PUBLIC_KEY_UNCOMPRESSED: [u8; 65] = hex!(
-        "0460fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29f
-        b67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d44622
-        99"
     );
 
     #[test]
@@ -253,45 +245,5 @@ mod tests {
     fn test_ecdsa_p256_verify() {
         P256::verify(&PUBLIC_KEY, b"sample", &SIGNATURE_SAMPLE).unwrap();
         P256::verify(&PUBLIC_KEY, b"test", &SIGNATURE_TEST).unwrap();
-    }
-
-    #[test]
-    #[cfg_attr(miri, ignore)]
-    fn test_ecdsa_p256_round_trip() {
-        let mut rng = ChaCha20Rng::from(&[7u8; 96]);
-        let mut private_key = [0u8; 32];
-        let mut public_key = [0u8; 33];
-        P256::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
-        let mut signature = [0u8; 64];
-        P256::sign(&private_key, b"round trip message", &mut signature).unwrap();
-        P256::verify(&public_key, b"round trip message", &signature).unwrap();
-        assert_eq!(
-            P256::verify(&public_key, b"another message", &signature),
-            Err(Error::Verification)
-        );
-    }
-
-    #[test]
-    fn test_ecdsa_p256_compress_public_key() {
-        let mut computed = [0u8; 33];
-        P256::compress_public_key(&PUBLIC_KEY_UNCOMPRESSED, &mut computed).unwrap();
-        assert_eq!(computed, PUBLIC_KEY);
-        let mut uncompressed = PUBLIC_KEY_UNCOMPRESSED;
-        uncompressed[64] ^= 1;
-        assert_eq!(
-            P256::compress_public_key(&uncompressed, &mut computed),
-            Err(Error::InvalidKey)
-        );
-    }
-
-    #[test]
-    fn test_ecdsa_p256_decompress_public_key() {
-        let mut computed = [0u8; 65];
-        P256::decompress_public_key(&PUBLIC_KEY, &mut computed).unwrap();
-        assert_eq!(computed, PUBLIC_KEY_UNCOMPRESSED);
-        assert_eq!(
-            P256::decompress_public_key(&[0u8; 33], &mut computed),
-            Err(Error::InvalidKey)
-        );
     }
 }

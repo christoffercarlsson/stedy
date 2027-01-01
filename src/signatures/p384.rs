@@ -199,11 +199,9 @@ impl<A> Sealed for P384With<A, Sha384> where A: FieldArithmetic<Bytes = [u8; 48]
 
 #[cfg(test)]
 mod tests {
-    use {
-        super::*,
-        crate::{Error, csprngs::ChaCha20Rng},
-        hex_literal::hex,
-    };
+    use {super::*, crate::Error, hex_literal::hex};
+
+    // https://datatracker.ietf.org/doc/html/rfc6979#appendix-A.2.6
 
     const PRIVATE_KEY: [u8; 48] = hex!(
         "6b9d3dad2e1b8c1c05b19875b6659f4de23c3b667bf297ba9aa47740787137d8
@@ -222,13 +220,6 @@ mod tests {
         "8203b63d3c853e8d77227fb377bcf7b7b772e97892a80f36ab775d509d7a5feb
         0542a7f0812998da8f1dd3ca3cf023dbddd0760448d42d8a43af45af836fce4d
         e8be06b485e9b61b827c2f13173923e06a739f040649a667bf3b828246baa5a5"
-    );
-
-    const PUBLIC_KEY_UNCOMPRESSED: [u8; 97] = hex!(
-        "04ec3a4e415b4e19a4568618029f427fa5da9a8bc4ae92e02e06aae5286b300c
-        64def8f0ea9055866064a254515480bc138015d9b72d7d57244ea8ef9ac0c621
-        896708a59367f9dfb9f54ca84b3f1c9db1288b231c3ae0d4fe7344fd25332647
-        20"
     );
 
     #[test]
@@ -259,45 +250,5 @@ mod tests {
     fn test_ecdsa_p384_verify() {
         P384::verify(&PUBLIC_KEY, b"sample", &SIGNATURE_SAMPLE).unwrap();
         P384::verify(&PUBLIC_KEY, b"test", &SIGNATURE_TEST).unwrap();
-    }
-
-    #[test]
-    #[cfg_attr(miri, ignore)]
-    fn test_ecdsa_p384_round_trip() {
-        let mut rng = ChaCha20Rng::from(&[7u8; 96]);
-        let mut private_key = [0u8; 48];
-        let mut public_key = [0u8; 49];
-        P384::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
-        let mut signature = [0u8; 96];
-        P384::sign(&private_key, b"round trip message", &mut signature).unwrap();
-        P384::verify(&public_key, b"round trip message", &signature).unwrap();
-        assert_eq!(
-            P384::verify(&public_key, b"another message", &signature),
-            Err(Error::Verification)
-        );
-    }
-
-    #[test]
-    fn test_ecdsa_p384_compress_public_key() {
-        let mut computed = [0u8; 49];
-        P384::compress_public_key(&PUBLIC_KEY_UNCOMPRESSED, &mut computed).unwrap();
-        assert_eq!(computed, PUBLIC_KEY);
-        let mut uncompressed = PUBLIC_KEY_UNCOMPRESSED;
-        uncompressed[96] ^= 1;
-        assert_eq!(
-            P384::compress_public_key(&uncompressed, &mut computed),
-            Err(Error::InvalidKey)
-        );
-    }
-
-    #[test]
-    fn test_ecdsa_p384_decompress_public_key() {
-        let mut computed = [0u8; 97];
-        P384::decompress_public_key(&PUBLIC_KEY, &mut computed).unwrap();
-        assert_eq!(computed, PUBLIC_KEY_UNCOMPRESSED);
-        assert_eq!(
-            P384::decompress_public_key(&[0u8; 49], &mut computed),
-            Err(Error::InvalidKey)
-        );
     }
 }

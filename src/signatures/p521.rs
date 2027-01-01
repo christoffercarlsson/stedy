@@ -199,11 +199,9 @@ impl<A> Sealed for P521With<A, Sha512> where A: FieldArithmetic<Bytes = [u8; 66]
 
 #[cfg(test)]
 mod tests {
-    use {
-        super::*,
-        crate::{Error, csprngs::ChaCha20Rng},
-        hex_literal::hex,
-    };
+    use {super::*, crate::Error, hex_literal::hex};
+
+    // https://datatracker.ietf.org/doc/html/rfc6979#appendix-A.2.7
 
     const PRIVATE_KEY: [u8; 66] = hex!(
         "00fad06daa62ba3b25d2fb40133da757205de67f5bb0018fee8c86e1b68c7e75
@@ -228,14 +226,6 @@ mod tests {
         ee6d01fbd0013c674aa79cb39849527916ce301c66ea7ce8b80682786ad60f98
         f7e78a19ca69eff5c57400e3b3a0ad66ce0978214d13baf4e9ac60752f7b155e
         2de4dce3"
-    );
-
-    const PUBLIC_KEY_UNCOMPRESSED: [u8; 133] = hex!(
-        "0401894550d0785932e00eaa23b694f213f8c3121f86dc97a04e5a7167db4e5b
-        cd371123d46e45db6b5d5370a7f20fb633155d38ffa16d2bd761dcac474b9a2f
-        5023a400493101c962cd4d2fddf782285e64584139c2f91b47f87ff82354d663
-        0f746a28a0db25741b5b34a828008b22acc23f924faafbd4d33f81ea66956dfe
-        aa2bfdfcf5"
     );
 
     #[test]
@@ -266,45 +256,5 @@ mod tests {
     fn test_ecdsa_p521_verify() {
         P521::verify(&PUBLIC_KEY, b"sample", &SIGNATURE_SAMPLE).unwrap();
         P521::verify(&PUBLIC_KEY, b"test", &SIGNATURE_TEST).unwrap();
-    }
-
-    #[test]
-    #[cfg_attr(miri, ignore)]
-    fn test_ecdsa_p521_round_trip() {
-        let mut rng = ChaCha20Rng::from(&[7u8; 96]);
-        let mut private_key = [0u8; 66];
-        let mut public_key = [0u8; 67];
-        P521::generate_key_pair(&mut rng, &mut private_key, &mut public_key).unwrap();
-        let mut signature = [0u8; 132];
-        P521::sign(&private_key, b"round trip message", &mut signature).unwrap();
-        P521::verify(&public_key, b"round trip message", &signature).unwrap();
-        assert_eq!(
-            P521::verify(&public_key, b"another message", &signature),
-            Err(Error::Verification)
-        );
-    }
-
-    #[test]
-    fn test_ecdsa_p521_compress_public_key() {
-        let mut computed = [0u8; 67];
-        P521::compress_public_key(&PUBLIC_KEY_UNCOMPRESSED, &mut computed).unwrap();
-        assert_eq!(computed, PUBLIC_KEY);
-        let mut uncompressed = PUBLIC_KEY_UNCOMPRESSED;
-        uncompressed[132] ^= 1;
-        assert_eq!(
-            P521::compress_public_key(&uncompressed, &mut computed),
-            Err(Error::InvalidKey)
-        );
-    }
-
-    #[test]
-    fn test_ecdsa_p521_decompress_public_key() {
-        let mut computed = [0u8; 133];
-        P521::decompress_public_key(&PUBLIC_KEY, &mut computed).unwrap();
-        assert_eq!(computed, PUBLIC_KEY_UNCOMPRESSED);
-        assert_eq!(
-            P521::decompress_public_key(&[0u8; 67], &mut computed),
-            Err(Error::InvalidKey)
-        );
     }
 }

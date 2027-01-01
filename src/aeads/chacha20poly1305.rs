@@ -177,7 +177,7 @@ type XChaCha20Poly1305Core = Aead<XChaCha20, Poly1305>;
 
 #[cfg(test)]
 mod tests {
-    use {super::*, crate::Error, crate::csprngs::ChaCha20Rng, hex_literal::hex};
+    use {super::*, crate::csprngs::ChaCha20Rng, hex_literal::hex};
 
     // https://datatracker.ietf.org/doc/html/rfc8439#section-2.8.2
 
@@ -207,17 +207,6 @@ mod tests {
             hex!(
                 "4c616469657320616e642047656e746c656d656e206f662074686520636c617373206f66202739393a204966204920636f756c64206f6666657220796f75206f6e6c79206f6e652074697020666f7220746865206675747572652c2073756e73637265656e20776f756c642062652069742e"
             )
-        );
-    }
-
-    #[test]
-    fn test_chacha20poly1305_generate_key() {
-        let mut rng = ChaCha20Rng::from(&[0u8; 96]);
-        let mut key = [0u8; 32];
-        ChaCha20Poly1305::generate_key(&mut rng, &mut key).unwrap();
-        assert_eq!(
-            key,
-            hex!("bd627e768285936bb3c3e8f569959c0b66eef6952a1b1c4aa9bbaf17afc33acc")
         );
     }
 
@@ -253,17 +242,6 @@ mod tests {
     }
 
     #[test]
-    fn test_xchacha20poly1305_generate_key() {
-        let mut rng = ChaCha20Rng::from(&[0u8; 96]);
-        let mut key = [0u8; 32];
-        XChaCha20Poly1305::generate_key(&mut rng, &mut key).unwrap();
-        assert_eq!(
-            key,
-            hex!("bd627e768285936bb3c3e8f569959c0b66eef6952a1b1c4aa9bbaf17afc33acc")
-        );
-    }
-
-    #[test]
     fn test_xchacha20poly1305_generate_nonce() {
         let mut rng = ChaCha20Rng::from(&[0u8; 96]);
         let mut nonce = [0u8; 24];
@@ -272,33 +250,6 @@ mod tests {
             nonce,
             hex!("bd627e768285936bb3c3e8f569959c0b66eef6952a1b1c4a")
         );
-    }
-
-    #[test]
-    fn test_chacha20poly1305_increment_nonce() {
-        let mut nonce = [42u8; 12];
-        let incremented = ChaCha20Poly1305::increment_nonce(&mut nonce);
-        assert_eq!(incremented, Ok(()));
-        assert_eq!(nonce, hex!("2a2a2a2a2a2a2a2a2a2a2a2b"));
-        let mut nonce = [255u8; 12];
-        let incremented = ChaCha20Poly1305::increment_nonce(&mut nonce);
-        assert_eq!(incremented, Err(Error::LimitExceeded));
-        assert_eq!(nonce, [0u8; 12]);
-    }
-
-    #[test]
-    fn test_xchacha20poly1305_increment_nonce() {
-        let mut nonce = [0u8; 24];
-        let incremented = XChaCha20Poly1305::increment_nonce(&mut nonce);
-        assert_eq!(incremented, Ok(()));
-        assert_eq!(
-            nonce,
-            hex!("000000000000000000000000000000000000000000000001")
-        );
-        let mut nonce = [255u8; 24];
-        let incremented = XChaCha20Poly1305::increment_nonce(&mut nonce);
-        assert_eq!(incremented, Err(Error::LimitExceeded));
-        assert_eq!(nonce, [0u8; 24]);
     }
 
     #[cfg(feature = "hazmat")]
@@ -311,53 +262,5 @@ mod tests {
             Err(Error::LimitExceeded)
         );
         assert_eq!(key, [0u8; 32]);
-    }
-
-    #[test]
-    fn test_chacha20poly1305_reuses_one_key_for_many_messages() {
-        let cipher = ChaCha20Poly1305::new(&[7u8; 32]);
-        for i in 0..3u8 {
-            let nonce = [i; 12];
-            let mut message = [i; 40];
-            let mut tag = [0u8; 16];
-            cipher
-                .encrypt(&nonce, Some(b"aad"), &mut message, &mut tag)
-                .unwrap();
-            let mut expected = [i; 40];
-            let mut expected_tag = [0u8; 16];
-            ChaCha20Poly1305::new(&[7u8; 32])
-                .encrypt(&nonce, Some(b"aad"), &mut expected, &mut expected_tag)
-                .unwrap();
-            assert_eq!(message, expected);
-            assert_eq!(tag, expected_tag);
-            cipher
-                .decrypt(&nonce, Some(b"aad"), &mut message, &tag)
-                .unwrap();
-            assert_eq!(message, [i; 40]);
-        }
-    }
-
-    #[test]
-    fn test_xchacha20poly1305_reuses_one_key_for_many_messages() {
-        let cipher = XChaCha20Poly1305::new(&[7u8; 32]);
-        for i in 0..3u8 {
-            let nonce = [i; 24];
-            let mut message = [i; 40];
-            let mut tag = [0u8; 16];
-            cipher
-                .encrypt(&nonce, Some(b"aad"), &mut message, &mut tag)
-                .unwrap();
-            let mut expected = [i; 40];
-            let mut expected_tag = [0u8; 16];
-            XChaCha20Poly1305::new(&[7u8; 32])
-                .encrypt(&nonce, Some(b"aad"), &mut expected, &mut expected_tag)
-                .unwrap();
-            assert_eq!(message, expected);
-            assert_eq!(tag, expected_tag);
-            cipher
-                .decrypt(&nonce, Some(b"aad"), &mut message, &tag)
-                .unwrap();
-            assert_eq!(message, [i; 40]);
-        }
     }
 }

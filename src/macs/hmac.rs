@@ -151,8 +151,6 @@ mod tests {
         mac.verify(code)
     }
 
-    // https://datatracker.ietf.org/doc/html/rfc2202#section-3
-
     #[test]
     fn test_hmac_resets_to_keyed_after_finalize() {
         let key = [7u8; 32];
@@ -168,6 +166,8 @@ mod tests {
         mac.update(b"second");
         mac.verify(&expected).unwrap();
     }
+
+    // https://datatracker.ietf.org/doc/html/rfc2202#section-3
 
     #[cfg(feature = "hazmat")]
     #[test]

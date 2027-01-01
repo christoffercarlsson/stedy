@@ -97,6 +97,8 @@ mod tests {
         hex_literal::hex,
     };
 
+    // https://datatracker.ietf.org/doc/html/rfc5869#appendix-A.1
+
     #[test]
     fn test_hkdf_sha256() {
         let ikm = hex!("0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b");
@@ -112,6 +114,8 @@ mod tests {
             )
         );
     }
+
+    // https://datatracker.ietf.org/doc/html/rfc5869#appendix-A.3
 
     #[test]
     fn test_hkdf_sha256_no_salt() {
