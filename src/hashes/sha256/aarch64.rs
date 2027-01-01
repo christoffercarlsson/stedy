@@ -20,23 +20,21 @@ pub fn compress(state: &mut [u32; 8], block: &[u8; 64]) {
     let (keys, _) = Sha256::K.as_chunks::<4>();
     unsafe {
         let mut words = Wiped::new(from_fn::<uint32x4_t, 4, _>(|i| load(&chunks[i])));
+        let [w0, w1, w2, w3] = &mut *words;
         let initial = Wiped::new(from_fn::<uint32x4_t, 2, _>(|i| {
             vld1q_u32(state.as_ptr().add(4 * i))
         }));
         let [mut abcd, mut efgh] = *initial;
         for (i, key) in keys.iter().enumerate() {
-            let sum = vaddq_u32(words[i % 4], vld1q_u32(key.as_ptr()));
+            let sum = vaddq_u32(*w0, vld1q_u32(key.as_ptr()));
             (abcd, efgh) = (
                 vsha256hq_u32(abcd, efgh, sum),
                 vsha256h2q_u32(efgh, abcd, sum),
             );
             if i < 12 {
-                words[i % 4] = vsha256su1q_u32(
-                    vsha256su0q_u32(words[i % 4], words[(i + 1) % 4]),
-                    words[(i + 2) % 4],
-                    words[(i + 3) % 4],
-                );
+                *w0 = vsha256su1q_u32(vsha256su0q_u32(*w0, *w1), *w2, *w3);
             }
+            (*w0, *w1, *w2, *w3) = (*w1, *w2, *w3, *w0);
         }
         for (i, (value, initial)) in [abcd, efgh].into_iter().zip(initial.iter()).enumerate() {
             vst1q_u32(state.as_mut_ptr().add(4 * i), vaddq_u32(value, *initial));
